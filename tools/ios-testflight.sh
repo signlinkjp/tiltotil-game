@@ -247,14 +247,13 @@ PLIST
   fi
   cat "$WORK/ExportOptions.plist"
   mkdir -p "$WORK/ipa"
+  # No -allowProvisioningUpdates on purpose: with it, Xcode wrote a brand-new
+  # Apple Development certificate for the team during the export, which already
+  # filled the 10 development slots once. The profile and identity are local.
   xcodebuild -exportArchive \
     -archivePath "$WORK/TILTOTIL.xcarchive" \
     -exportOptionsPlist "$WORK/ExportOptions.plist" \
-    -exportPath "$WORK/ipa" \
-    -allowProvisioningUpdates \
-    -authenticationKeyPath "$ASC_KEY_PATH" \
-    -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
-    -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+    -exportPath "$WORK/ipa"
   ls -lh "$WORK/ipa"
   cp "$WORK"/ipa/*.ipa "$ART/"
   echo "ipa_bytes=$(stat -f%z "$WORK"/ipa/*.ipa)" | tee -a "$ART/verification.txt"
