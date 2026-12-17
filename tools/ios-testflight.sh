@@ -65,13 +65,15 @@ XCODE_PROJECT="$OUT/$PROJECT"
 XCODE_SCHEME="${PROJECT%.xcodeproj}"
 echo "project=$XCODE_PROJECT scheme=$XCODE_SCHEME"
 
-step "Write the App Store Connect key"
-: "${APP_STORE_CONNECT_PRIVATE_KEY:?APP_STORE_CONNECT_PRIVATE_KEY secret is not set}"
-KEY_DIR="$HOME/.appstoreconnect/private_keys"
-mkdir -p "$KEY_DIR"
-printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$KEY_DIR/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
-chmod 600 "$KEY_DIR/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
-ASC_KEY_PATH="$KEY_DIR/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+if [ "$SIGNING" != "none" ]; then
+  step "Write the App Store Connect key"
+  : "${APP_STORE_CONNECT_PRIVATE_KEY:?APP_STORE_CONNECT_PRIVATE_KEY secret is not set}"
+  KEY_DIR="$HOME/.appstoreconnect/private_keys"
+  mkdir -p "$KEY_DIR"
+  printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$KEY_DIR/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+  chmod 600 "$KEY_DIR/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+  ASC_KEY_PATH="$KEY_DIR/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+fi
 
 if [ "$SIGNING" = "manual" ]; then
   step "Install the distribution certificate"
