@@ -200,9 +200,14 @@ test "$ENC" = "false"
   echo "pck_bytes=$(stat -f%z "$APP/TILTOTIL.pck")"
   echo "product=$(du -sh "$APP" | cut -f1)"
 } | tee "$ART/verification.txt"
-if [ "$SIGNING" != "none" ]; then
+if [ "$SIGNING" = "manual" ]; then
   codesign -dv --verbose=2 "$APP" 2>&1 | tee "$ART/codesign.txt"
   grep -q "Authority=Apple Distribution" "$ART/codesign.txt"
+elif [ "$SIGNING" = "automatic" ]; then
+  # Automatic signing may archive with a development identity; xcodebuild
+  # -exportArchive re-signs with the App Store distribution identity below.
+  codesign -dv --verbose=2 "$APP" 2>&1 | tee "$ART/codesign.txt" || true
+  grep -q "Authority=Apple" "$ART/codesign.txt"
 else
   ditto -c -k --keepParent "$APP" "$ART/TILTOTIL-unsigned.app.zip"
 fi
