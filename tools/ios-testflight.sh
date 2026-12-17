@@ -105,6 +105,20 @@ if [ "$SIGNING" = "manual" ]; then
 fi
 
 step "Archive"
+if [ "$SIGNING" = "automatic" ]; then
+  # The Godot template pins CODE_SIGN_IDENTITY="Apple Distribution" while asking for
+  # Automatic signing, which xcodebuild rejects as a conflict. Drop the pinned
+  # identity from the generated project (build output only, not this repository) so
+  # Xcode cloud-signs with a certificate it manages for the team.
+  python3 - "$XCODE_PROJECT/project.pbxproj" <<'PYEOF'
+import re, sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+trimmed, count = re.subn(r'[ \t]*CODE_SIGN_IDENTITY = "[^"]*";\n', "", text)
+open(path, "w", encoding="utf-8").write(trimmed)
+print(f"cleared {count} pinned CODE_SIGN_IDENTITY line(s)")
+PYEOF
+fi
 COMMON=(-project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" -configuration Release
         -destination 'generic/platform=iOS'
         -archivePath "$WORK/TILTOTIL.xcarchive"
@@ -114,11 +128,7 @@ COMMON=(-project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" -configuration Release
 if [ "$SIGNING" = "none" ]; then
   xcodebuild "${COMMON[@]}" CODE_SIGNING_ALLOWED=NO archive
 elif [ "$SIGNING" = "automatic" ]; then
-  # The Godot template pins CODE_SIGN_IDENTITY="Apple Distribution" in the target,
-  # which conflicts with automatic cloud signing; clear it so Xcode picks the
-  # cloud-managed distribution identity itself.
   xcodebuild "${COMMON[@]}" DEVELOPMENT_TEAM="$IOS_TEAM_ID" CODE_SIGN_STYLE=Automatic \
-    CODE_SIGN_IDENTITY="" \
     -allowProvisioningUpdates \
     -authenticationKeyPath "$ASC_KEY_PATH" \
     -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
