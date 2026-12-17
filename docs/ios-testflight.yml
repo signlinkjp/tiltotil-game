@@ -9,22 +9,26 @@
 #   2. runs tools/prepare_testflight.py to build a fresh Xcode project from this source
 #   3. archives it, exports a signed IPA and (only with upload=yes) uploads it to TestFlight
 #
-# Required repository secrets (Settings → Secrets and variables → Actions):
+# Required repository secret (Settings → Secrets and variables → Actions):
 #   APP_STORE_CONNECT_KEY_ID          the AuthKey ID (kept outside this repository)
 #   APP_STORE_CONNECT_ISSUER_ID       the issuer ID (kept outside this repository)
 #   APP_STORE_CONNECT_PRIVATE_KEY     the whole AuthKey_XXX.p8 file, paste as-is
+#
+# Optional, only for signing=manual (the App Store profile TILTOTIL App Store CI
+# already exists in App Store Connect for jp.signlink.Tiltotil):
 #   IOS_TEAM_ID                       the Apple team ID (kept outside this repository)
-#   IOS_DIST_CERT_P12_BASE64          base64 of the Apple Distribution .p12 (cert 9NQH4S4YRU)
+#   IOS_DIST_CERT_P12_BASE64          base64 of the Apple Distribution .p12
 #   IOS_DIST_CERT_PASSWORD            password of that .p12
 #   IOS_PROVISIONING_PROFILE_NAME     TILTOTIL App Store CI
 #   IOS_PROVISIONING_PROFILE_BASE64   base64 of that .mobileprovision
 #
 # Signing
 #   none        unsigned archive only. Verification path; needs no secrets.
-#   manual      existing Apple Distribution certificate + App Store profile (default).
-#               No new certificate is created, so the team's certificate limit is untouched.
-#   automatic   lets Xcode create/refresh signing; the team is at 9/10 development
-#               certificates, so this may need a revocation approval first.
+#   automatic   Xcode cloud signing with the App Store Connect API key (default).
+#               Creates/reuses a cloud-managed Apple Distribution certificate; it does
+#               not ask for a development certificate and needs no .p12 in the repo.
+#   manual      an existing Apple Distribution certificate + the named App Store
+#               profile, imported from the optional secrets listed above.
 #
 # Upload is refused unless signing is manual/automatic and upload=yes. An App Store
 # Connect app record must already exist for jp.signlink.Tiltotil, or altool fails
@@ -37,8 +41,8 @@ on:
       signing:
         description: Signing style
         type: choice
-        options: [none, manual, automatic]
-        default: manual
+        options: [none, automatic, manual]
+        default: automatic
       bundle_id:
         description: Bundle ID (empty = jp.signlink.Tiltotil)
         required: false
@@ -283,13 +287,15 @@ jobs:
             <key>uploadSymbols</key><true/>
             <key>destination</key><string>export</string>
             <key>manageAppVersionAndBuildNumber</key><false/>
-            <key>provisioningProfiles</key>
-            <dict>
-              <key>$BUNDLE_ID</key><string>$IOS_PROVISIONING_PROFILE_NAME</string>
-            </dict>
           </dict>
           </plist>
           PLIST
+          if [ "$STYLE" = "manual" ]; then
+            /usr/libexec/PlistBuddy -c "Add :provisioningProfiles dict" \
+              -c "Add :provisioningProfiles:$BUNDLE_ID string $IOS_PROVISIONING_PROFILE_NAME" \
+              "$RUNNER_TEMP/ExportOptions.plist"
+          fi
+          cat "$RUNNER_TEMP/ExportOptions.plist"
 
       - name: Export the IPA
         if: inputs.signing != 'none'
