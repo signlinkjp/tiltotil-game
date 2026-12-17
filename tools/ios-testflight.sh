@@ -114,7 +114,11 @@ COMMON=(-project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" -configuration Release
 if [ "$SIGNING" = "none" ]; then
   xcodebuild "${COMMON[@]}" CODE_SIGNING_ALLOWED=NO archive
 elif [ "$SIGNING" = "automatic" ]; then
+  # The Godot template pins CODE_SIGN_IDENTITY="Apple Distribution" in the target,
+  # which conflicts with automatic cloud signing; clear it so Xcode picks the
+  # cloud-managed distribution identity itself.
   xcodebuild "${COMMON[@]}" DEVELOPMENT_TEAM="$IOS_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+    CODE_SIGN_IDENTITY="" "CODE_SIGN_IDENTITY[sdk=iphoneos*]=" \
     -allowProvisioningUpdates \
     -authenticationKeyPath "$ASC_KEY_PATH" \
     -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
