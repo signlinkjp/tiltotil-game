@@ -17,10 +17,11 @@
 #
 # Signing
 #   none        unsigned archive only; no credentials needed.
-#   automatic   Xcode cloud signing with the App Store Connect API key (default).
-#               Creates/reuses a cloud-managed Apple Distribution certificate; no
-#               development certificate and no .p12 in the repository.
-#   manual      an existing Apple Distribution certificate + the named App Store profile.
+#   manual      existing Apple Distribution certificate + the TILTOTIL App Store CI
+#               profile, fetched from App Store Connect with the API key (default).
+#               Creates no certificate, so the team's certificate limits stay as they are.
+#   automatic   Xcode cloud signing. Not recommended here: on this team it created a
+#               new Apple Development certificate and signed the archive for development.
 #
 # Upload needs an App Store Connect app record for jp.signlink.Tiltotil
 # (TILTOTIL!!, created 2026-12-18) or altool fails.
@@ -32,8 +33,8 @@ on:
       signing:
         description: Signing style
         type: choice
-        options: [none, automatic, manual]
-        default: automatic
+        options: [none, manual, automatic]
+        default: manual
       upload:
         description: Upload to TestFlight (internal)
         type: choice

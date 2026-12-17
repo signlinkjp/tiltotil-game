@@ -17,6 +17,7 @@ UPLOAD="${UPLOAD:-no}"
 BUNDLE_ID="${BUNDLE_ID:-jp.signlink.Tiltotil}"
 MARKETING_VERSION="${MARKETING_VERSION:-1.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-8}"
+IOS_PROVISIONING_PROFILE_ID="${IOS_PROVISIONING_PROFILE_ID:-XGW47S33CA}"  # TILTOTIL App Store CI
 GODOT_VERSION="4.8-stable"
 GODOT_EXACT="4.8.stable.official.6b1d9928d"
 WORK="${RUNNER_TEMP:-/tmp}"
@@ -92,9 +93,42 @@ if [ "$SIGNING" = "manual" ]; then
   SIGNING_KEYCHAIN="$KEYCHAIN"
 
   step "Install the provisioning profile"
-  : "${IOS_PROVISIONING_PROFILE_BASE64:?IOS_PROVISIONING_PROFILE_BASE64 secret is not set}"
   mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
-  echo "$IOS_PROVISIONING_PROFILE_BASE64" | base64 -D > "$WORK/profile.mobileprovision"
+  if [ -n "${IOS_PROVISIONING_PROFILE_BASE64:-}" ]; then
+    echo "$IOS_PROVISIONING_PROFILE_BASE64" | base64 -D > "$WORK/profile.mobileprovision"
+  else
+    # Fetch the App Store profile that already exists in App Store Connect with the
+    # same API key, so the profile never has to live in a repository secret.
+    python3 -m pip install --quiet --disable-pip-version-check cryptography
+    python3 - "$IOS_PROVISIONING_PROFILE_ID" "$WORK/profile.mobileprovision" <<'PYEOF'
+import base64, json, os, sys, time, urllib.request
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+
+profile_id, out = sys.argv[1], sys.argv[2]
+key_id = os.environ["APP_STORE_CONNECT_KEY_ID"]
+issuer = os.environ["APP_STORE_CONNECT_ISSUER_ID"]
+pem = os.environ["APP_STORE_CONNECT_PRIVATE_KEY"].strip() + "\n"
+b64u = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+now = int(time.time())
+head = b64u(json.dumps({"alg": "ES256", "kid": key_id, "typ": "JWT"}, separators=(",", ":")).encode())
+body = b64u(json.dumps({"iss": issuer, "iat": now, "exp": now + 900,
+                        "aud": "appstoreconnect-v1"}, separators=(",", ":")).encode())
+signing_input = f"{head}.{body}"
+key = serialization.load_pem_private_key(pem.encode(), password=None)
+der = key.sign(signing_input.encode(), ec.ECDSA(hashes.SHA256()))
+r, s = decode_dss_signature(der)
+token = signing_input + "." + b64u(r.to_bytes(32, "big") + s.to_bytes(32, "big"))
+req = urllib.request.Request(
+    f"https://api.appstoreconnect.apple.com/v1/profiles/{profile_id}",
+    headers={"Authorization": "Bearer " + token})
+with urllib.request.urlopen(req, timeout=60) as resp:
+    data = json.load(resp)["data"]
+open(out, "wb").write(base64.b64decode(data["attributes"]["profileContent"]))
+print("fetched profile", data["attributes"]["name"], data["attributes"]["uuid"])
+PYEOF
+  fi
   security cms -D -i "$WORK/profile.mobileprovision" > "$WORK/profile.plist"
   UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$WORK/profile.plist")
   NAME=$(/usr/libexec/PlistBuddy -c 'Print Name' "$WORK/profile.plist")
