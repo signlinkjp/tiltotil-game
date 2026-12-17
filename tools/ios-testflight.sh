@@ -142,6 +142,7 @@ PYEOF
   UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$WORK/profile.plist")
   NAME=$(/usr/libexec/PlistBuddy -c 'Print Name' "$WORK/profile.plist")
   APPID=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$WORK/profile.plist")
+  IOS_PROVISIONING_PROFILE_NAME="${IOS_PROVISIONING_PROFILE_NAME:-$NAME}"
   echo "profile=$NAME uuid=$UUID appid=$APPID"
   test "$APPID" = "$IOS_TEAM_ID.$BUNDLE_ID"
   cp "$WORK/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
