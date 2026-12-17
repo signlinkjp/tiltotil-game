@@ -118,7 +118,7 @@ elif [ "$SIGNING" = "automatic" ]; then
   # which conflicts with automatic cloud signing; clear it so Xcode picks the
   # cloud-managed distribution identity itself.
   xcodebuild "${COMMON[@]}" DEVELOPMENT_TEAM="$IOS_TEAM_ID" CODE_SIGN_STYLE=Automatic \
-    CODE_SIGN_IDENTITY="" "CODE_SIGN_IDENTITY[sdk=iphoneos*]=" \
+    CODE_SIGN_IDENTITY="" \
     -allowProvisioningUpdates \
     -authenticationKeyPath "$ASC_KEY_PATH" \
     -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
