@@ -1,0 +1,94 @@
+# TILTOTIL!! — iOS archive / signed IPA / TestFlight internal upload (Godot 4.8)
+#
+# Manual only. A push never builds or uploads a store binary.
+# Internal TestFlight distribution only: this workflow does not submit the app for
+# App Store review and does not create external tester groups.
+#
+# The build logic lives in tools/ios-testflight.sh so it can be reviewed and changed
+# in git with the rest of the source. This file only wires inputs and secrets.
+#
+# Required repository secret:
+#   APP_STORE_CONNECT_PRIVATE_KEY   the whole AuthKey_XXX.p8 file, paste as-is
+# Plus: APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, IOS_TEAM_ID
+# Optional, only for signing=manual (profile "TILTOTIL App Store CI" already exists
+# in App Store Connect for jp.signlink.Tiltotil):
+#   IOS_DIST_CERT_P12_BASE64, IOS_DIST_CERT_PASSWORD,
+#   IOS_PROVISIONING_PROFILE_NAME, IOS_PROVISIONING_PROFILE_BASE64
+#
+# Signing
+#   none        unsigned archive only; no credentials needed.
+#   automatic   Xcode cloud signing with the App Store Connect API key (default).
+#               Creates/reuses a cloud-managed Apple Distribution certificate; no
+#               development certificate and no .p12 in the repository.
+#   manual      an existing Apple Distribution certificate + the named App Store profile.
+#
+# Upload needs an App Store Connect app record for jp.signlink.Tiltotil
+# (TILTOTIL!!, created 2026-12-18) or altool fails.
+name: TILTOTIL iOS TestFlight (internal)
+
+on:
+  workflow_dispatch:
+    inputs:
+      signing:
+        description: Signing style
+        type: choice
+        options: [none, automatic, manual]
+        default: automatic
+      upload:
+        description: Upload to TestFlight (internal)
+        type: choice
+        options: ["no", "yes"]
+        default: "no"
+      bundle_id:
+        description: Bundle ID (empty = jp.signlink.Tiltotil)
+        required: false
+      marketing_version:
+        description: Marketing version (empty = 1.0)
+        required: false
+      build_number:
+        description: Build number (empty = 8)
+        required: false
+
+permissions:
+  contents: read
+concurrency:
+  group: ios-testflight-tiltotil
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    if: github.repository == 'signlinkjp/tiltotil-game'
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build, sign, export and (optionally) upload
+        env:
+          SIGNING: ${{ inputs.signing }}
+          UPLOAD: ${{ inputs.upload }}
+          BUNDLE_ID: ${{ inputs.bundle_id }}
+          MARKETING_VERSION: ${{ inputs.marketing_version }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_NAME: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: bash tools/ios-testflight.sh
+
+      - name: Keep the build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TILTOTIL-iOS-No001H
+          path: ${{ runner.temp }}/artifacts/
+          retention-days: 7
+          if-no-files-found: warn
