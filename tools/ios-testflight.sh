@@ -4,15 +4,16 @@
 # Run by .github/workflows/ios-testflight.yml on a macOS runner. Everything that
 # needs a credential is read from the environment; nothing secret lives in this file.
 #
-#   SIGNING  none | automatic | manual   (default automatic)
+#   SIGNING  none | manual   (default manual; "automatic" is refused — see below)
 #   UPLOAD   yes | no                    (default no)
 #   APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_PRIVATE_KEY
 #   IOS_TEAM_ID
-#   IOS_DIST_CERT_P12_BASE64, IOS_DIST_CERT_PASSWORD,
-#   IOS_PROVISIONING_PROFILE_NAME, IOS_PROVISIONING_PROFILE_BASE64   (manual only)
+#   IOS_DIST_CERT_P12_BASE64, IOS_DIST_CERT_PASSWORD   (manual only)
+#   IOS_PROVISIONING_PROFILE_NAME, IOS_PROVISIONING_PROFILE_BASE64   (optional; the
+#     profile is otherwise fetched from App Store Connect by IOS_PROVISIONING_PROFILE_ID)
 set -euo pipefail
 
-SIGNING="${SIGNING:-automatic}"
+SIGNING="${SIGNING:-manual}"
 UPLOAD="${UPLOAD:-no}"
 BUNDLE_ID="${BUNDLE_ID:-jp.signlink.Tiltotil}"
 MARKETING_VERSION="${MARKETING_VERSION:-1.0}"
@@ -25,6 +26,14 @@ ART="$WORK/artifacts"
 mkdir -p "$ART"
 
 step() { printf '\n== %s ==\n' "$1"; }
+
+if [ "$SIGNING" = "automatic" ]; then
+  echo "automatic signing is disabled for this project." >&2
+  echo "It created a new Apple Development certificate on every attempt and exhausted" >&2
+  echo "the team's 10 development certificate slots. Use signing=manual, which signs" >&2
+  echo "with the existing Apple Distribution certificate (9NQH4S4YRU)." >&2
+  exit 2
+fi
 
 step "Resolve inputs"
 echo "repo=$(basename "$PWD") commit=$(git rev-parse --short HEAD)"
