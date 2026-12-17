@@ -1,0 +1,30 @@
+{
+  "godot_version": "4.8.stable.official.6b1d9928d",
+  "host_os": "Linux",
+  "android": {
+    "sdk_dirs_present": false,
+    "java": true,
+    "adb": false,
+    "matching_template_files": false
+  },
+  "ios": {
+    "host_macos": false,
+    "xcodebuild": false,
+    "matching_template_file": false
+  },
+  "placeholder_identity": {
+    "android_id": true,
+    "ios_id": true,
+    "team_id_missing": true,
+    "final_icon_not_configured": false
+  },
+  "notes": [
+    "Directories and command presence only; toolchain versions, signing, device permissions, store and account state are not proven.",
+    "No connected-device detection, signing, remote upload, or TestFlight action performed."
+  ],
+  "preliminary_release_blockers": [
+    "Android local toolchain/template readiness",
+    "iOS local toolchain/template readiness",
+    "Final app identity/icon/signing details"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "phase": "No.001-H",
+  "name": "TILTOTIL!!",
+  "version_candidate": "1.0",
+  "build_candidate": 8,
+  "base_zip_sha256": "3f837532cde038b560155bdd7dea4af74e24ca6b6e3b2a174397ed39bf8720f5",
+  "icon": {
+    "source": "approved right-hand B design; crop and resize only",
+    "width": 1024,
+    "height": 1024,
+    "mode": "RGB (no alpha/transparency)",
+    "sha256": "0f4da4b0d75c14c3add159d62896aee3a1b6a37c7f37b3a7ca538329c40383f1"
+  },
+  "regression": {
+    "test_suites": 7,
+    "passed": 679,
+    "failed": 0
+  },
+  "source_comparison": "All original game assets and all gameplay/test scripts byte-identical to G except two home-screen labels in main.gd",
+  "packs": {
+    "iOS-Device-QA.pck": {
+      "bytes": 2855296,
+      "sha256": "1a7654e758ebb926135aa163af5e669bb142745b97176c78eeed77a9f980cb34",
+      "boot_check": "PASS",
+      "device_qa_isolation": "PASS"
+    },
+    "Android-Device-QA.pck": {
+      "bytes": 2855248,
+      "sha256": "7ca391f32ecd45f567fbc3b9d7e60b36902ac31d26dd839077f8e8bbe1cdce77",
+      "boot_check": "PASS",
+      "device_qa_isolation": "PASS"
+    },
+    "iOS.pck": {
+      "bytes": 2855248,
+      "sha256": "d65f9cec546b7eb502f865e3be636c942d77a837edb52421c519f90d4a2c030b",
+      "boot_check": "PASS",
+      "device_qa_isolation": "PASS"
+    },
+    "Android.pck": {
+      "bytes": 2855200,
+      "sha256": "0b01ada787c5d7e4c7acb0d5fa642fd81cae84718556d15569af020b2b0479a3",
+      "boot_check": "PASS",
+      "device_qa_isolation": "PASS"
+    }
+  },
+  "native_export": "NOT PERFORMED: Linux host, no Xcode or native templates",
+  "testflight": "NOT UPLOADED: approved ID, Apple Team ID, signing, Mac/Xcode and live store record still required",
+  "actual_mobile_performance": "UNVERIFIED"
+}

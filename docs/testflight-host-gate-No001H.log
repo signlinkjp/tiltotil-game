@@ -1,0 +1,4 @@
+usage: prepare_testflight.py [-h] [--id BUNDLE] [--team TEAM]
+                             [--version VERSION] [--build BUILD] [--out OUT]
+                             [--godot GODOT] [--check-only]
+prepare_testflight.py: error: macOS + Xcode required; native iOS export not performed

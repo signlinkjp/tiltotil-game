@@ -1,0 +1,44 @@
+{
+  "regression_counts": [
+    95,
+    69,
+    81,
+    118,
+    66,
+    136,
+    114
+  ],
+  "passed": 679,
+  "failed": 0,
+  "render_images": {
+    "normal": 20,
+    "qa": 5
+  },
+  "render_environment": "Mesa llvmpipe PC software rendering; synthetic input",
+  "packs": {
+    "Tilt-No001G-Android.pck": {
+      "bytes": 985652,
+      "sha256": "c1eaffbedf5e563fdfabfd1d71a45a84f49dff503413b5d66c02197af831801c"
+    },
+    "Tilt-No001G-iOSQA.pck": {
+      "bytes": 985748,
+      "sha256": "dd7a41c1bf5b35a68a47e254cdc2f0232f1b72ca1f72ef389f49e3e677093168"
+    },
+    "Tilt-No001G-iOS.pck": {
+      "bytes": 985700,
+      "sha256": "d749f69e353495f6423110eeaca0a69cce078778149684e96869611cb092a4aa"
+    },
+    "Tilt-No001G-AndroidQA.pck": {
+      "bytes": 985684,
+      "sha256": "91af625f653438d14af98fff47b8cfb73c4ae1320bc57d92108259ed2d3493d9"
+    }
+  },
+  "qa_feature_checks": 4,
+  "native": {
+    "android": "FAILED: templates, Java/SDK, debug signing",
+    "ios": "BLOCKED: no macOS/Xcode",
+    "device_installation": "NOT PERFORMED",
+    "performance_on_real_device": "NOT MEASURED",
+    "testflight": "NOT PERFORMED"
+  }
+}

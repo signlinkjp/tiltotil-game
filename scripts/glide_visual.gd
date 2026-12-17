@@ -1,0 +1,414 @@
+extends Node3D
+const Sim=preload("res://scripts/glide_sim.gd")
+const OCEAN=preload("res://assets/ocean_glide.gdshader")
+const SNOW=preload("res://assets/snow_glide.gdshader")
+const TEX={"board":"res://assets/textures/surf_glide.png","ski":"res://assets/textures/ski_glide.png","rock":"res://assets/textures/alpine_rock.png","cloth":"res://assets/textures/cloth.png","bark":"res://assets/textures/bark.png"}
+var kind: String
+var quality: String
+var segments:=24
+var meshes:={}
+var mats:={}
+var rng:=RandomNumberGenerator.new()
+var terrain: MeshInstance3D
+var terrain_mat: ShaderMaterial
+var far_plane: MeshInstance3D
+var frame_node: Node3D
+var skis: Array[Node3D]=[]
+var board: Node3D
+var rider: Node3D
+var torso: Node3D
+var limbs: Array[Dictionary]=[]
+var poles: Array[MeshInstance3D]=[]
+var markers: Array[Dictionary]=[]
+var forest: Array[Node3D]=[]
+var boundary: Array[Node3D]=[]
+var spray: Array[Dictionary]=[]
+var trail: Array[Dictionary]=[]
+var trail_cursor:=0
+var trail_clock:=0.0
+var spray_clock:=0.0
+var crash_clock:=0.0
+var crashed:=false
+var cue:=""
+var last_s:=0.0
+var ref_y:=0.0
+var last_visual_s:=0.0
+var pose_updates:=0
+var surface_updates:=0
+var active:=true
+
+func setup(sim:Sim,p_quality:String,seed_value:int)->void:
+	kind=sim.kind
+	quality=p_quality
+	segments=32 if quality=="high" else 24 if quality=="medium" else 16
+	rng.seed=seed_value
+	build_surface()
+	if kind=="surf": build_ocean_scene()
+	else: build_alpine_scene()
+	build_obstacles()
+	build_rider()
+	build_effects()
+	update(sim,0.0)
+
+func mat(key:String,color:Color,rough:float=0.7,metallic:float=0.0,tex:String="")->StandardMaterial3D:
+	if not mats.has(key):
+		var m:=StandardMaterial3D.new()
+		m.albedo_color=color
+		m.roughness=rough
+		m.metallic=metallic
+		if TEX.has(tex): m.albedo_texture=load(TEX[tex])
+		mats[key]=m
+	return mats[key]
+
+func primitive(name_key:String)->PrimitiveMesh:
+	if not meshes.has(name_key):
+		var mesh:PrimitiveMesh
+		match name_key:
+			"sphere":
+				var m:=SphereMesh.new()
+				m.radius=0.5;m.height=1.0;m.radial_segments=segments;m.rings=maxi(6,segments/2)
+				mesh=m
+			"cylinder","cone","pine":
+				var c:=CylinderMesh.new()
+				c.height=1.0;c.bottom_radius=0.5;c.top_radius=0.5 if name_key=="cylinder" else 0.06 if name_key=="pine" else 0.0
+				c.radial_segments=8 if name_key=="pine" else segments
+				c.rings=1
+				mesh=c
+			_:
+				var b:=BoxMesh.new();b.size=Vector3.ONE;mesh=b
+		meshes[name_key]=mesh
+	return meshes[name_key]
+
+func shape(parent:Node3D,k:String,p:Vector3,sz:Vector3,m:Material,rot:=Vector3.ZERO)->MeshInstance3D:
+	var n:=MeshInstance3D.new()
+	n.mesh=primitive(k);n.material_override=m
+	n.position=p;n.scale=sz;n.rotation_degrees=rot
+	parent.add_child(n)
+	return n
+
+func group(parent:Node3D,p:=Vector3.ZERO)->Node3D:
+	var n:=Node3D.new();parent.add_child(n);n.position=p;return n
+
+func build_surface()->void:
+	var mesh:=PlaneMesh.new()
+	mesh.size=Vector2(58 if kind=="surf" else 42,128)
+	mesh.subdivide_width=80 if quality=="high" else 60 if quality=="medium" else 44
+	mesh.subdivide_depth=112 if quality=="high" else 84 if quality=="medium" else 64
+	terrain=MeshInstance3D.new()
+	terrain.mesh=mesh
+	terrain.position.z=-49.0
+	terrain_mat=ShaderMaterial.new()
+	terrain_mat.shader=OCEAN if kind=="surf" else SNOW
+	terrain.material_override=terrain_mat
+	add_child(terrain)
+	if kind=="surf":
+		var plane:=PlaneMesh.new()
+		plane.size=Vector2(300,290)
+		far_plane=MeshInstance3D.new();far_plane.mesh=plane
+		far_plane.position=Vector3(0,-0.24,-70)
+		far_plane.material_override=mat("far_ocean",Color("#24677e"),0.44,0.02)
+		add_child(far_plane)
+
+func build_ocean_scene()->void:
+	# Distant islands and rock masses, beyond the rideable face.
+	var rock:=mat("islandstone",Color("#52666b"),0.95,0.0,"rock")
+	var green:=mat("islandgreen",Color("#416d58"),0.94)
+	for i in 3:
+		var center:=Vector3(19+i*12,-1,-74-i*9)
+		shape(self,"sphere",center,Vector3(15.5,6.0+i*1.4,10.0),rock)
+		shape(self,"sphere",center+Vector3(0,1.5,0),Vector3(12.0,4.0+i,8.5),green)
+	# Small whitecaps above crest, placed from the same analytic surface.
+	for i in 16:
+		var f:=shape(self,"sphere",Vector3.ZERO,Vector3(0.48,0.07,1.8),mat("crestfoam",Color("#d7f1f4"),0.72))
+		boundary.append(f)
+
+func tree(parent:Node3D,scale_factor:float=1.0)->Node3D:
+	var t:=group(parent)
+	t.scale=Vector3.ONE*scale_factor
+	var bark:=mat("trunk",Color("#675747"),0.92,0,"bark")
+	var needles:=mat("needles",Color("#244f50"),0.93)
+	var snow:=mat("pine_snow",Color("#dceaf1"),0.91)
+	shape(t,"cylinder",Vector3(0,0.82,0),Vector3(0.26,1.64,0.26),bark)
+	for j in 3:
+		var hh:=1.58-float(j)*0.20
+		var width:=1.82-float(j)*0.40
+		var h:=1.24+float(j)*0.66
+		shape(t,"pine",Vector3(0,h,0),Vector3(width,hh,width),needles,Vector3(0,12*j,0))
+		shape(t,"cone",Vector3(0,h+0.23,0),Vector3(width*0.78,hh*0.79,width*0.78),snow,Vector3(0,12*j,0))
+	return t
+
+func mountain(at:Vector3,width:float,height:float)->void:
+	var rock:=mat("mountainface",Color("#718b9e"),0.95,0,"rock")
+	var snow:=mat("mountainsnow",Color("#c5d8e8"),0.96)
+	var mountain:=group(self,at)
+	shape(mountain,"cone",Vector3(0,height*0.5,0),Vector3(width,height,width*0.78),rock,Vector3(0,rng.randf_range(0,90),0))
+	shape(mountain,"cone",Vector3(0,height*0.75,0),Vector3(width*0.54,height*0.52,width*0.43),snow,Vector3(0,rng.randf_range(0,90),0))
+	shape(mountain,"cone",Vector3(-width*0.25,height*0.27,1.5),Vector3(width*0.70,height*0.60,width*0.56),rock)
+
+func build_alpine_scene()->void:
+	# Framing valley peaks remain distant; terrain/obstacles scroll in course coordinates.
+	for i in 5:
+		var side:float=-1 if i%2==0 else 1
+		mountain(Vector3(side*(17+float(i/2)*14),-26,-105-float(i%3)*8),26.0+float(i%3)*5,33.0+float(i%2)*9)
+	for side in [-1,1]:
+		for i in 12:
+			var t:=tree(self,0.82+float((i*13+side+2)%7)*0.095)
+			forest.append(t)
+		for i in 10:
+			var g:=group(self)
+			shape(g,"cylinder",Vector3(0,0.40,0),Vector3(0.075,0.80,0.075),mat("piste_pole",Color("#ed7c43"),0.67))
+			shape(g,"sphere",Vector3(0,0.83,0),Vector3(0.16,0.15,0.16),mat("piste_top",Color("#ffc76a"),0.75))
+			boundary.append(g)
+
+func build_obstacles()->void:
+	# Fixed-size pool covers the visibility range even at maximum course spacing.
+	for i in 9:
+		var g:=group(self)
+		var a:=group(g);var b:=group(g)
+		if kind=="surf":
+			var red:=mat("buoy_red",Color("#ed7854"),0.43)
+			var cream:=mat("buoy_cream",Color("#f8eee1"),0.55)
+			shape(a,"sphere",Vector3(0,0.26,0),Vector3(1.02,0.70,1.02),red)
+			shape(a,"cylinder",Vector3(0,0.62,0),Vector3(0.42,0.53,0.42),cream)
+			shape(a,"sphere",Vector3(0,0.91,0),Vector3(0.42,0.20,0.42),red)
+			shape(b,"cylinder",Vector3(0,0.15,0),Vector3(0.40,1.55,0.40),mat("driftwood",Color("#cdb18a"),0.96,0,"bark"),Vector3(0,0,86))
+			for q in [-0.51,0.44]:
+				shape(b,"cylinder",Vector3(q,0.20,-0.18),Vector3(0.16,0.52,0.16),mat("driftwood",Color("#cdb18a"),0.96,0,"bark"),Vector3(55,0,30))
+		else:
+			tree(a,1.05)
+			shape(b,"sphere",Vector3(0,0.27,0),Vector3(1.06,0.65,1.03),mat("stone",Color.WHITE,0.94,0,"rock"),Vector3(7,22,12))
+			shape(b,"sphere",Vector3(0,0.47,-0.06),Vector3(0.88,0.31,0.79),mat("stone_snow",Color("#e7eef4"),0.95),Vector3(0,0,9))
+		markers.append({"root":g,"a":a,"b":b})
+		g.visible=false
+
+func build_rider()->void:
+	frame_node=group(self)
+	board=group(frame_node)
+	if kind=="surf":
+		var rails:=mat("boardrail",Color("#f2dbb0"),0.5)
+		var deck:=mat("boarddeck",Color.WHITE,0.45,0,"board")
+		# Elliptic rounded board with layered rails and individual fins.
+		shape(board,"sphere",Vector3(0,0,0),Vector3(0.91,0.13,2.45),rails)
+		shape(board,"sphere",Vector3(0,0.025,0),Vector3(0.86,0.10,2.38),deck)
+		for side in [-1,0,1]:
+			shape(board,"cone",Vector3(side*0.23,-0.12,0.73),Vector3(0.10,0.29,0.20),mat("fin",Color("#225d69"),0.5),Vector3(180,0,0))
+	else:
+		for side in [-1,1]:
+			var ski:=group(board,Vector3(side*0.25,0,0))
+			var top:=mat("skitop",Color.WHITE,0.44,0.05,"ski")
+			shape(ski,"box",Vector3(0,0.02,0),Vector3(0.17,0.066,1.79),top)
+			shape(ski,"sphere",Vector3(0,0.075,-0.96),Vector3(0.178,0.12,0.44),top,Vector3(-14,0,0))
+			shape(ski,"box",Vector3(0,0.085,0.06),Vector3(0.195,0.11,0.36),mat("binding",Color("#273947"),0.6,0.16))
+			skis.append(ski)
+	rider=group(frame_node)
+	torso=group(rider)
+	var suit:=mat("jacket",Color("#dc7544") if kind=="surf" else Color("#f0b43f"),0.86,0,"cloth")
+	var trim:=mat("trim",Color("#243b50"),0.86,0,"cloth")
+	var skin:=mat("skin",Color("#dca782"),0.8)
+	var gear:=mat("helmet",Color("#263e4b"),0.49,0.08)
+	shape(torso,"sphere",Vector3(0,0.20,0),Vector3(0.53,0.64,0.32),suit)
+	shape(torso,"sphere",Vector3(0,-0.025,0),Vector3(0.43,0.31,0.32),trim)
+	shape(torso,"cylinder",Vector3(0,0.54,0),Vector3(0.15,0.15,0.15),skin)
+	shape(torso,"sphere",Vector3(0,0.70,-0.02),Vector3(0.35,0.38,0.32),skin)
+	shape(torso,"sphere",Vector3(0,0.80,0.02),Vector3(0.37,0.27,0.35),gear)
+	if kind=="ski":
+		shape(torso,"sphere",Vector3(0,0.72,-0.16),Vector3(0.33,0.13,0.12),mat("goggles",Color("#2f8299"),0.17,0.55))
+		shape(torso,"box",Vector3(0,0.19,0.164),Vector3(0.32,0.08,0.026),mat("jacket_stripe",Color("#f7efe0"),0.68))
+	else:
+		shape(torso,"sphere",Vector3(0,0.64,-0.176),Vector3(0.06,0.067,0.063),skin)
+	for i in 2:
+		var leg_upper:=shape(rider,"cylinder",Vector3.ZERO,Vector3(0.20,1,0.20),trim)
+		var leg_lower:=shape(rider,"cylinder",Vector3.ZERO,Vector3(0.16,1,0.16),trim if kind=="ski" else skin)
+		var arm_upper:=shape(rider,"cylinder",Vector3.ZERO,Vector3(0.162,1,0.162),suit)
+		var arm_lower:=shape(rider,"cylinder",Vector3.ZERO,Vector3(0.129,1,0.129),trim if kind=="ski" else skin)
+		var boot:=shape(rider,"sphere",Vector3.ZERO,Vector3(0.20,0.15,0.36),gear if kind=="ski" else skin)
+		var hand:=shape(rider,"sphere",Vector3.ZERO,Vector3(0.13,0.17,0.13),gear if kind=="ski" else skin)
+		var knee:=shape(rider,"sphere",Vector3.ZERO,Vector3(0.19,0.19,0.19),trim)
+		var elbow:=shape(rider,"sphere",Vector3.ZERO,Vector3(0.14,0.14,0.14),suit)
+		limbs.append({"lu":leg_upper,"ll":leg_lower,"au":arm_upper,"al":arm_lower,"boot":boot,"hand":hand,"knee":knee,"elbow":elbow})
+		if kind=="ski":
+			poles.append(shape(rider,"cylinder",Vector3.ZERO,Vector3(0.045,1,0.045),mat("pole",Color("#b9cbd4"),0.38,0.62)))
+
+func link(n:MeshInstance3D,a:Vector3,b:Vector3,width:float)->void:
+	var delta:=b-a
+	n.position=(a+b)*0.5
+	n.quaternion=Quaternion(Vector3.UP,delta.normalized()) if delta.length()>0.0001 else Quaternion.IDENTITY
+	n.scale=Vector3(width,maxf(0.015,delta.length()),width)
+
+func pose(sim:Sim)->void:
+	pose_updates+=1
+	var crouch:=0.13+absf(sim.bank)*0.40+maxf(0.0,sim.last_tilt.y)*0.14
+	var hip_y:=0.79-crouch
+	var lean_x:=-sim.bank*0.60
+	var body_yaw:=0.30 if kind=="ski" else PI*0.5+0.20
+	torso.position=Vector3(lean_x*0.17,hip_y,-0.08-0.15*crouch)
+	torso.rotation=Vector3(-0.17-crouch*0.48 if kind=="ski" else -0.10,body_yaw,-sim.bank*0.58)
+	for i in 2:
+		var side:float=-1 if i==0 else 1
+		var l:=limbs[i]
+		var hip:Vector3
+		var foot:Vector3
+		var shoulder:Vector3
+		var elbow:Vector3
+		var hand:Vector3
+		if kind=="surf":
+			foot=Vector3(side*0.12,0.13,side*0.58)
+			hip=Vector3(lean_x*0.17,hip_y,side*0.16-0.08)
+			shoulder=Vector3(lean_x*0.17,hip_y+0.40,side*0.25-0.08)
+			elbow=shoulder+Vector3(0.17+sim.bank*0.14,0.04+side*sim.bank*0.22,side*0.29)
+			hand=elbow+Vector3(0.05,side*sim.bank*0.18-0.02,side*0.28)
+		else:
+			foot=Vector3(side*0.25,0.15,0.04)
+			hip=Vector3(side*0.13+lean_x*0.17,hip_y,0.04)
+			shoulder=Vector3(side*0.24+lean_x*0.18,hip_y+0.40,-0.12)
+			elbow=shoulder+Vector3(side*0.19,-0.20,0.04)
+			hand=elbow+Vector3(side*0.04,-0.11,-0.26)
+			skis[i].rotation.y=sim.heading*0.16+side*0.018
+			link(poles[i],hand,Vector3(side*0.50,0.08,0.70),0.045)
+		var knee:=hip.lerp(foot,0.52)+Vector3(0.0,0,-0.06-crouch*0.18)
+		link(l.lu,hip,knee,0.20);link(l.ll,knee,foot,0.16)
+		link(l.au,shoulder,elbow,0.162);link(l.al,elbow,hand,0.129)
+		l.boot.position=foot;l.hand.position=hand;l.knee.position=knee;l.elbow.position=elbow
+		if kind=="surf": l.boot.rotation.y=PI*0.5
+
+func build_effects()->void:
+	var spray_m:=mat("spray",Color("#d6f5fa") if kind=="surf" else Color("#f0f8ff"),0.70)
+	var n:=40 if quality=="high" else 26 if quality=="medium" else 18
+	for i in n:
+		var node:=shape(self,"sphere",Vector3.ZERO,Vector3.ONE*0.08,spray_m)
+		node.visible=false
+		spray.append({"node":node,"p":Vector3.ZERO,"v":Vector3.ZERO,"life":0.0,"size":0.09})
+	var wake_m:=mat("wake",Color("#c2e8ea") if kind=="surf" else Color("#7295b0"),0.90)
+	for i in 26:
+		var g:=group(self)
+		if kind=="surf":
+			shape(g,"sphere",Vector3.ZERO,Vector3(0.34,0.012,0.87),wake_m)
+		else:
+			for side in [-1,1]: shape(g,"box",Vector3(side*0.24,0.0,0),Vector3(0.085,0.008,1.05),wake_m)
+		g.visible=false
+		trail.append({"node":g,"x":0.0,"s":0.0,"heading":0.0,"length":1.0,"life":0.0})
+
+func stamp(sim:Sim)->void:
+	var t:=trail[trail_cursor]
+	trail_cursor=(trail_cursor+1)%trail.size()
+	t.x=sim.x-sin(sim.heading)*0.70
+	t.s=sim.s-cos(sim.heading)*0.70
+	t.heading=sim.heading
+	t.length=clampf(sim.speed*0.075/1.05,0.40,1.70)
+	t.life=1.60
+
+func burst(sim:Sim,n:int,strength:float)->void:
+	var made:=0
+	for q in spray:
+		if made>=n:break
+		if float(q.life)>0:continue
+		q.p=Vector3(sim.x,sim.y+0.06,sim.s-0.78)
+		q.v=Vector3(rng.randf_range(-1.1,1.1)*strength,rng.randf_range(0.55,1.8)*strength,-rng.randf_range(1.2,3.0)*strength)
+		q.life=rng.randf_range(0.30,0.65)
+		q.size=rng.randf_range(0.045,0.12)*strength
+		made+=1
+
+func update_world(sim:Sim)->void:
+	ref_y=sim.height_at(sim.x,sim.s)
+	terrain_mat.set_shader_parameter("progress",sim.s)
+	terrain_mat.set_shader_parameter("phase",sim.phase)
+	terrain_mat.set_shader_parameter("reference_y",ref_y)
+	if kind=="surf":
+		terrain_mat.set_shader_parameter("elapsed",sim.elapsed)
+		far_plane.position.y=-0.28-ref_y
+		for i in boundary.size():
+			var d:=sim.s+float(i)*5.6-4.0
+			var px:=sim.wave_crest(d,sim.elapsed)+0.16+0.12*sin(sim.elapsed*3.7+i)
+			boundary[i].position=Vector3(px,sim.height_at(px,d)-ref_y+0.06,sim.s-d)
+	else:
+		var base:=floori(sim.s/8.0)
+		for i in forest.size():
+			var side:float=-1 if i<12 else 1
+			var k:=base+i%12-1
+			var d:=float(k)*8.0+float((k*13+89)%5)*0.44
+			var px:=sim.course_center(d)+side*(7.5+float(posmod(k*7,5))*0.46)
+			forest[i].position=Vector3(px,sim.height_at(px,d)-ref_y,sim.s-d)
+		var post_base:=floori(sim.s/9.0)
+		for i in boundary.size():
+			var side:float=-1 if i<10 else 1
+			var d:=float(post_base+i%10-1)*9.0
+			var px:=sim.course_center(d)+side*5.30
+			boundary[i].position=Vector3(px,sim.height_at(px,d)-ref_y,sim.s-d)
+	for i in markers.size():
+		var m:=markers[i]
+		var g:Node3D=m.root
+		var j:=maxi(0,sim.course_index-1)+i
+		if j>=sim.course.size():
+			g.visible=false
+			continue
+		var o:=sim.course[j]
+		var d:=float(o.s)
+		var z:=sim.s-d
+		g.visible=z<=8 and z>=-104
+		if g.visible:
+			var px:=float(o.x)
+			g.position=Vector3(px,sim.height_at(px,d)-ref_y,z)
+			m.a.visible=o.kind in ["buoy","tree"]
+			m.b.visible=not m.a.visible
+	surface_updates+=1
+
+func surface_basis(sim:Sim)->Basis:
+	var normal:=sim.normal_at(sim.x,sim.s)
+	if sim.air: normal=normal.lerp(Vector3.UP,0.72).normalized()
+	var f:=Vector3(sin(sim.heading),0,-cos(sim.heading))
+	f=(f-normal*normal.dot(f)).normalized()
+	var b:=Basis.looking_at(f,normal)
+	return b.rotated(f,sim.bank*0.40).orthonormalized()
+
+func update(sim:Sim,dt:float)->void:
+	if not active and dt>0:return
+	update_world(sim)
+	frame_node.basis=surface_basis(sim)
+	frame_node.position=Vector3(sim.x,sim.y-ref_y,0)
+	pose(sim)
+	if sim.terminal and not sim.won and not crashed:
+		crashed=true
+		burst(sim,18,1.8)
+	if crashed:
+		crash_clock+=dt
+		rider.position=Vector3(signf(sim.bank+0.001)*crash_clock*0.9,0.2*sin(crash_clock*4.4)-0.30*crash_clock,crash_clock*0.6)
+		rider.rotation=Vector3(crash_clock*1.8,0,-signf(sim.bank+0.001)*minf(1.50,crash_clock*2.9))
+		board.rotation.z=minf(1.15,crash_clock*2.1)
+	else:
+		trail_clock-=dt
+		spray_clock-=dt
+		if dt>0 and not sim.air and sim.speed>5.0 and trail_clock<=0:
+			stamp(sim)
+			trail_clock=0.075
+		if dt>0 and not sim.air and spray_clock<=0 and sim.speed>6:
+			var strength:=0.55+absf(sim.bank)*1.5+sim.speed*0.018
+			burst(sim,2 if absf(sim.bank)<0.17 else 4,strength)
+			spray_clock=0.105
+	for t in trail:
+		var node:Node3D=t.node
+		t.life=maxf(0.0,float(t.life)-dt)
+		node.visible=float(t.life)>0.0
+		if node.visible:
+			var px:=float(t.x)
+			var d:=float(t.s)
+			node.position=Vector3(px,sim.height_at(px,d)-ref_y+0.012,sim.s-d)
+			var up:=sim.normal_at(px,d)
+			var f:=Vector3(sin(float(t.heading)),0,-cos(float(t.heading)))
+			f=(f-up*up.dot(f)).normalized()
+			node.basis=Basis.looking_at(f,up).scaled(Vector3(clampf(float(t.life)/0.5,0.1,1.0),1.0,float(t.length)))
+	for q in spray:
+		var node:Node3D=q.node
+		q.life=maxf(0.0,float(q.life)-dt)
+		node.visible=float(q.life)>0
+		if node.visible:
+			var v:Vector3=q.v
+			v.y-=Sim.GRAVITY*dt*0.60
+			q.v=v
+			q.p=Vector3(q.p)+v*dt
+			var p:Vector3=q.p
+			node.position=Vector3(p.x,p.y-ref_y,sim.s-p.z)
+			node.scale=Vector3.ONE*float(q.size)*clampf(float(q.life)/0.23,0.1,1)
+	last_s=sim.s
+
+func set_active(value:bool)->void:
+	active=value

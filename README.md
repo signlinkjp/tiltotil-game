@@ -1,0 +1,49 @@
+# TILTOTIL!! — No.001-H TestFlight 引継ぎ
+友聡さんの決定：正式名称 **TILTOTIL!!（チルトチル）**、アイコンはB案（右側、傾いたスマートフォンと球、青とオレンジの光）。
+このフォルダーは No.001-G のソースを基に、名前・アイコン・配布設定だけを更新したものです。全10作品・傾き操作・Tセット・画面回転・3D物理・音響・振動・軽量化・内部QA機能は維持。価格の変更、新機能、外部サービス連携は行っていません。
+
+## 次のAIへの依頼
+**このZIPを展開し、TILTOTIL!! の初回iOS TestFlight内部配布に必要な作業だけを行ってください。**
+ゲーム内容や採用済みアイコンの再生成、価格設定、本番公開、別アプリの更新は不要・禁止。未承認の有償実行やアカウント・署名情報の変更も行わないでください。
+- ソース: `project.godot`、Godot 4.8.stable.official.6b1d9928d、GL Compatibility。
+- アイコン本体: `assets/branding/TILTOTIL-icon-1024.png`（1024×1024、RGB、不透明）。B案の右側のみを切り出し、サイズ調整。iOSのbase icon・App Store iconとGodot Project iconを設定済み。Android用192×192も同梱。
+- ホーム画面、エンジン設定、Android/iOSの配布名に TILTOTIL!! を設定済み。iOS実際の表示名は生成したXcode/Info.plistと実機で確認すること。
+- 仮のリリース候補は version 1.0、build 8（Gは未配布の0.0.7 / build 7）。App Store Connectで同じアプリの登録/既存Buildを照合し、実在する配布版より大きい番号を採用。必要なら変更する。
+- 正式なBundle ID、Apple Team ID、App Store Connectの対象アプリ、署名は未確定。仮ID `com.example.tiltotil` で配布してはならない。承認済みの本アプリ固有IDを取得し、既存の他アプリIDや署名を転用しない。ASCに登録がない場合はユーザー承認の上で新規作成。秘密鍵・証明書・APIキー等はこのZIPには含めない。
+
+## 作業順序
+1. Mac/Xcodeと現在Appleが要求するSDK・提出条件を公式情報で確認。Godot 4.8の**同一ビルドに対応する公式iOSエクスポートテンプレート**をインストールする。
+2. 本アプリの承認済みBundle ID、Team ID、App Store Connectアプリ、その最新version/buildを確認する。公開名・商標の最終確認は未完了。別アプリに配布しない。
+3. `python3 tools/prepare_testflight.py --check-only`、`bash tests/run.sh` を実行。全679項目の合格を再確認。
+4. 次のコマンドの実値に置き換え、**通常版iOS preset** からXcodeプロジェクトを新規フォルダーへ出力する。内部QA版とは別。出力先はソース外の空ディレクトリ。
+
+```bash
+python3 tools/prepare_testflight.py --id APPROVED.BUNDLE.ID --team APPROVEDID --version 1.0 --build 8 --out /absolute/new-ios-output
+```
+
+Team IDはAppleの実際の10文字値、Bundle IDは承認済みの値に置き換える。実行環境のGodotが別名なら `--godot /path/to/Godot` を追加。これはXcodeソースだけを生成するヘルパーで、署名・アップロードを行わない。環境が異なる場合は Godot > Project > Export > iOS のGUIで同じ条件（Export Project Only、通常版、正式ID/Team、version/build、iOSアイコン）を設定して出力してもよい。
+5. Xcodeで出力された `TILTOTIL.xcodeproj` を開き、Team、Bundle Identifier、Build/Version、Release署名、AppIconとアプリの表示名（CFBundleDisplayNameまたはCFBundleName）を確認する。必要なら生成側の表示名を TILTOTIL!! に設定する。モーション操作に必要なOS設定、縦横画面対応、アプリのPrivacy Manifest、署名と実際の使用APIに対応したプライバシー情報を公式要件に照らし確認する。不要な権限や外部送信を追加しない。
+6. 可能なら登録済みiPhoneに開発署名でインストールし、アイコン、起動、センサー軸、Tセット、全10作品、BGM/SFX/振動、休止復帰を確認。別IDのDevice QA版は実機軸検証を行うときにのみ使用（履歴資料参照）。通常TestFlight版に内部QAメニューが表示されないことを確認。手元に実機がなければ実機検証は未完と明記し、内部テスターに委ねる。
+7. XcodeでRelease Archive、Validate App、App Store Connectにアップロード。配布済み版を上書きしない。Organizerの検証・アップロードエラーは修正し、実際の成功ログを確認する。
+8. App Store Connectで処理完了を確認し、必要な輸出コンプライアンス・テスト情報を事実に基づいて回答。承認済みの内部テスターグループに追加。App Store本審査提出・一般公開はしない。
+9. 友聡さんに、実際のversion/build、Bundle ID、アーカイブと検証・アップロード結果、TestFlight処理状態、内部テスターの利用可否、IPA容量（取得できた場合のみ）、実機検証の状態、未解決課題を報告。未完の項目を完了と記載しない。
+
+## このフォルダーで既に確認済み／未確認
+- No.001-Gのソースから UI のタイトル/フッターのみ変更。ゲームシミュレーション・物理・センサー・カタログ・設定・音響・QAの実装は不変。
+- 既存679テスト（7スイート）を変更後に実行し、合格。詳細 `docs/regression-No001H.log`。
+- `tools/prepare_testflight.py --check-only` で名称・iOSアイコンのPNG条件・通常版presetを確認。
+- Android/iOSの通常版・内部QA版の4 PCKを再生成、独立起動・10プレビュー・QA機能分離を確認。PCKはアイコン追加後約2.8 MiB。インストール可能なアプリ容量ではない。実測値は `docs/verification-No001H.json` に記録。PCK自体はZIPには含めず、ソースから再生成する。
+- **この環境はLinuxでmacOS/Xcode・iOS用公式テンプレートがなく、ネイティブXcodeプロジェクト生成、IPA作成、署名、インストール、TestFlight配布は未実施。** 署名付きIPAではなく全ソースとアイコンの引継ぎZIPです。
+- `docs/history-No001G/` はG工程の過去の記録。そこに書かれた仮名称・仮ID・バージョン・未決定状態は歴史資料であり、今回の配布指示はこのREADMEを優先する。過去のPCKや画面画像を配布物として再利用しない。
+
+## 参考
+- Godot iOS export: https://docs.godotengine.org/en/4.8/tutorials/export/exporting_for_ios.html
+- Apple TestFlight: https://developer.apple.com/testflight/
+- Apple App Store Connect: https://appstoreconnect.apple.com/
+
+## iOS 配信（2026-12-18 設定済み）
+
+- Bundle ID `jp.signlink.Tiltotil` / Team `TGBNH8WJV6` / version `1.0` / build `8`。配布プロファイルは `TILTOTIL App Store CI`（既存の Apple Distribution 証明書 1枚のみ、新規証明書なし）。
+- ビルドは `.github/workflows/ios-testflight.yml`（手動のみ）。Godot 4.8 stable と公式 iOS エクスポートテンプレートを runner 上で取得し、`tools/prepare_testflight.py` で Xcode プロジェクトを生成 → 署名 → IPA → 必要時のみ TestFlight 内部へアップロード。
+- `project.godot` の `textures/vram_compression/import_etc2_astc=true` は iOS エクスポートに必須（無いと Godot が拒否する）。
+- 詳しい値と残作業は `docs/ios-setup.md`。

@@ -1,0 +1,336 @@
+# TILTOTIL!! — iOS archive / signed IPA / TestFlight internal upload (Godot 4.8)
+#
+# Manual only. A push never builds or uploads a store binary.
+# Internal TestFlight distribution only: this workflow does not submit the app
+# for App Store review and does not create external tester groups.
+#
+# What it does
+#   1. downloads the Godot 4.8 stable editor + the matching official iOS export template
+#   2. runs tools/prepare_testflight.py to build a fresh Xcode project from this source
+#   3. archives it, exports a signed IPA and (only with upload=yes) uploads it to TestFlight
+#
+# Required repository secrets (Settings → Secrets and variables → Actions):
+#   APP_STORE_CONNECT_KEY_ID          the AuthKey ID (kept outside this repository)
+#   APP_STORE_CONNECT_ISSUER_ID       the issuer ID (kept outside this repository)
+#   APP_STORE_CONNECT_PRIVATE_KEY     the whole AuthKey_XXX.p8 file, paste as-is
+#   IOS_TEAM_ID                       the Apple team ID (kept outside this repository)
+#   IOS_DIST_CERT_P12_BASE64          base64 of the Apple Distribution .p12 (cert 9NQH4S4YRU)
+#   IOS_DIST_CERT_PASSWORD            password of that .p12
+#   IOS_PROVISIONING_PROFILE_NAME     TILTOTIL App Store CI
+#   IOS_PROVISIONING_PROFILE_BASE64   base64 of that .mobileprovision
+#
+# Signing
+#   none        unsigned archive only. Verification path; needs no secrets.
+#   manual      existing Apple Distribution certificate + App Store profile (default).
+#               No new certificate is created, so the team's certificate limit is untouched.
+#   automatic   lets Xcode create/refresh signing; the team is at 9/10 development
+#               certificates, so this may need a revocation approval first.
+#
+# Upload is refused unless signing is manual/automatic and upload=yes. An App Store
+# Connect app record must already exist for jp.signlink.Tiltotil, or altool fails
+# with "No suitable application records were found".
+name: TILTOTIL iOS TestFlight (internal)
+
+on:
+  workflow_dispatch:
+    inputs:
+      signing:
+        description: Signing style
+        type: choice
+        options: [none, manual, automatic]
+        default: manual
+      bundle_id:
+        description: Bundle ID (empty = jp.signlink.Tiltotil)
+        required: false
+      marketing_version:
+        description: Marketing version (empty = 1.0)
+        required: false
+      build_number:
+        description: Build number (empty = 8)
+        required: false
+      upload:
+        description: Upload to TestFlight (internal)
+        type: choice
+        options: ["no", "yes"]
+        default: "no"
+
+permissions:
+  contents: read
+concurrency:
+  group: ios-testflight-tiltotil
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    if: github.repository == 'signlinkjp/tiltotil-game'
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      GODOT_VERSION: 4.8-stable
+      GODOT_EXACT: 4.8.stable.official.6b1d9928d
+      DEFAULT_BUNDLE_ID: jp.signlink.Tiltotil
+      DEFAULT_MARKETING_VERSION: "1.0"
+      DEFAULT_BUILD_NUMBER: "8"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the Godot editor and the iOS export template
+        run: |
+          set -euo pipefail
+          case "$(uname -m)" in
+            arm64) ASSET="macos.arm64" ;;
+            *)     ASSET="macos.x86_64" ;;
+          esac
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          mkdir -p "$RUNNER_TEMP/godot" "$RUNNER_TEMP/templates"
+          curl -fsSL -o "$RUNNER_TEMP/godot/editor.zip" "$BASE/Godot_v${GODOT_VERSION}_${ASSET}.zip"
+          unzip -q "$RUNNER_TEMP/godot/editor.zip" -d "$RUNNER_TEMP/godot"
+          BIN=$(find "$RUNNER_TEMP/godot" -type f -name Godot | head -1)
+          test -n "$BIN"
+          chmod +x "$BIN"
+          echo "GODOT_PATH=$BIN" >> "$GITHUB_ENV"
+          TPL_DIR="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"
+          mkdir -p "$TPL_DIR"
+          curl -fsSL -o "$RUNNER_TEMP/templates/templates.tpz" "$BASE/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q -j "$RUNNER_TEMP/templates/templates.tpz" "templates/ios.zip" -d "$TPL_DIR"
+          test -s "$TPL_DIR/ios.zip"
+          ls -lh "$TPL_DIR/ios.zip"
+
+      - name: Confirm the exact tested Godot build and resolve the version
+        run: |
+          set -euo pipefail
+          FOUND=$("$GODOT_PATH" --version)
+          echo "godot=$FOUND"
+          test "$FOUND" = "$GODOT_EXACT"
+          BID="${{ inputs.bundle_id }}"; [ -n "$BID" ] || BID="$DEFAULT_BUNDLE_ID"
+          MV="${{ inputs.marketing_version }}"; [ -n "$MV" ] || MV="$DEFAULT_MARKETING_VERSION"
+          BN="${{ inputs.build_number }}"; [ -n "$BN" ] || BN="$DEFAULT_BUILD_NUMBER"
+          echo "BUNDLE_ID=$BID" >> "$GITHUB_ENV"
+          echo "MARKETING_VERSION=$MV" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$BN" >> "$GITHUB_ENV"
+          echo "bundle=$BID version=$MV build=$BN signing=${{ inputs.signing }} upload=${{ inputs.upload }}"
+
+      - name: Preflight the source and export the Xcode project
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          python3 tools/prepare_testflight.py --check-only
+          grep -qx 'textures/vram_compression/import_etc2_astc=true' project.godot
+          if [ -z "${IOS_TEAM_ID:-}" ]; then
+            echo "IOS_TEAM_ID is not set." >&2
+            exit 1
+          fi
+          OUT="$RUNNER_TEMP/ios-export"
+          python3 tools/prepare_testflight.py \
+            --id "$BUNDLE_ID" --team "$IOS_TEAM_ID" \
+            --version "$MARKETING_VERSION" --build "$BUILD_NUMBER" \
+            --out "$OUT" --godot "$GODOT_PATH" | tee "$RUNNER_TEMP/export-result.txt"
+          PROJECT=$(cd "$OUT" && ls -d *.xcodeproj | head -1)
+          test -n "$PROJECT"
+          echo "XCODE_PROJECT=$OUT/$PROJECT" >> "$GITHUB_ENV"
+          echo "XCODE_SCHEME=${PROJECT%.xcodeproj}" >> "$GITHUB_ENV"
+          echo "EXPORT_DIR=$OUT" >> "$GITHUB_ENV"
+          ls -lh "$OUT" | head -20
+
+      - name: Write the App Store Connect key
+        if: inputs.signing != 'none'
+        env:
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          KEY_DIR="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$KEY_DIR"
+          printf '%s\n' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$KEY_DIR/AuthKey_${{ secrets.APP_STORE_CONNECT_KEY_ID }}.p8"
+          chmod 600 "$KEY_DIR/AuthKey_${{ secrets.APP_STORE_CONNECT_KEY_ID }}.p8"
+          echo "ASC_KEY_PATH=$KEY_DIR/AuthKey_${{ secrets.APP_STORE_CONNECT_KEY_ID }}.p8" >> "$GITHUB_ENV"
+
+      - name: Install the distribution certificate
+        if: inputs.signing == 'manual'
+        env:
+          IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${IOS_DIST_CERT_P12_BASE64:-}" ]; then
+            echo "IOS_DIST_CERT_P12_BASE64 is not set." >&2
+            exit 1
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          echo "$IOS_DIST_CERT_P12_BASE64" | base64 -D > "$RUNNER_TEMP/distribution.p12"
+          security import "$RUNNER_TEMP/distribution.p12" -k "$KEYCHAIN" -P "$IOS_DIST_CERT_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          echo "SIGNING_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+
+      - name: Install the provisioning profile
+        if: inputs.signing == 'manual'
+        env:
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${IOS_PROVISIONING_PROFILE_BASE64:-}" ]; then
+            echo "IOS_PROVISIONING_PROFILE_BASE64 is not set." >&2
+            exit 1
+          fi
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "$IOS_PROVISIONING_PROFILE_BASE64" | base64 -D > "$RUNNER_TEMP/profile.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$RUNNER_TEMP/profile.plist")
+          NAME=$(/usr/libexec/PlistBuddy -c 'Print Name' "$RUNNER_TEMP/profile.plist")
+          APPID=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$RUNNER_TEMP/profile.plist")
+          echo "profile=$NAME uuid=$UUID appid=$APPID"
+          test "$APPID" = "${{ secrets.IOS_TEAM_ID }}.$BUNDLE_ID"
+          cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
+          echo "PROFILE_UUID=$UUID" >> "$GITHUB_ENV"
+
+      - name: Archive
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_PROVISIONING_PROFILE_NAME: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}
+        run: |
+          set -euo pipefail
+          SIGNING="${{ inputs.signing }}"
+          COMMON=(-project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" -configuration Release
+                  -destination 'generic/platform=iOS'
+                  -archivePath "$RUNNER_TEMP/TILTOTIL.xcarchive"
+                  PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID"
+                  MARKETING_VERSION="$MARKETING_VERSION"
+                  CURRENT_PROJECT_VERSION="$BUILD_NUMBER")
+          if [ "$SIGNING" = "none" ]; then
+            xcodebuild "${COMMON[@]}" CODE_SIGNING_ALLOWED=NO archive
+          elif [ "$SIGNING" = "automatic" ]; then
+            xcodebuild "${COMMON[@]}" DEVELOPMENT_TEAM="$IOS_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+              -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID" archive
+          else
+            xcodebuild "${COMMON[@]}" DEVELOPMENT_TEAM="$IOS_TEAM_ID" \
+              CODE_SIGN_STYLE=Manual \
+              CODE_SIGN_IDENTITY="Apple Distribution" \
+              PROVISIONING_PROFILE_SPECIFIER="$IOS_PROVISIONING_PROFILE_NAME" \
+              OTHER_CODE_SIGN_FLAGS="${SIGNING_KEYCHAIN:+--keychain $SIGNING_KEYCHAIN}" archive
+          fi
+
+      - name: Verify the archive and its Info.plist
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/TILTOTIL.xcarchive/Products/Applications/TILTOTIL.app"
+          test -f "$APP/TILTOTIL"
+          test -f "$APP/TILTOTIL.pck"
+          test -f "$APP/PrivacyInfo.xcprivacy"
+          test -f "$APP/Assets.car"
+          BID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
+          VER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
+          BLD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")
+          ENC=$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$APP/Info.plist")
+          test "$BID" = "$BUNDLE_ID"
+          test "$VER" = "$MARKETING_VERSION"
+          test "$BLD" = "$BUILD_NUMBER"
+          test "$ENC" = "false"
+          ICON=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' "$APP/Info.plist" 2>/dev/null || true)
+          echo "CFBundleIconName=${ICON:-not-set-in-Info.plist}"
+          if [ "${{ inputs.signing }}" != "none" ]; then
+            codesign -dv --verbose=2 "$APP" 2>&1 | tee "$RUNNER_TEMP/codesign.txt"
+            grep -q "Authority=Apple Distribution" "$RUNNER_TEMP/codesign.txt"
+          fi
+          mkdir -p "$RUNNER_TEMP/artifacts"
+          {
+            echo "commit=$(git rev-parse HEAD)"
+            echo "bundle_id=$BID"
+            echo "marketing_version=$VER"
+            echo "build_number=$BLD"
+            echo "ITSAppUsesNonExemptEncryption=$ENC"
+            echo "display_name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist")"
+            echo "signing=${{ inputs.signing }}"
+            echo "pck_bytes=$(stat -f%z "$APP/TILTOTIL.pck")"
+            echo "product=$(du -sh "$APP" | cut -f1)"
+          } | tee "$RUNNER_TEMP/verification.txt"
+          cp "$RUNNER_TEMP/verification.txt" "$RUNNER_TEMP/artifacts/"
+          if [ "${{ inputs.signing }}" = "none" ]; then
+            ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/artifacts/TILTOTIL-unsigned.app.zip"
+          fi
+
+      - name: Export options
+        if: inputs.signing != 'none'
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_PROVISIONING_PROFILE_NAME: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}
+        run: |
+          set -euo pipefail
+          STYLE="manual"
+          if [ "${{ inputs.signing }}" = "automatic" ]; then STYLE="automatic"; fi
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>signingStyle</key><string>$STYLE</string>
+            <key>teamID</key><string>$IOS_TEAM_ID</string>
+            <key>uploadSymbols</key><true/>
+            <key>destination</key><string>export</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>$BUNDLE_ID</key><string>$IOS_PROVISIONING_PROFILE_NAME</string>
+            </dict>
+          </dict>
+          </plist>
+          PLIST
+
+      - name: Export the IPA
+        if: inputs.signing != 'none'
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ipa"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/TILTOTIL.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/ipa" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+          ls -lh "$RUNNER_TEMP/ipa"
+          cp "$RUNNER_TEMP"/ipa/*.ipa "$RUNNER_TEMP/artifacts/"
+          echo "ipa_bytes=$(stat -f%z "$RUNNER_TEMP"/ipa/*.ipa)" >> "$RUNNER_TEMP/verification.txt"
+
+      - name: Upload to TestFlight (internal only)
+        if: inputs.upload == 'yes' && inputs.signing != 'none'
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          IPA=$(ls "$RUNNER_TEMP"/ipa/*.ipa | head -1)
+          echo "uploading $IPA"
+          xcrun altool --upload-app --type ios --file "$IPA" \
+            --apiKey "$APP_STORE_CONNECT_KEY_ID" \
+            --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID" \
+            --verbose | tee "$RUNNER_TEMP/upload.txt"
+          cp "$RUNNER_TEMP/upload.txt" "$RUNNER_TEMP/artifacts/"
+
+      - name: Keep the build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TILTOTIL-iOS-No001H
+          path: ${{ runner.temp }}/artifacts/
+          retention-days: 7
+          if-no-files-found: warn
