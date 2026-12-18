@@ -60,6 +60,9 @@ var active_scroll: ScrollView
 var guide: TiltGuide
 var time_bar: ProgressBar
 var hud_card: PanelContainer
+var home_land := false
+var settings_land := false
+var _relayout_queued := false
 const TEXT:=Color("#f1f8fb")
 const MUTED:=Color("#a7c4d4")
 const ACCENT_PORTRAIT:=Color("#5fe3cb")
@@ -75,7 +78,7 @@ func _ready() -> void:
 	make_theme()
 	if desktop:get_tree().auto_accept_quit=false
 	if qa_enabled: configure_qa()
-	get_viewport().size_changed.connect(refresh_safe_area)
+	get_viewport().size_changed.connect(on_viewport_size_changed)
 	home()
 
 func tr2(ja: String,en: String) -> String:
@@ -226,6 +229,41 @@ func orient(land: bool) -> void:
 	if not desktop:
 		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE if land else DisplayServer.SCREEN_PORTRAIT)
 	orientation_wait = 0.65
+
+func orient_page(land: bool) -> void:
+	# Home / settings are responsive: follow the device orientation freely.
+	get_window().content_scale_size=Vector2i(960,540) if land else Vector2i(540,960)
+	if not desktop:
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR)
+	orientation_wait = 0.65
+
+func device_landscape() -> bool:
+	if desktop:
+		var win:=get_window().size
+		if win.x>0 and win.y>0:return win.x>win.y
+		return false
+	var sz:=DisplayServer.window_get_size()
+	if sz.x>0 and sz.y>0:return sz.x>sz.y
+	var o:=DisplayServer.screen_get_orientation()
+	return o==DisplayServer.SCREEN_LANDSCAPE or o==DisplayServer.SCREEN_REVERSE_LANDSCAPE
+
+func on_viewport_size_changed() -> void:
+	refresh_safe_area()
+	if _relayout_queued:return
+	if screen in ["home","settings"]:
+		_relayout_queued=true
+		call_deferred("relayout_page")
+
+func relayout_page() -> void:
+	_relayout_queued=false
+	if screen=="home":
+		var land:=device_landscape()
+		if land!=home_land:home()
+		else:orient_page(home_land)
+	elif screen=="settings":
+		var land:=device_landscape()
+		if land!=settings_land:open_settings()
+		else:orient_page(settings_land)
 
 func set_frame_budget() -> void:
 	if not desktop: Engine.max_fps=60 if screen in ["calibrate","play","qa_axis"] else 30
@@ -390,15 +428,15 @@ func settings_card(parent: Node, title: String, accent: Color) -> VBoxContainer:
 	head.add_theme_color_override("font_color", accent.lightened(0.25))
 	return box
 
-func game_card(parent: Node, data: Dictionary, land: bool) -> Button:
+func game_card(parent: Node, data: Dictionary, land: bool, compact := false) -> Button:
 	var ja: bool = settings.values.language == "ja"
 	var b := Button.new()
-	b.custom_minimum_size.y = 114
+	b.custom_minimum_size.y = 104 if compact else 114
 	b.icon = load("res://assets/game_previews/" + data.id + ".webp")
 	b.expand_icon = true
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_constant_override("icon_max_width", 96)
-	b.add_theme_constant_override("h_separation", 16)
+	b.add_theme_constant_override("icon_max_width", 84 if compact else 96)
+	b.add_theme_constant_override("h_separation", 12 if compact else 16)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var hold := (tr2("（縦画面）", " (Portrait)") if not land else tr2("（横画面）", " (Landscape)"))
 	b.text = (data.ja if ja else data.en) + hold + "\n" + (data.desc if ja else data.de)
@@ -455,9 +493,15 @@ func home() -> void:
 	pending_resume=false
 	clear_stage()
 	motion.reset()
-	orient(false)
-	page()
-	var v := column()
+	home_land = device_landscape()
+	orient_page(home_land)
+	page(true, ACCENT_LANDSCAPE if home_land else ACCENT_PORTRAIT)
+	if home_land:
+		build_home_landscape()
+	else:
+		build_home_portrait()
+
+func home_header(v: Node, accent: Color) -> void:
 	var header := HBoxContainer.new()
 	header.mouse_filter = Control.MOUSE_FILTER_PASS
 	v.add_child(header)
@@ -471,7 +515,7 @@ func home() -> void:
 	t.add_theme_font_size_override("font_size", 21)
 	var settings_style := StyleBoxFlat.new()
 	settings_style.bg_color = Color(0.10, 0.28, 0.34, 0.92)
-	settings_style.border_color = Color(ACCENT_PORTRAIT.r, ACCENT_PORTRAIT.g, ACCENT_PORTRAIT.b, 0.85)
+	settings_style.border_color = Color(accent.r, accent.g, accent.b, 0.85)
 	settings_style.set_border_width_all(2)
 	settings_style.set_corner_radius_all(18)
 	settings_style.content_margin_left = 16
@@ -485,6 +529,10 @@ func home() -> void:
 	var settings_hover := settings_style.duplicate()
 	settings_hover.bg_color = Color(0.13, 0.36, 0.42, 0.96)
 	t.add_theme_stylebox_override("hover", settings_hover)
+
+func build_home_portrait() -> void:
+	var v := column()
+	home_header(v, ACCENT_PORTRAIT)
 	var sub := label(v, tr2("スマホが、そのままコントローラーになる。", "Your phone is the controller."), 20, true)
 	sub.custom_minimum_size.y = 30
 	section_header(v, false)
@@ -495,6 +543,39 @@ func home() -> void:
 	for data in Catalog.GAMES:
 		if data.land:
 			game_card(v, data, true)
+	var footer := label(v, "TILTOTIL!!  1.0  ·  " + tr2("傾けて遊ぶ 10 ゲーム", "10 games, tilt to play"), 17, true)
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var hint := label(v, tr2("下へスクロール", "Scroll down"), 16, true)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func build_home_landscape() -> void:
+	# Landscape home: two side-by-side scrolling columns (portrait games | landscape games).
+	var v := column()
+	home_header(v, ACCENT_LANDSCAPE)
+	label(v, tr2("スマホが、そのままコントローラーになる。カードをタップでスタート。", "Your phone is the controller. Tap a card to start."), 19, true)
+	var cols := HBoxContainer.new()
+	cols.mouse_filter = Control.MOUSE_FILTER_PASS
+	cols.add_theme_constant_override("separation", 14)
+	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(cols)
+	var left := VBoxContainer.new()
+	left.mouse_filter = Control.MOUSE_FILTER_PASS
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 10)
+	cols.add_child(left)
+	var right := VBoxContainer.new()
+	right.mouse_filter = Control.MOUSE_FILTER_PASS
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 10)
+	cols.add_child(right)
+	section_header(left, false)
+	for data in Catalog.GAMES:
+		if not data.land:
+			game_card(left, data, false, true)
+	section_header(right, true)
+	for data in Catalog.GAMES:
+		if data.land:
+			game_card(right, data, true, true)
 	var footer := label(v, "TILTOTIL!!  1.0  ·  " + tr2("傾けて遊ぶ 10 ゲーム", "10 games, tilt to play"), 17, true)
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var hint := label(v, tr2("下へスクロール", "Scroll down"), 16, true)
@@ -710,6 +791,7 @@ func start_game() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer)
 	guide = TiltGuide.new()
+	guide.max_width = 486.0 if not selected.land else 600.0
 	guide.setup(selected.guide_ja, selected.guide_en, settings.values.language=="en", selected.axes, accent.lightened(0.25), theme.default_font,true)
 	if selected.land:
 		top.add_child(guide)
@@ -978,35 +1060,89 @@ func volume(v: VBoxContainer,key: String,title: String) -> void:
 func open_settings() -> void:
 	flush_settings()
 	screen="settings"
-	page()
-	var v:=column()
-	var title := label(v, tr2("設定","Settings"), 38)
-	title.add_theme_color_override("font_color", ACCENT_PORTRAIT.lightened(0.28))
-	button(v,tr2("戻る","Back"),home)
+	settings_land = device_landscape()
+	orient_page(settings_land)
+	page(true, ACCENT_LANDSCAPE if settings_land else ACCENT_PORTRAIT)
+	if settings_land:
+		build_settings_landscape()
+	else:
+		build_settings_portrait()
+
+func settings_notice(v: Node) -> void:
 	save_notice=label(v,tr2("前回の保存内容から復旧しました。","Recovered the previous saved data.") if settings.recovered else (tr2("設定の保存・読み込みを確認してください。","Please check settings storage.") if settings.last_error!=OK else ""),19,true)
 	save_notice.visible=not save_notice.text.is_empty()
-	var sound_box := settings_card(v, tr2("音","Sound"), ACCENT_PORTRAIT)
+
+func settings_sound(parent: Node, accent: Color) -> void:
+	var sound_box := settings_card(parent, tr2("音","Sound"), accent)
 	toggle(sound_box,"bgm","BGM")
 	volume(sound_box,"bgm_volume",tr2("BGM音量","Music volume"))
 	toggle(sound_box,"sfx",tr2("効果音","Sound effects"))
 	volume(sound_box,"sfx_volume",tr2("効果音量","Effects volume"))
-	var control_box := settings_card(v, tr2("操作","Control"), Color("#ffb469"))
+
+func settings_control(parent: Node, accent: Color) -> void:
+	var control_box := settings_card(parent, tr2("操作","Control"), accent)
 	toggle(control_box,"vibration",tr2("振動","Vibration"))
 	choices(control_box,"sensitivity",tr2("傾き感度","Tilt sensitivity"),[tr2("低","Low"),tr2("標準","Standard"),tr2("高","High")],[0.6,1.0,1.5])
 	toggle(control_box,"invert_x",tr2("左右の操作方向を反転","Invert horizontal axis"))
 	toggle(control_box,"invert_y",tr2("前後の操作方向を反転","Invert vertical axis"))
-	var view_box := settings_card(v, tr2("画面","Display"), Color("#8ab8ff"))
+
+func settings_display(parent: Node, accent: Color) -> void:
+	var view_box := settings_card(parent, tr2("画面","Display"), accent)
 	choices(view_box,"quality",tr2("描画品質（次のゲームから）","Graphics (next run)"),[tr2("自動","Auto"),tr2("低","Low"),tr2("中","Medium"),tr2("高","High")],["auto","low","medium","high"])
 	choices(view_box,"language",tr2("言語","Language"),["日本語","English"],["ja","en"])
-	label(v,tr2("基準位置：各ゲーム開始時に自動調整。","Neutral position: automatically calibrated before each game."),19,true)
-	label(v,tr2("描画自動：低から開始し、安定した場合のみ次のプレイで中へ。","Auto starts at Low and may use Medium on a later run."),19,true)
-	var record_box := settings_card(v, tr2("最高記録（端末内）","Personal bests (local)"), ACCENT_PORTRAIT)
+
+func settings_records(parent: Node, accent: Color) -> void:
+	var record_box := settings_card(parent, tr2("最高記録（端末内）","Personal bests (local)"), accent)
 	for data in Catalog.GAMES:
 		var row := label(record_box,(data.ja if settings.values.language=="ja" else data.en)+"   "+UI.format_score(data.unit,float(settings.records.get(data.id,0.0))),20)
 		row.add_theme_color_override("font_color", Color(data.color).lightened(0.4))
+
+func settings_footer(v: Node) -> void:
+	label(v,tr2("基準位置：各ゲーム開始時に自動調整。","Neutral position: automatically calibrated before each game."),19,true)
+	label(v,tr2("描画自動：低から開始し、安定した場合のみ次のプレイで中へ。","Auto starts at Low and may use Medium on a later run."),19,true)
 	if qa_enabled and is_instance_valid(qa):button(v,tr2("実機検証（内部版）","Device QA (internal)"),open_qa)
 	label(v,"Tilt UI JP / Noto Sans CJK JP (SIL OFL 1.1)",16,true)
 	button(v,tr2("ゲーム選択へ","Game selection"),home)
+
+func build_settings_portrait() -> void:
+	var v:=column()
+	var title := label(v, tr2("設定","Settings"), 38)
+	title.add_theme_color_override("font_color", ACCENT_PORTRAIT.lightened(0.28))
+	button(v,tr2("戻る","Back"),home)
+	settings_notice(v)
+	settings_sound(v, ACCENT_PORTRAIT)
+	settings_control(v, Color("#ffb469"))
+	settings_display(v, Color("#8ab8ff"))
+	settings_records(v, ACCENT_PORTRAIT)
+	settings_footer(v)
+
+func build_settings_landscape() -> void:
+	# Landscape settings: two balanced scrolling columns for quick access.
+	var v:=column()
+	var title := label(v, tr2("設定","Settings"), 34)
+	title.add_theme_color_override("font_color", ACCENT_LANDSCAPE.lightened(0.28))
+	button(v,tr2("戻る","Back"),home)
+	settings_notice(v)
+	var cols := HBoxContainer.new()
+	cols.mouse_filter = Control.MOUSE_FILTER_PASS
+	cols.add_theme_constant_override("separation", 14)
+	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(cols)
+	var left := VBoxContainer.new()
+	left.mouse_filter = Control.MOUSE_FILTER_PASS
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 12)
+	cols.add_child(left)
+	var right := VBoxContainer.new()
+	right.mouse_filter = Control.MOUSE_FILTER_PASS
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 12)
+	cols.add_child(right)
+	settings_sound(left, ACCENT_LANDSCAPE)
+	settings_control(left, Color("#ffb469"))
+	settings_display(right, Color("#8ab8ff"))
+	settings_records(right, ACCENT_LANDSCAPE)
+	settings_footer(v)
 
 # Internal QA features: separate build ID and feature flag; no controls inside play.
 func configure_qa(report_path:String=DeviceReport.PATH)->void:

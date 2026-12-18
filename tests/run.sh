@@ -6,7 +6,7 @@ LOG="$(mktemp)"
 trap 'rm -f "$LOG"' EXIT
 "$GODOT" --headless --path . --editor --import --quit 2>&1 | tee "$LOG"
 if grep -Eq 'SCRIPT ERROR|ERROR:' "$LOG"; then exit 1; fi
-for script in tests/test_all.gd tests/test_balance.gd tests/test_glide.gd tests/test_flight.gd; do
+for script in tests/test_all.gd tests/test_balance.gd tests/test_glide.gd tests/test_flight.gd tests/test_v3.gd; do
   "$GODOT" --headless --path . --script "$script" 2>&1 | tee "$LOG"
   if grep -Eq 'SCRIPT ERROR|ERROR:|FAIL |WARNING:' "$LOG"; then exit 1; fi
   grep -qE '^RESULT [0-9]+ passed / 0 failed$' "$LOG"

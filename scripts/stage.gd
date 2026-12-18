@@ -227,14 +227,16 @@ func ground(color: Color) -> void:
 	shape(world,"box",Vector3(0,-0.65,-16),Vector3(70,0.5,84),color)
 
 func human(parent: Node3D, at: Vector3, color: Color) -> Node3D:
+	# Voxel block person: cube head, box torso and square limbs.
 	var h := Node3D.new()
 	parent.add_child(h)
 	h.position = at
-	shape(h,"sphere",Vector3(0,1.57,0),Vector3(0.46,0.48,0.46),Color("#e6b28d"))
-	shape(h,"box",Vector3(0,1.02,0),Vector3(0.62,0.68,0.32),color)
+	shape(h,"box",Vector3(0,1.57,0),Vector3(0.44,0.44,0.44),Color("#e6b28d"))
+	shape(h,"box",Vector3(0,1.76,0),Vector3(0.46,0.10,0.46),Color("#3a2f26"))
+	shape(h,"box",Vector3(0,1.02,0),Vector3(0.56,0.66,0.30),color)
 	for side in [-1,1]:
-		shape(h,"cylinder",Vector3(side*0.2,0.31,0),Vector3(0.24,0.67,0.24),Color("#243b58"))
-		shape(h,"cylinder",Vector3(side*0.55,1.12,0),Vector3(0.19,0.74,0.19),color,Vector3(0,0,side*65))
+		shape(h,"box",Vector3(side*0.16,0.31,0),Vector3(0.22,0.66,0.22),Color("#243b58"))
+		shape(h,"box",Vector3(side*0.46,1.12,0),Vector3(0.18,0.72,0.18),color,Vector3(0,0,side*14))
 	return h
 
 func collider(pos: Vector3,size: Vector3,color: Color) -> void:

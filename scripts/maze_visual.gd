@@ -5,6 +5,7 @@ const WOOD=preload("res://assets/maze_wood.gdshader")
 const STEEL=preload("res://assets/maze_steel.gdshader")
 const SHADOW=preload("res://assets/maze_shadow.gdshader")
 const BACKDROP=preload("res://assets/maze_backdrop.gdshader")
+const Voxel=preload("res://scripts/voxel_style.gd")
 var layout:Layout
 var ball:Ball
 var floor_body:StaticBody3D
@@ -69,8 +70,9 @@ func mesh(key:String)->Mesh:
 				s.rings=28 if quality=="high" else 14 if quality=="medium" else 10
 				meshes[key]=s
 			"bead":
-				var s:=SphereMesh.new()
-				s.radius=0.5;s.height=1.0;s.radial_segments=8;s.rings=4;meshes[key]=s
+				# Voxel spark cubes.
+				var s:=BoxMesh.new()
+				s.size=Vector3.ONE;meshes[key]=s
 			"cylinder":
 				var c:=CylinderMesh.new()
 				c.height=1.0;c.bottom_radius=0.5;c.top_radius=0.5;c.radial_segments=32 if quality=="high" else 20
@@ -84,11 +86,22 @@ func shape(parent:Node3D,key:String,p:Vector3,size:Vector3,m:Material)->MeshInst
 	n.mesh=mesh(key);n.material_override=m;n.position=p;n.scale=size
 	parent.add_child(n);return n
 
-func ring(parent:Node3D,rad:float,thick:float,p:Vector3,m:Material)->MeshInstance3D:
-	var t:=TorusMesh.new()
-	t.inner_radius=rad-thick*0.5;t.outer_radius=rad+thick*0.5;t.rings=64 if quality=="high" else 32;t.ring_segments=8
-	var n:=MeshInstance3D.new();n.mesh=t;n.material_override=m;n.position=p;n.scale.y=0.34
-	n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;parent.add_child(n);return n
+func ring(parent:Node3D,rad:float,thick:float,p:Vector3,m:Material)->Node3D:
+	# Minecraft-style glowing block ring: chunky cube studs around a square.
+	var g:=Node3D.new();g.position=p;parent.add_child(g)
+	var count:=clampi(int(round(rad/0.14)),5,9)
+	var cell:=rad*2.0/float(count)
+	var block:float=maxf(thick,cell*0.92)
+	for i in count:
+		var t:float=-rad+cell*(float(i)+0.5)
+		for pos in [Vector3(t,0,-rad),Vector3(t,0,rad)]:
+			var b:=shape(g,"box",pos,Vector3(block,0.09,block),m)
+			b.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if i>0 and i<count-1:
+			for pos in [Vector3(-rad,0,t),Vector3(rad,0,t)]:
+				var b:=shape(g,"box",pos,Vector3(block,0.09,block),m)
+				b.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return g
 
 func collision(parent:StaticBody3D,p:Vector3,size:Vector3)->void:
 	var c:=CollisionShape3D.new();var b:=BoxShape3D.new()
@@ -122,8 +135,14 @@ func build_board()->void:
 	var edge_wood:=wood("frame",Color("#4c321b"),Color("#22130c"),1.0,0.46)
 	var walnut:=wood("walls",Color("#5e3718"),Color("#2c1509"),1.4,0.48)
 	var copper:=material("frame_brass",Color("#d0a862"),0.3,0.62,0.14)
+	copper.albedo_color=Color.WHITE
+	Voxel.apply(copper,"gold")
 	var cap_finish:=material("walnut_caps",Color("#3d2718"),0.44,0.16)
+	cap_finish.albedo_color=Color.WHITE
+	Voxel.apply(cap_finish,"log_top")
 	var base:=material("base",Color("#182731"),0.7,0.08)
+	base.albedo_color=Color.WHITE
+	Voxel.apply(base,"cobble")
 	shape(self,"box",Vector3(0,-0.49,0),Vector3(Layout.WIDTH+0.88,0.26,Layout.DEPTH+0.88),base)
 	shape(self,"box",Vector3(0,-0.34,0),Vector3(Layout.WIDTH+0.74,0.25,Layout.DEPTH+0.74),edge_wood)
 	shape(self,"box",Vector3(0,-0.12,0),Vector3(Layout.WIDTH+0.48,0.24,Layout.DEPTH+0.48),floor_wood)
@@ -139,8 +158,8 @@ func build_board()->void:
 	for x in [-1,1]:
 		for z in [-1,1]:
 			var cp:=Vector3(x*(Layout.WIDTH*0.5+0.28),0.012,z*(Layout.DEPTH*0.5+0.28))
-			shape(self,"cylinder",cp,Vector3(0.26,0.05,0.26),copper)
-			shape(self,"sphere",cp+Vector3(0,0.035,0),Vector3(0.16,0.09,0.16),trim)
+			shape(self,"box",cp,Vector3(0.26,0.05,0.26),copper)
+			shape(self,"box",cp+Vector3(0,0.04,0),Vector3(0.16,0.06,0.16),trim)
 	floor_body=StaticBody3D.new();floor_body.add_to_group("maze_floor");add_child(floor_body)
 	var fpm:=PhysicsMaterial.new();fpm.friction=0.82;fpm.bounce=0.03;floor_body.physics_material_override=fpm
 	collision(floor_body,Vector3(0,-0.12,0),Vector3(Layout.WIDTH+0.48,0.24,Layout.DEPTH+0.48))
@@ -155,22 +174,28 @@ func build_board()->void:
 	for x in [-1,1]:
 		for z in [-1,1]:
 			var p:=Vector3(x*(Layout.WIDTH*0.5+0.27),-0.015,z*(Layout.DEPTH*0.5+0.27))
-			shape(self,"cylinder",p,Vector3(0.12,0.04,0.12),steel)
+			shape(self,"box",p,Vector3(0.12,0.04,0.12),steel)
 			shape(self,"box",p+Vector3(0,0.022,0),Vector3(0.085,0.008,0.018),groove).rotation.y=0.55
 
 func build_markers()->void:
 	var start:=layout.center(Layout.START);start.y=0.012
 	var goal:=layout.center(Layout.GOAL);goal.y=0.012
 	var base:=material("mark_dark",Color("#334c46"),0.73,0.12)
+	base.albedo_color=Color.WHITE
+	Voxel.apply(base,"paving")
 	var start_mat:=material("start",Color("#69a7a4"),0.5,0.15)
-	shape(self,"cylinder",start,Vector3(1.03,0.024,1.03),base)
+	start_mat.albedo_color=Color.WHITE
+	Voxel.apply(start_mat,"brick")
+	shape(self,"box",start,Vector3(1.03,0.024,1.03),base)
 	ring(self,0.48,0.065,start+Vector3(0,0.022,0),start_mat)
 	goal_material=material("goal",Color("#72e5bd"),0.28,0.25,0.65)
-	shape(self,"cylinder",goal,Vector3(1.15,0.022,1.15),base)
+	goal_material.albedo_color=Color.WHITE
+	Voxel.apply(goal_material,"emerald")
+	shape(self,"box",goal,Vector3(1.15,0.022,1.15),base)
 	goal_ring=Node3D.new();goal_ring.position=goal+Vector3(0,0.025,0);add_child(goal_ring)
 	ring(goal_ring,0.52,0.085,Vector3.ZERO,goal_material)
 	ring(goal_ring,0.31,0.035,Vector3.ZERO,goal_material)
-	shape(goal_ring,"cylinder",Vector3(0,0.005,0),Vector3(0.22,0.025,0.22),goal_material)
+	shape(goal_ring,"box",Vector3(0,0.008,0),Vector3(0.22,0.025,0.22),goal_material)
 	# Soft static halo around the goal; the bright pulse ring animates only on clear.
 	var halo_mat:=material("goal_halo",Color("#8ff5d6"),0.4,0.1,0.5)
 	ring(self,0.74,0.03,goal+Vector3(0,0.02,0),halo_mat)
@@ -184,6 +209,12 @@ func build_ball()->void:
 	add_child(ball);ball.position=layout.center(Layout.START);ball.configure(Layout.RADIUS)
 	var steel:=ShaderMaterial.new();steel.shader=STEEL
 	ball_mesh=shape(ball,"sphere",Vector3.ZERO,Vector3.ONE*(2.0*Layout.RADIUS),steel)
+	# Six cube studs bolted onto the steel ball: keeps the round, readable rolling
+	# radius while the block corners make rotation unmistakable (voxel look).
+	var stud:=material("ball_stud",Color("#e9c46a"),0.32,0.55,0.35)
+	for dir in [Vector3(1,0,0),Vector3(-1,0,0),Vector3(0,1,0),Vector3(0,-1,0),Vector3(0,0,1),Vector3(0,0,-1)]:
+		var b:=shape(ball_mesh,"box",dir*0.50,Vector3(0.15,0.15,0.15),stud)
+		b.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# A fixed soft contact shadow gives Low quality a readable sphere.
 	var p:=PlaneMesh.new();p.size=Vector2(0.78,0.78)
 	var sm:=ShaderMaterial.new();sm.shader=SHADOW

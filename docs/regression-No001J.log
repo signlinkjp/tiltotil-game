@@ -1,0 +1,1128 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS no sensor cannot start
+PASS moving device cannot calibrate
+PASS neutral calibrates
+PASS right tilt bounded
+PASS left tilt
+PASS returns to neutral
+PASS forward tilt
+PASS invert vertical axis
+PASS invert horizontal axis
+PASS dropout stops control
+PASS accelerometer fallback
+PASS sensitivity levels
+PASS upright neutral has forward/back tangent
+PASS dropout restarts calibration window
+PASS calibration ready for response test
+PASS tilt reaches 80 percent within 14 frames
+PASS full tilt saturates smoothly
+PASS steady tilt holds without jitter or overshoot
+PASS tiny hand tremor stays in deadzone
+PASS clear tilt leaves deadzone
+PASS hysteresis keeps gentle correction active
+PASS returning to neutral re-enters deadzone
+PASS landscape calibration
+PASS landscape horizontal tilt maps to screen X
+PASS landscape vertical tilt maps to screen Y
+PASS reverse landscape flips horizontal axis
+PASS portrait axes unchanged
+PASS all ten catalog games
+PASS every game has a tilt guide and arrow axes
+PASS guide Japanese uses bundled font glyphs only
+PASS unique game identifiers
+PASS settings write
+PASS personal best monotonic
+PASS settings and score roundtrip
+PASS log 3D world, physics step, camera
+PASS surf 3D world, physics step, camera
+PASS glass 3D world, physics step, camera
+PASS ski 3D world, physics step, camera
+PASS bird 3D world, physics step, camera
+PASS pan 3D world, physics step, camera
+PASS pan tilt-only launch and catch
+PASS tower 3D world, physics step, camera
+PASS space 3D world, physics step, camera
+PASS sky 3D world, physics step, camera
+PASS maze 3D world, physics step, camera
+PASS maze native rigid body and collision shape
+PASS maze goal
+PASS home boots
+PASS Settings opens
+PASS log gated calibration
+PASS log blocks premature start
+PASS log play has zero operation buttons
+PASS log pause
+PASS log resume preserves stage
+PASS log result
+PASS surf gated calibration
+PASS surf blocks premature start
+PASS surf play has zero operation buttons
+PASS surf pause
+PASS surf resume preserves stage
+PASS surf result
+PASS glass gated calibration
+PASS glass blocks premature start
+PASS glass play has zero operation buttons
+PASS glass pause
+PASS glass resume preserves stage
+PASS glass result
+PASS ski gated calibration
+PASS ski blocks premature start
+PASS ski play has zero operation buttons
+PASS ski pause
+PASS ski resume preserves stage
+PASS ski result
+PASS bird gated calibration
+PASS bird blocks premature start
+PASS bird play has zero operation buttons
+PASS bird pause
+PASS bird resume preserves stage
+PASS bird result
+PASS pan gated calibration
+PASS pan blocks premature start
+PASS pan play has zero operation buttons
+PASS pan pause
+PASS pan resume preserves stage
+PASS pan result
+PASS tower gated calibration
+PASS tower blocks premature start
+PASS tower play has zero operation buttons
+PASS tower pause
+PASS tower resume preserves stage
+PASS tower result
+PASS space gated calibration
+PASS space blocks premature start
+PASS space play has zero operation buttons
+PASS space pause
+PASS space resume preserves stage
+PASS space result
+PASS sky gated calibration
+PASS sky blocks premature start
+PASS sky play has zero operation buttons
+PASS sky pause
+PASS sky resume preserves stage
+PASS sky result
+PASS maze gated calibration
+PASS maze blocks premature start
+PASS maze play has zero operation buttons
+PASS maze pause
+PASS maze resume preserves stage
+PASS maze result
+PASS maze physics body actually rolls
+RESULT 110 passed / 0 failed
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS log wave torque and heave move
+PASS log right tilt shifts centre of mass
+PASS log longitudinal tilt moves feet
+PASS log overbalance triggers fall
+PASS log terminal state does not continue scoring
+PASS log corrective controller can survive full 35s
+PASS log seed and fixed steps reproducible
+PASS substeps stable at 30/60 Hz
+PASS glass level holds water in neutral motion
+PASS glass slosh driven by lateral/longitudinal acceleration
+PASS liquid above rim spills
+PASS glass impact penalty once per crossed obstacle
+PASS glass impact cue consumed once
+PASS glass edge cannot bypass course without penalty
+PASS glass lane steering completes course with high retention
+PASS glass failure when empty clamps at zero
+PASS pan neutral cannot launch
+PASS pan forward tilt crossing launches
+PASS pan gravity trajectory and angular momentum
+PASS pan opposite face valid landing counts
+PASS pan successive flips alternate the cooked face
+PASS pan held tilt does not repeatedly launch
+PASS pan off-centre landing misses
+PASS pan excessive tilt slides food out
+PASS tower adds one articulated layer
+PASS tower uses longitudinal tilt
+PASS tower layers sway independently
+PASS tower centre-of-mass failure
+PASS tower correction can stack throughout 35s
+PASS log 5-seed random-input numerics
+PASS glass 5-seed random-input numerics
+PASS pan 5-seed random-input numerics
+PASS tower 5-seed random-input numerics
+PASS log detailed 3D mesh model
+PASS log low quality bounded assets
+PASS log reusable mesh resources
+PASS log flowing surface and articulated rider
+PASS log model rotation finite
+PASS log riverbank lanterns, bridge and sun decor
+PASS log fixed scene node count after 120 ticks
+PASS glass detailed 3D mesh model
+PASS glass low quality bounded assets
+PASS glass reusable mesh resources
+PASS glass hollow transparent shell and generated liquid mesh
+PASS glass rendered mesh deforms with slosh
+PASS glass park lamps, benches and clouds
+PASS glass fixed scene node count after 120 ticks
+PASS pan detailed 3D mesh model
+PASS pan low quality bounded assets
+PASS pan reusable mesh resources
+PASS pan curved lathe and two pancake faces
+PASS pan kitchen stove, window and warm light
+PASS pan fixed scene node count after 120 ticks
+PASS tower detailed 3D mesh model
+PASS tower low quality bounded assets
+PASS tower reusable mesh resources
+PASS tower stadium crowd, balloons and stage
+PASS tower one rig per layer
+PASS tower collapse creates moving Godot rigid bodies
+PASS tower collapse advances actual native physics
+PASS tower collapse freezes on pause
+PASS tower collapse resumes
+PASS tower shows outcome only after collapse window
+PASS flip generated cue
+PASS catch generated cue
+PASS stack generated cue
+PASS splash generated cue
+PASS spill generated cue
+PASS bump generated cue
+PASS impact generated cue
+PASS collapse generated cue
+PASS success generated cue
+PASS game sound respects disabled SFX
+RESULT 73 passed / 0 failed
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS surf seeded course reproducibility
+PASS surf full-length course
+PASS surf obstacle recovery spacing
+PASS surf normalized terrain normal
+PASS surf longitudinal terrain variation
+PASS surf stable fixed steps at 30/60 Hz
+PASS surf signed tilt carving
+PASS surf lean follows tilt
+PASS surf forward acceleration and back braking
+PASS surf excessive right tilt fails
+PASS surf terminal score and state frozen
+PASS surf terminal cue emitted once
+PASS surf collision with obstacle
+PASS surf safe passing clears obstacle once
+PASS surf close pass feedback
+PASS surf no duplicate passed obstacle cue
+PASS surf swept collision through obstacle
+PASS surf corrective tilt can finish 35 seconds
+PASS surf distance scoring and course progress
+PASS surf fin remains on moving surface
+PASS surf wave-crest wipeout
+PASS surf time-varying wave
+PASS surf finite speed/position across five random seeds
+PASS ski seeded course reproducibility
+PASS ski full-length course
+PASS ski obstacle recovery spacing
+PASS ski normalized terrain normal
+PASS ski longitudinal terrain variation
+PASS ski stable fixed steps at 30/60 Hz
+PASS ski signed tilt carving
+PASS ski lean follows tilt
+PASS ski forward acceleration and back braking
+PASS ski excessive right tilt fails
+PASS ski terminal score and state frozen
+PASS ski terminal cue emitted once
+PASS ski collision with obstacle
+PASS ski safe passing clears obstacle once
+PASS ski close pass feedback
+PASS ski no duplicate passed obstacle cue
+PASS ski swept collision through obstacle
+PASS ski corrective tilt can finish 35 seconds
+PASS ski distance scoring and course progress
+PASS ski natural ballistic jump and contact recovery
+PASS ski air and landing events
+PASS ski finite speed/position across five random seeds
+PASS ski airborne clearance over low rock
+PASS ski cannot clear tall tree at same jump height
+PASS ski descends actual course grade
+PASS ski raised off-piste banks
+PASS surf bounded low quality geometry
+PASS surf pooled trail and obstacles, articulated rider
+PASS surf dedicated heightfield shader
+PASS surf fixed node count and shared meshes
+PASS surf stage terrain and rider animation advance
+PASS surf sky sun and cloud decor
+PASS surf islands beach and sailboat decor
+PASS surf GPU terrain progress aligned with physics
+PASS surf following camera responds to travel
+PASS surf visible crash before result
+PASS surf crash animation then failure result
+PASS surf high quality detail scales
+PASS surf 35-second stage success and score
+PASS surf success event drain
+PASS ski bounded low quality geometry
+PASS ski pooled trail and obstacles, articulated rider
+PASS ski dedicated heightfield shader
+PASS ski fixed node count and shared meshes
+PASS ski stage terrain and rider animation advance
+PASS ski sky sun and cloud decor
+PASS ski alpine chalet decor
+PASS ski GPU terrain progress aligned with physics
+PASS ski following camera responds to travel
+PASS ski visible crash before result
+PASS ski crash animation then failure result
+PASS ski high quality detail scales
+PASS ski 35-second stage success and score
+PASS ski success event drain
+PASS surf_carve original audio cue
+PASS ski_carve original audio cue
+PASS ski_air original audio cue
+PASS ski_land original audio cue
+PASS near_miss original audio cue
+PASS wipeout original audio cue
+PASS ski_fall original audio cue
+PASS glide audio settings gate
+RESULT 85 passed / 0 failed
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS bird deterministic seeded course
+PASS bird generated complete course
+PASS bird 30/60 Hz fixed-step equivalence
+PASS bird signed tilt and rolling posture
+PASS bird inertia affects lateral velocity
+PASS bird forward tilt lowers flight altitude
+PASS bird pitch follows tilt
+PASS bird motion continues after releasing tilt
+PASS bird excessive sustained tilt fails
+PASS bird terminal physics and score frozen
+PASS bird failure cue once
+PASS bird nonfinite sensor input sanitized
+PASS bird tilt-only reference pilot wins
+PASS bird ring scoring throughout 35 s
+PASS bird earned ring and success cues
+PASS bird 35s survival
+PASS bird dynamic lift and drag, wings
+PASS bird physical canyon walls
+PASS bird actual terrain collision
+PASS bird interpolated ring passage
+PASS bird cannot rescore ring
+PASS bird missed ring not scored
+PASS bird finite values through five random-input seeds
+PASS space deterministic seeded course
+PASS space generated complete course
+PASS space 30/60 Hz fixed-step equivalence
+PASS space signed tilt and rolling posture
+PASS space inertia affects lateral velocity
+PASS space forward tilt lowers flight altitude
+PASS space pitch follows tilt
+PASS space motion continues after releasing tilt
+PASS space excessive sustained tilt fails
+PASS space terminal physics and score frozen
+PASS space failure cue once
+PASS space nonfinite sensor input sanitized
+PASS space tilt-only reference pilot wins
+PASS space avoids asteroids, distance survives 35s
+PASS space no aerodynamic force in vacuum
+PASS space asteroid collision
+PASS space swept high-speed sphere collision
+PASS space near-miss without collision
+PASS space asteroid event consumed once
+PASS space finite values through five random-input seeds
+PASS sky deterministic seeded course
+PASS sky generated complete course
+PASS sky 30/60 Hz fixed-step equivalence
+PASS sky signed tilt and rolling posture
+PASS sky inertia affects lateral velocity
+PASS sky forward tilt lowers flight altitude
+PASS sky pitch follows tilt
+PASS sky motion continues after releasing tilt
+PASS sky excessive sustained tilt fails
+PASS sky terminal physics and score frozen
+PASS sky failure cue once
+PASS sky nonfinite sensor input sanitized
+PASS sky tilt-only reference pilot wins
+PASS sky automatic parachute and landing accuracy
+PASS sky all descent rings passed
+PASS sky deployment and landing cues
+PASS sky controlled fictional descent speed and time
+PASS sky missed landing fails
+PASS sky chute increases drag and reduces fall rate
+PASS sky interpolated ring passage
+PASS sky cannot rescore ring
+PASS sky missed ring not scored
+PASS sky finite values through five random-input seeds
+PASS bird low quality bounded pools
+PASS bird original detailed rig, shared mesh resources
+PASS bird scene node count constant during flight
+PASS bird pose and world synchronized
+PASS bird sun decor present
+PASS bird following camera responds
+PASS bird articulated wings and terrain
+PASS bird shader heightfield aligned to physics
+PASS bird visual updates pause
+PASS bird crash animation before result
+PASS bird delayed failure result
+PASS bird high detail selected
+PASS bird higher tessellation
+PASS bird stage success outcome after physics
+PASS space low quality bounded pools
+PASS space original detailed rig, shared mesh resources
+PASS space scene node count constant during flight
+PASS space pose and world synchronized
+PASS space sun decor present
+PASS space far planet and gilded ring
+PASS space following camera responds
+PASS space instanced stars and twin engines and ringed planet
+PASS space procedural star/nebula backdrop
+PASS space visual updates pause
+PASS space crash animation before result
+PASS space delayed failure result
+PASS space high detail selected
+PASS space higher star density
+PASS space stage success outcome after physics
+PASS sky low quality bounded pools
+PASS sky original detailed rig, shared mesh resources
+PASS sky scene node count constant during flight
+PASS sky pose and world synchronized
+PASS sky sun decor present
+PASS sky landing light pillar decor
+PASS sky following camera responds
+PASS sky diver joints and packed canopy
+PASS sky deployed canopy and dynamic suspension lines
+PASS sky visual updates pause
+PASS sky crash animation before result
+PASS sky delayed failure result
+PASS sky high detail selected
+PASS sky stage success outcome after physics
+PASS wingbeat unique generated cue
+PASS thruster unique generated cue
+PASS air_ring unique generated cue
+PASS ring_miss unique generated cue
+PASS chute unique generated cue
+PASS landing unique generated cue
+PASS flight_crash unique generated cue
+PASS space_hit unique generated cue
+PASS bird seamless two-second environmental loop
+PASS sky seamless two-second environmental loop
+PASS space seamless two-second environmental loop
+PASS flight SFX disabled respects Settings
+PASS flight loop lazy cache and playback
+PASS flight audio stops on pause/exit
+RESULT 123 passed / 0 failed
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS voxel pixel texture kit covers grass/plank/brick/water/snow/face
+PASS procedural pixel texture is 16x16
+PASS voxel material uses TEXTURE_FILTER_NEAREST
+PASS log voxel world built from cubes
+PASS log pixel textures use nearest filter
+PASS surf voxel world built from cubes
+PASS surf pixel textures use nearest filter
+PASS glass voxel world built from cubes
+PASS glass pixel textures use nearest filter
+PASS ski voxel world built from cubes
+PASS ski pixel textures use nearest filter
+PASS bird voxel world built from cubes
+PASS bird pixel textures use nearest filter
+PASS pan voxel world built from cubes
+PASS pan pixel textures use nearest filter
+PASS tower voxel world built from cubes
+PASS tower pixel textures use nearest filter
+PASS space voxel world built from cubes
+PASS space pixel textures use nearest filter
+PASS sky voxel world built from cubes
+PASS sky pixel textures use nearest filter
+PASS maze voxel world (only rolling ball is round)
+PASS maze pixel textures use nearest filter
+PASS log rider and log beam are voxel boxes
+PASS log world is densely block-built
+PASS tower stacks voxel humans with box limbs
+PASS surf rider limbs and board are voxel boxes
+PASS bird flight voxel bird and world
+PASS skydiving voxel diver and square canopy
+PASS space voxel ship, cube planet/moon and twin engines
+PASS space world voxel density
+PASS maze keeps readable rolling ball with voxel studs and block world
+PASS log coach levels 0/1/2 text uses bundled glyphs
+PASS log calm wording このまま維持
+PASS warn Japanese wording with direction
+PASS danger Japanese/English supersized wording
+PASS warn English wording
+PASS surf coach levels 0/1/2 text uses bundled glyphs
+PASS glass coach levels 0/1/2 text uses bundled glyphs
+PASS ski coach levels 0/1/2 text uses bundled glyphs
+PASS bird coach levels 0/1/2 text uses bundled glyphs
+PASS pan coach levels 0/1/2 text uses bundled glyphs
+PASS tower coach levels 0/1/2 text uses bundled glyphs
+PASS space coach levels 0/1/2 text uses bundled glyphs
+PASS sky coach levels 0/1/2 text uses bundled glyphs
+PASS maze coach levels 0/1/2 text uses bundled glyphs
+PASS tower play with live coach
+PASS coach calm: cyan level 0, 27px wording
+PASS coach calm panel fits portrait screen without covering HUD
+PASS coach careful: yellow level 1 is larger and bold
+PASS coach careful wording "もう少し右へ！"
+PASS coach careful text turns yellow
+PASS coach careful border turns yellow
+PASS coach careful arrow area grows
+PASS coach careful icon level 1 points right
+PASS coach careful panel fits portrait screen
+PASS coach careful title 注意・実況
+PASS coach danger: red level 2 is extra large
+PASS coach danger wording "右！！"
+PASS coach danger text turns red-hot
+PASS coach danger border is red
+PASS coach danger border is thicker
+PASS coach danger arrows are biggest and level 2
+PASS coach danger panel fits portrait screen
+PASS coach danger title 危険！！
+PASS coach danger English wording
+PASS coach danger English fits tall portrait screen
+PASS landscape play uses wide coach
+PASS landscape coach calm fits inside short screen
+PASS landscape coach careful fits inside short screen
+PASS landscape coach danger fits inside short screen
+PASS project allows sensor portrait + landscape rotation
+PASS home detects landscape device orientation
+PASS landscape home uses 960x540 logical canvas
+PASS landscape home keeps both orientation sections
+PASS landscape home lists all ten games
+PASS landscape home glyphs all renderable
+PASS landscape home is a touch scroll view
+PASS landscape home arranges cards in two columns (portrait | landscape)
+PASS portrait games sit in the left column and landscape games in the right
+PASS landscape home content scrolls vertically
+PASS dragging on a card scrolls the landscape home list
+PASS tapping a portrait card in landscape home opens it
+PASS portrait game selection requests portrait orientation
+PASS returning home from portrait locks back to landscape home layout
+PASS landscape game selection keeps landscape orientation
+PASS landscape settings layout opens
+PASS landscape settings shows all cards
+PASS landscape settings glyphs all renderable
+PASS landscape settings arranges cards in two columns
+PASS landscape settings scrolls by touch drag
+PASS rotating to portrait rebuilds portrait settings
+PASS portrait settings glyphs renderable after rotation
+PASS rotating to portrait rebuilds portrait home
+PASS portrait home shows both sections again
+PASS portrait home push_input drag scroll still works
+RESULT 96 passed / 0 failed
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS maze same seed deterministic geometry
+PASS different seed changes maze
+PASS start and goal fixed
+PASS sufficient physical corridor width
+PASS grid/world inverse
+PASS invalid route query safe
+PASS 200 seeds every cell reachable
+PASS 200 seeds reciprocal maze connections
+PASS 200 seeds no open outer boundary
+PASS 200 seeds shortest path bounded to 12–20 cells
+PASS 200 seeds path only uses open adjacent edges
+PASS 200 seeds collision wall runs match all edge midpoints
+PASS 200 seeds merged wall runs bounded
+PASS 200 seeds yield high maze variety
+METRIC layout seeds 200, unique 200, longest shortest path cells 20, max merged wall runs 26
+PASS native sphere and stage alias
+PASS native sphere collision radius
+PASS CCD and contact monitoring
+PASS real friction and restitution
+PASS native floor
+PASS single static wall body with merged hulls
+PASS wall and cap batch draw instances
+PASS wood and steel procedural shaders
+PASS studio backdrop and goal halo decor
+PASS low quality particle and sphere budgets
+PASS fixed orthographic camera
+PASS neutral ball stays stationary and grounded
+PASS left tilt applies lateral gravity
+PASS native translation and angular rolling
+PASS rolling angular and linear speeds consistent
+PASS effective normal gravity component
+PASS inertia persists after input release
+PASS native wall prevents tunneling
+PASS native wall contact produces impact cue
+PASS persistent wall contact rate-limited
+PASS native contact drives pooled sparks
+PASS bounded ball speed
+PASS stable scene node count and pose updates
+PASS camera stays fixed while rolling
+PASS pause freezes actual rigid body
+PASS resume restores actual controls
+PASS nonfinite sensor input sanitized
+PASS goal rejects elevated ball
+PASS goal succeeds with original score formula
+PASS clear freezes ball and delays result for visible animation
+PASS clear cue emitted once
+PASS clear expanding ring animation
+PASS clear animation ends and result ready
+PASS terminal score and node count remain fixed
+PASS completed round cannot accidentally unfreeze
+PASS 35-second timeout unchanged
+RUN seed 0 cells 14 seconds 15.500 won true
+RUN seed 1 cells 16 seconds 18.017 won true
+RUN seed 2 cells 14 seconds 15.900 won true
+RUN seed 3 cells 14 seconds 15.417 won true
+RUN seed 4 cells 16 seconds 17.650 won true
+RUN seed 5 cells 20 seconds 22.050 won true
+RUN seed 6 cells 16 seconds 17.967 won true
+RUN seed 7 cells 18 seconds 20.283 won true
+RUN seed 8 cells 14 seconds 15.167 won true
+RUN seed 9 cells 16 seconds 17.700 won true
+RUN seed 42 cells 12 seconds 12.883 won true
+RUN seed 123 cells 14 seconds 15.667 won true
+PASS 12 native physics reference-pilot mazes clear within 35 seconds
+PASS 12 runs finite and contained inside native walls
+PASS 12 runs original speed-based score formula
+METRIC 12 pilot times 12.883–22.050 s
+PASS CCD + speed cap contain high injected velocity
+PASS high quality mesh and particle budget
+PASS medium quality mesh and particle budget
+PASS all board corners visible at (540, 960)
+PASS all board corners visible at (540, 1150)
+PASS all board corners visible at (720, 1280)
+PASS all board corners visible at (960, 600)
+PASS maze_tap original audio cue
+PASS maze_hit original audio cue
+PASS maze_clear original audio cue
+PASS maze generated rolling loop
+PASS Settings disables maze audio/haptic requests
+PASS rolling sound lazy generated and started
+PASS rolling sound stops at rest
+RESULT 67 passed / 0 failed
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS sensor tilt established
+PASS single missing sample zeroes input before grace expires
+PASS sustained loss requires fresh calibration
+PASS sensor restore cannot bypass calibration
+PASS fresh stable samples allow calibration
+PASS brief calibration interruption resets stable window
+PASS acceleration fallback source
+PASS OS gravity preferred over disturbed acceleration
+PASS nonfinite sensitivity guarded
+PASS invalid delta cannot emit stale/nonfinite tilt
+PASS nonfinite sensor vectors rejected
+PASS time-weighted calibration at 30 Hz
+PASS sanitized config written
+PASS invalid types and nonfinite values restored
+PASS log record persisted
+PASS surf record persisted
+PASS glass record persisted
+PASS ski record persisted
+PASS bird record persisted
+PASS pan record persisted
+PASS tower record persisted
+PASS space record persisted
+PASS sky record persisted
+PASS maze record persisted
+PASS previous valid file backed up
+PASS all ten records restored
+PASS empty/truncated primary recovered from valid backup
+PASS recovered config promoted
+PASS temporary write fault injected
+PASS failed new record rolls back memory
+PASS failed promotion preserves existing disk record
+PASS auto premium cold start
+PASS short run cannot demote
+PASS severely slow run falls back on next run
+PASS single good run cannot promote
+PASS two stable runs promote following run only
+PASS live quality never switches
+PASS slow run lowers next run
+PASS quality independent per game
+PASS explicit High honored
+PASS explicit Medium honored
+PASS explicit Low honored
+PASS portrait notch scaled
+PASS landscape notch and nonzero origin
+PASS invalid safe rect uses fallback
+PASS old orientation rect rejected
+PASS unit-aware score
+PASS selected-game audio prewarmed
+PASS highest priority cue and single haptic
+PASS same-frame repeat deduplicated
+PASS maze bed starts
+PASS SFX off stops transient and environmental loop
+PASS suspended audio cannot emit cues or start bed
+PASS BGM resumes independently
+PASS BGM is a seamless 16-bit loop
+PASS BGM arrangement is a full multi-bar loop
+PASS BGM mastered to a healthy, rich level
+PASS BGM contains melody and arpeggio content
+PASS BGM loop seam is continuous
+PASS 3D render disabled in home
+PASS bundled Japanese and English glyphs
+PASS log calibration no 3D rendering
+PASS log UI readiness alone cannot start
+PASS log active 3D and no gameplay buttons
+PASS log background freezes rendering/game
+PASS log resume event alone cannot restore focus
+PASS log resume preserves session
+PASS log result releases 3D drawing
+PASS log world freed on return
+PASS surf calibration no 3D rendering
+PASS surf UI readiness alone cannot start
+PASS surf active 3D and no gameplay buttons
+PASS surf background freezes rendering/game
+PASS surf resume event alone cannot restore focus
+PASS surf resume preserves session
+PASS surf result releases 3D drawing
+PASS surf world freed on return
+PASS glass calibration no 3D rendering
+PASS glass UI readiness alone cannot start
+PASS glass active 3D and no gameplay buttons
+PASS glass background freezes rendering/game
+PASS glass resume event alone cannot restore focus
+PASS glass resume preserves session
+PASS glass result releases 3D drawing
+PASS glass world freed on return
+PASS ski calibration no 3D rendering
+PASS ski UI readiness alone cannot start
+PASS ski active 3D and no gameplay buttons
+PASS ski background freezes rendering/game
+PASS ski resume event alone cannot restore focus
+PASS ski resume preserves session
+PASS ski result releases 3D drawing
+PASS ski world freed on return
+PASS bird calibration no 3D rendering
+PASS bird UI readiness alone cannot start
+PASS bird active 3D and no gameplay buttons
+PASS bird background freezes rendering/game
+PASS bird resume event alone cannot restore focus
+PASS bird resume preserves session
+PASS bird result releases 3D drawing
+PASS bird world freed on return
+PASS pan calibration no 3D rendering
+PASS pan UI readiness alone cannot start
+PASS pan active 3D and no gameplay buttons
+PASS pan background freezes rendering/game
+PASS pan resume event alone cannot restore focus
+PASS pan resume preserves session
+PASS pan result releases 3D drawing
+PASS pan world freed on return
+PASS tower calibration no 3D rendering
+PASS tower UI readiness alone cannot start
+PASS tower active 3D and no gameplay buttons
+PASS tower background freezes rendering/game
+PASS tower resume event alone cannot restore focus
+PASS tower resume preserves session
+PASS tower result releases 3D drawing
+PASS tower world freed on return
+PASS space calibration no 3D rendering
+PASS space UI readiness alone cannot start
+PASS space active 3D and no gameplay buttons
+PASS space background freezes rendering/game
+PASS space resume event alone cannot restore focus
+PASS space resume preserves session
+PASS space result releases 3D drawing
+PASS space world freed on return
+PASS sky calibration no 3D rendering
+PASS sky UI readiness alone cannot start
+PASS sky active 3D and no gameplay buttons
+PASS sky background freezes rendering/game
+PASS sky resume event alone cannot restore focus
+PASS sky resume preserves session
+PASS sky result releases 3D drawing
+PASS sky world freed on return
+PASS maze calibration no 3D rendering
+PASS maze UI readiness alone cannot start
+PASS maze active 3D and no gameplay buttons
+PASS maze background freezes rendering/game
+PASS maze resume event alone cannot restore focus
+PASS maze resume preserves session
+PASS maze result releases 3D drawing
+PASS maze world freed on return
+PASS home settings button says 設定
+PASS no T Set wording remains on home
+PASS home Japanese glyphs all renderable
+PASS home has portrait section before landscape section
+PASS each game card sits in its portrait or landscape section
+PASS each game card states its hold orientation
+PASS home uses touch scroll view
+PASS home cards pass drag events to the scroll view
+PASS dragging on a game card scrolls the home list
+PASS a scroll gesture on a card does not open it
+PASS dragging over a label area also scrolls
+PASS clean tap after a drag still opens the card
+PASS settings screen title is 設定
+PASS settings Japanese glyphs all renderable
+PASS settings shows toggle controls
+PASS dragging on a settings toggle scrolls the page
+PASS scroll gesture on a toggle does not change the setting
+PASS home settings button says Settings in English
+PASS home sections localized in English
+PASS home English glyphs all renderable
+PASS settings screen English title
+PASS settings English glyphs all renderable
+PASS log calibration states hold orientation
+PASS log calibration previews its tilt guide
+PASS log calibration glyphs renderable
+PASS log play has no operation buttons after guide overlay
+PASS log in-play live coach shows an instruction
+PASS log dynamic instruction present in play tree
+PASS log play glyphs renderable
+PASS log camera horizon never rolls with tilt
+PASS log HUD card stays fixed while tilting
+PASS surf calibration states hold orientation
+PASS surf calibration previews its tilt guide
+PASS surf calibration glyphs renderable
+PASS surf play has no operation buttons after guide overlay
+PASS surf in-play live coach shows an instruction
+PASS surf dynamic instruction present in play tree
+PASS surf play glyphs renderable
+PASS surf camera horizon never rolls with tilt
+PASS surf HUD card stays fixed while tilting
+PASS glass calibration states hold orientation
+PASS glass calibration previews its tilt guide
+PASS glass calibration glyphs renderable
+PASS glass play has no operation buttons after guide overlay
+PASS glass in-play live coach shows an instruction
+PASS glass dynamic instruction present in play tree
+PASS glass play glyphs renderable
+PASS glass camera horizon never rolls with tilt
+PASS glass HUD card stays fixed while tilting
+PASS ski calibration states hold orientation
+PASS ski calibration previews its tilt guide
+PASS ski calibration glyphs renderable
+PASS ski play has no operation buttons after guide overlay
+PASS ski in-play live coach shows an instruction
+PASS ski dynamic instruction present in play tree
+PASS ski play glyphs renderable
+PASS ski camera horizon never rolls with tilt
+PASS ski HUD card stays fixed while tilting
+PASS bird calibration states hold orientation
+PASS bird calibration previews its tilt guide
+PASS bird calibration glyphs renderable
+PASS bird play has no operation buttons after guide overlay
+PASS bird in-play live coach shows an instruction
+PASS bird dynamic instruction present in play tree
+PASS bird play glyphs renderable
+PASS bird camera horizon never rolls with tilt
+PASS bird HUD card stays fixed while tilting
+PASS pan calibration states hold orientation
+PASS pan calibration previews its tilt guide
+PASS pan calibration glyphs renderable
+PASS pan play has no operation buttons after guide overlay
+PASS pan in-play live coach shows an instruction
+PASS pan dynamic instruction present in play tree
+PASS pan play glyphs renderable
+PASS pan camera horizon never rolls with tilt
+PASS pan HUD card stays fixed while tilting
+PASS tower calibration states hold orientation
+PASS tower calibration previews its tilt guide
+PASS tower calibration glyphs renderable
+PASS tower play has no operation buttons after guide overlay
+PASS tower in-play live coach shows an instruction
+PASS tower dynamic instruction present in play tree
+PASS tower play glyphs renderable
+PASS tower camera horizon never rolls with tilt
+PASS tower HUD card stays fixed while tilting
+PASS space calibration states hold orientation
+PASS space calibration previews its tilt guide
+PASS space calibration glyphs renderable
+PASS space play has no operation buttons after guide overlay
+PASS space in-play live coach shows an instruction
+PASS space dynamic instruction present in play tree
+PASS space play glyphs renderable
+PASS space camera horizon never rolls with tilt
+PASS space HUD card stays fixed while tilting
+PASS sky calibration states hold orientation
+PASS sky calibration previews its tilt guide
+PASS sky calibration glyphs renderable
+PASS sky play has no operation buttons after guide overlay
+PASS sky in-play live coach shows an instruction
+PASS sky dynamic instruction present in play tree
+PASS sky play glyphs renderable
+PASS sky camera horizon never rolls with tilt
+PASS sky HUD card stays fixed while tilting
+PASS maze calibration states hold orientation
+PASS maze calibration previews its tilt guide
+PASS maze calibration glyphs renderable
+PASS maze play has no operation buttons after guide overlay
+PASS maze in-play live coach shows an instruction
+PASS maze dynamic instruction present in play tree
+PASS maze play glyphs renderable
+PASS maze camera horizon never rolls with tilt
+PASS maze HUD card stays fixed while tilting
+PASS home node count stays bounded
+RESULT 254 passed / 0 failed
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS axis fit permutation 0
+PASS corrected physical direction 0/0
+PASS corrected physical direction 0/1
+PASS corrected physical direction 0/2
+PASS corrected physical direction 0/3
+PASS axis fit permutation 1
+PASS corrected physical direction 1/0
+PASS corrected physical direction 1/1
+PASS corrected physical direction 1/2
+PASS corrected physical direction 1/3
+PASS axis fit permutation 2
+PASS corrected physical direction 2/0
+PASS corrected physical direction 2/1
+PASS corrected physical direction 2/2
+PASS corrected physical direction 2/3
+PASS axis fit permutation 3
+PASS corrected physical direction 3/0
+PASS corrected physical direction 3/1
+PASS corrected physical direction 3/2
+PASS corrected physical direction 3/3
+PASS axis fit permutation 4
+PASS corrected physical direction 4/0
+PASS corrected physical direction 4/1
+PASS corrected physical direction 4/2
+PASS corrected physical direction 4/3
+PASS axis fit permutation 5
+PASS corrected physical direction 5/0
+PASS corrected physical direction 5/1
+PASS corrected physical direction 5/2
+PASS corrected physical direction 5/3
+PASS axis fit permutation 6
+PASS corrected physical direction 6/0
+PASS corrected physical direction 6/1
+PASS corrected physical direction 6/2
+PASS corrected physical direction 6/3
+PASS axis fit permutation 7
+PASS corrected physical direction 7/0
+PASS corrected physical direction 7/1
+PASS corrected physical direction 7/2
+PASS corrected physical direction 7/3
+PASS opposite pose rejection
+PASS weak pose rejection
+PASS ambiguous diagonal rejection
+PASS nonfinite pose rejection
+PASS invalid mode fail closed
+PASS cannot skip neutral
+PASS complete automatic four pose capture
+PASS missing sensor resets capture hold
+PASS axis test timeout bounded
+PASS motion applies selected axis mapping to output
+PASS user inversion applied after measured axis mapping
+PASS motion reset retains mapping and clears tilt
+PASS separate profile written
+PASS separate orientation mappings persisted
+PASS invalid profile rejected
+PASS long active stalls counted not dismissed
+PASS promotion still needs two clean measured runs
+PASS measured session saved
+PASS duration FPS and percentile computed correctly
+PASS engine monitor maxima
+PASS sensor poll/source and pause counters
+PASS audio/haptic attempts not physical outputs
+PASS short run marked insufficient, no invented frame rate
+PASS unsupported metric null
+PASS report bounded to 60 sessions
+PASS local report reload
+PASS background gap excluded
+PASS normal product never applies unverified QA mapping
+PASS QA uses orientation-specific validated mapping
+PASS internal Settings diagnostics do not render 3D
+PASS four-direction UI integration saves only successful mapping evidence
+PASS failed check preserves prior mapping
+PASS log calibrated orientation profile
+PASS log QA still tilt only during gameplay
+PASS log resume joins same run
+PASS log report from actual UI lifecycle (synthetic frame intervals)
+PASS surf calibrated orientation profile
+PASS surf QA still tilt only during gameplay
+PASS surf resume joins same run
+PASS surf report from actual UI lifecycle (synthetic frame intervals)
+PASS glass calibrated orientation profile
+PASS glass QA still tilt only during gameplay
+PASS glass resume joins same run
+PASS glass report from actual UI lifecycle (synthetic frame intervals)
+PASS ski calibrated orientation profile
+PASS ski QA still tilt only during gameplay
+PASS ski resume joins same run
+PASS ski report from actual UI lifecycle (synthetic frame intervals)
+PASS bird calibrated orientation profile
+PASS bird QA still tilt only during gameplay
+PASS bird resume joins same run
+PASS bird report from actual UI lifecycle (synthetic frame intervals)
+PASS pan calibrated orientation profile
+PASS pan QA still tilt only during gameplay
+PASS pan resume joins same run
+PASS pan report from actual UI lifecycle (synthetic frame intervals)
+PASS tower calibrated orientation profile
+PASS tower QA still tilt only during gameplay
+PASS tower resume joins same run
+PASS tower report from actual UI lifecycle (synthetic frame intervals)
+PASS space calibrated orientation profile
+PASS space QA still tilt only during gameplay
+PASS space resume joins same run
+PASS space report from actual UI lifecycle (synthetic frame intervals)
+PASS sky calibrated orientation profile
+PASS sky QA still tilt only during gameplay
+PASS sky resume joins same run
+PASS sky report from actual UI lifecycle (synthetic frame intervals)
+PASS maze calibrated orientation profile
+PASS maze QA still tilt only during gameplay
+PASS maze resume joins same run
+PASS maze report from actual UI lifecycle (synthetic frame intervals)
+PASS one session per game in QA report
+PASS graceful shutdown releases sound streams
+RESULT 114 passed / 0 failed
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS log high mode/live coach integrated
+PASS log high 4x MSAA selected
+PASS log upgraded high geometry
+PASS log initial state guidance
+PASS log state -> log_center (-1.0, 0.0)
+PASS log log_center bilingual bundled glyphs (+ inversion=false)
+PASS log log_center bilingual bundled glyphs (+ inversion=true)
+PASS log Japanese coach/HUD within logical safe screen
+PASS log coach and HUD do not overlap
+PASS log guide text inside panel
+PASS log English coach fits wide/tall safe screen
+PASS log physical inversion and no simulation mutation
+PASS log terminal cue immediate
+PASS surf high mode/live coach integrated
+PASS surf high 4x MSAA selected
+PASS surf upgraded high surface shader
+PASS surf initial state guidance
+PASS surf state -> surf_crest (1.0, 0.0)
+PASS surf surf_crest bilingual bundled glyphs (+ inversion=false)
+PASS surf surf_crest bilingual bundled glyphs (+ inversion=true)
+PASS surf Japanese coach/HUD within logical safe screen
+PASS surf coach and HUD do not overlap
+PASS surf guide text inside panel
+PASS surf English coach fits wide/tall safe screen
+PASS surf physical inversion and no simulation mutation
+PASS surf terminal cue immediate
+PASS glass high mode/live coach integrated
+PASS glass high 4x MSAA selected
+PASS glass upgraded high geometry
+PASS glass initial state guidance
+PASS glass state -> glass_avoid (1.0, 0.0)
+PASS glass glass_avoid bilingual bundled glyphs (+ inversion=false)
+PASS glass glass_avoid bilingual bundled glyphs (+ inversion=true)
+PASS glass state -> glass_spill (0.0, 0.0)
+PASS glass glass_spill bilingual bundled glyphs (+ inversion=false)
+PASS glass glass_spill bilingual bundled glyphs (+ inversion=true)
+PASS glass Japanese coach/HUD within logical safe screen
+PASS glass coach and HUD do not overlap
+PASS glass guide text inside panel
+PASS glass English coach fits wide/tall safe screen
+PASS glass physical inversion and no simulation mutation
+PASS glass terminal cue immediate
+PASS ski high mode/live coach integrated
+PASS ski high 4x MSAA selected
+PASS ski upgraded high surface shader
+PASS ski initial state guidance
+PASS ski state -> ski_edge (-1.0, 0.0)
+PASS ski ski_edge bilingual bundled glyphs (+ inversion=false)
+PASS ski ski_edge bilingual bundled glyphs (+ inversion=true)
+PASS ski Japanese coach/HUD within logical safe screen
+PASS ski coach and HUD do not overlap
+PASS ski guide text inside panel
+PASS ski English coach fits wide/tall safe screen
+PASS ski physical inversion and no simulation mutation
+PASS ski terminal cue immediate
+PASS bird high mode/live coach integrated
+PASS bird high 4x MSAA selected
+PASS bird upgraded high flight geometry
+PASS bird initial state guidance
+PASS bird state -> bird_climb (0.0, -1.0)
+PASS bird bird_climb bilingual bundled glyphs (+ inversion=false)
+PASS bird bird_climb bilingual bundled glyphs (+ inversion=true)
+PASS bird Japanese coach/HUD within logical safe screen
+PASS bird coach and HUD do not overlap
+PASS bird guide text inside panel
+PASS bird English coach fits wide/tall safe screen
+PASS bird physical inversion and no simulation mutation
+PASS bird terminal cue immediate
+PASS pan high mode/live coach integrated
+PASS pan high 4x MSAA selected
+PASS pan upgraded high geometry
+PASS pan initial state guidance
+PASS pan state -> pan_catch (0.0, 0.0)
+PASS pan pan_catch bilingual bundled glyphs (+ inversion=false)
+PASS pan pan_catch bilingual bundled glyphs (+ inversion=true)
+PASS pan state -> pan_reset (0.0, 0.0)
+PASS pan pan_reset bilingual bundled glyphs (+ inversion=false)
+PASS pan pan_reset bilingual bundled glyphs (+ inversion=true)
+PASS pan state -> pan_flip (0.0, -1.0)
+PASS pan pan_flip bilingual bundled glyphs (+ inversion=false)
+PASS pan pan_flip bilingual bundled glyphs (+ inversion=true)
+PASS pan Japanese coach/HUD within logical safe screen
+PASS pan coach and HUD do not overlap
+PASS pan guide text inside panel
+PASS pan English coach fits wide/tall safe screen
+PASS pan physical inversion and no simulation mutation
+PASS pan terminal cue immediate
+PASS tower high mode/live coach integrated
+PASS tower high 4x MSAA selected
+PASS tower upgraded high geometry
+PASS tower initial state guidance
+PASS tower state -> tower_balance (1.0, 0.0)
+PASS tower tower_balance bilingual bundled glyphs (+ inversion=false)
+PASS tower tower_balance bilingual bundled glyphs (+ inversion=true)
+PASS tower Japanese coach/HUD within logical safe screen
+PASS tower coach and HUD do not overlap
+PASS tower guide text inside panel
+PASS tower English coach fits wide/tall safe screen
+PASS tower physical inversion and no simulation mutation
+PASS tower terminal cue immediate
+PASS space high mode/live coach integrated
+PASS space high 4x MSAA selected
+PASS space upgraded high flight geometry
+PASS space initial state guidance
+PASS space state -> space_dodge (-1.0, 0.0)
+PASS space space_dodge bilingual bundled glyphs (+ inversion=false)
+PASS space space_dodge bilingual bundled glyphs (+ inversion=true)
+PASS space Japanese coach/HUD within logical safe screen
+PASS space coach and HUD do not overlap
+PASS space guide text inside panel
+PASS space English coach fits wide/tall safe screen
+PASS space physical inversion and no simulation mutation
+PASS space terminal cue immediate
+PASS sky high mode/live coach integrated
+PASS sky high 4x MSAA selected
+PASS sky upgraded high flight geometry
+PASS sky initial state guidance
+PASS sky state -> sky_land (1.0, 0.0)
+PASS sky sky_land bilingual bundled glyphs (+ inversion=false)
+PASS sky sky_land bilingual bundled glyphs (+ inversion=true)
+PASS sky Japanese coach/HUD within logical safe screen
+PASS sky coach and HUD do not overlap
+PASS sky guide text inside panel
+PASS sky English coach fits wide/tall safe screen
+PASS sky physical inversion and no simulation mutation
+PASS sky terminal cue immediate
+PASS maze high mode/live coach integrated
+PASS maze high 4x MSAA selected
+PASS maze upgraded high studio quality
+PASS maze initial state guidance
+PASS maze state -> maze_roll (1.0, 0.0)
+PASS maze maze_roll bilingual bundled glyphs (+ inversion=false)
+PASS maze maze_roll bilingual bundled glyphs (+ inversion=true)
+PASS maze state -> maze_goal (0.0, 0.0)
+PASS maze maze_goal bilingual bundled glyphs (+ inversion=false)
+PASS maze maze_goal bilingual bundled glyphs (+ inversion=true)
+PASS maze Japanese coach/HUD within logical safe screen
+PASS maze coach and HUD do not overlap
+PASS maze guide text inside panel
+PASS maze English coach fits wide/tall safe screen
+PASS maze physical inversion and no simulation mutation
+PASS maze terminal cue immediate
+PASS auto high first
+PASS moderate load falls back to medium
+PASS two clean medium sessions restore high
+PASS explicit low preserved
+PASS ordinary cue dwell prevents flicker
+PASS new direction delivered after dwell
+PASS danger interrupt bypasses dwell
+RESULT 149 passed / 0 failed
