@@ -8,6 +8,10 @@ const Quality = preload("res://scripts/quality_policy.gd")
 const UI = preload("res://scripts/ui_policy.gd")
 const Axis = preload("res://scripts/motion_axis.gd")
 const DeviceReport = preload("res://scripts/device_report.gd")
+const ScrollView = preload("res://scripts/scroll_view.gd")
+const Backdrop = preload("res://scripts/backdrop.gd")
+const TiltGuide = preload("res://scripts/tilt_guide.gd")
+const TiltIcon = preload("res://scripts/tilt_icon.gd")
 var settings = Settings.new()
 var motion = Motion.new()
 var sound: Node
@@ -50,6 +54,14 @@ var monitor_wait:=0.0
 var shutting_down:=false
 var audio_sfx_before:=0
 var audio_haptic_before:=0
+var active_scroll: ScrollView
+var guide: TiltGuide
+var time_bar: ProgressBar
+var hud_card: PanelContainer
+const TEXT:=Color("#f1f8fb")
+const MUTED:=Color("#a7c4d4")
+const ACCENT_PORTRAIT:=Color("#5fe3cb")
+const ACCENT_LANDSCAPE:=Color("#ffb469")
 
 
 func _ready() -> void:
@@ -67,31 +79,142 @@ func _ready() -> void:
 func tr2(ja: String,en: String) -> String:
 	return en if settings.values.language=="en" else ja
 
-func style(color: Color, border_color := Color.TRANSPARENT, radius := 14) -> StyleBoxFlat:
+func style(color: Color, border_color := Color.TRANSPARENT, radius := 16, border := 1, shadow := true) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = color
 	s.set_corner_radius_all(radius)
-	s.set_border_width_all(1)
+	s.set_border_width_all(border)
 	s.border_color = border_color
 	s.content_margin_left = 18
 	s.content_margin_right = 18
 	s.content_margin_top = 12
 	s.content_margin_bottom = 12
+	s.anti_aliasing = true
+	if shadow:
+		s.shadow_color = Color(0.0, 0.02, 0.05, 0.38)
+		s.shadow_size = 8
+		s.shadow_offset = Vector2(0, 4)
 	return s
+
+func _pill_texture(width: int, height: int, fill: Color, border: Color) -> ImageTexture:
+	var img := Image.create(width, height, false, Image.FORMAT_RGBA8)
+	var r := float(height) * 0.5 - 1.0
+	for y in height:
+		for x in width:
+			var px := float(x) + 0.5
+			var py := float(y) + 0.5
+			var q := Vector2(absf(px - float(width) * 0.5) - (float(width) * 0.5 - r - 1.0), absf(py - float(height) * 0.5) - (float(height) * 0.5 - r - 1.0))
+			var d := Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - r
+			var a := clampf(0.5 - d, 0.0, 1.0)
+			var edge := clampf(a - clampf(0.5 - (d + 1.4), 0.0, 1.0), 0.0, 1.0)
+			var col := fill.lerp(border, edge)
+			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+	return ImageTexture.create_from_image(img)
+
+func _toggle_icon(on: bool) -> ImageTexture:
+	var w := 66
+	var h := 38
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var off_fill := Color("#2b4254")
+	var off_line := Color("#5d8298")
+	var on_fill := Color("#26cbb5")
+	var on_line := Color("#9af5e6")
+	for y in h:
+		for x in w:
+			var px := float(x) + 0.5
+			var py := float(y) + 0.5
+			var r := float(h) * 0.5 - 1.5
+			var q := Vector2(absf(px - float(w) * 0.5) - (float(w) * 0.5 - r - 1.0), absf(py - float(h) * 0.5) - (float(h) * 0.5 - r - 1.0))
+			var d := Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - r
+			var a := clampf(0.5 - d, 0.0, 1.0)
+			var edge := a - clampf(0.5 - (d + 1.3), 0.0, 1.0)
+			var fill := on_fill if on else off_fill
+			var line := on_line if on else off_line
+			var col := Color(fill.r, fill.g, fill.b, 0.95).lerp(Color(line.r, line.g, line.b, 1.0), edge)
+			# Knob: white disc with soft rim.
+			var kx := float(w) - float(h) * 0.5 if on else float(h) * 0.5
+			var kd := Vector2(px - kx, py - float(h) * 0.5).length() - (float(h) * 0.5 - 8.0)
+			var ka := clampf(0.5 - kd, 0.0, 1.0)
+			if ka > 0.0:
+				var shadow := clampf(0.5 - (kd - 1.6), 0.0, 1.0)
+				col = col.lerp(Color(0.0, 0.03, 0.06, 0.35), shadow * (1.0 - ka) * 0.8)
+				col = col.lerp(Color("#f6fcff"), ka)
+				a = maxf(a, ka)
+			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+	return ImageTexture.create_from_image(img)
+
+func _circle_icon(diameter: int, inner: Color, ring: Color) -> ImageTexture:
+	var img := Image.create(diameter, diameter, false, Image.FORMAT_RGBA8)
+	var c := float(diameter) * 0.5
+	for y in diameter:
+		for x in diameter:
+			var d := Vector2(float(x) + 0.5 - c, float(y) + 0.5 - c).length() - (c - 2.0)
+			var a := clampf(0.5 - d, 0.0, 1.0)
+			var rim := clampf(0.5 - (d + 4.0), 0.0, 1.0)
+			var col := inner.lerp(ring, 1.0 - rim)
+			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+	return ImageTexture.create_from_image(img)
 
 func make_theme() -> void:
 	theme = Theme.new()
 	theme.default_font_size = 23
 	theme.default_font=preload("res://assets/fonts/TiltUIJP.otf")
-	theme.set_color("font_color","Label",Color("#edf3f7"))
-	theme.set_color("font_color","Button",Color("#f2f7f8"))
-	theme.set_color("font_color","CheckButton",Color("#edf3f7"))
-	theme.set_stylebox("normal","Button",style(Color("#17354b"),Color("#36556a")))
-	theme.set_stylebox("hover","Button",style(Color("#214961"),Color("#78b7cf")))
-	theme.set_stylebox("pressed","Button",style(Color("#32706f"),Color("#8adbc9")))
-	theme.set_stylebox("disabled","Button",style(Color("#25313b")))
-	theme.set_stylebox("focus","Button",style(Color("#17354b"),Color("#91eed6")))
-	theme.set_color("font_disabled_color","Button",Color("#82909b"))
+	theme.set_color("font_color","Label",TEXT)
+	theme.set_color("font_color","Button",Color("#f2f8fb"))
+	theme.set_color("font_color","CheckButton",TEXT)
+	theme.set_color("font_hover_color","CheckButton",Color("#ffffff"))
+	theme.set_color("font_pressed_color","CheckButton",Color("#dcfffa"))
+	theme.set_color("font_color","OptionButton",Color("#f2f8fb"))
+	var base := Color("#15384f")
+	var edge := Color("#3a6a84")
+	theme.set_stylebox("normal","Button",style(base,edge))
+	theme.set_stylebox("hover","Button",style(Color("#1d4a66"),Color("#86d9ee")))
+	theme.set_stylebox("pressed","Button",style(Color("#1d6a68"),Color("#9af5e6")))
+	theme.set_stylebox("disabled","Button",style(Color("#1a2833"),Color("#253746"),16,1,false))
+	theme.set_stylebox("focus","Button",style(Color(0,0,0,0),Color.TRANSPARENT,16,0,false))
+	theme.set_color("font_disabled_color","Button",Color("#7e94a3"))
+	for kind in ["normal","hover","pressed","disabled","focus"]:
+		theme.set_stylebox(kind,"OptionButton",theme.get_stylebox(kind,"Button"))
+	theme.set_stylebox("normal","CheckButton",style(Color("#10293b"),Color("#2e5268"),16,1,false))
+	theme.set_stylebox("hover","CheckButton",style(Color("#163a52"),Color("#4d829b"),16,1,false))
+	theme.set_stylebox("pressed","CheckButton",style(Color("#123345"),Color("#4d829b"),16,1,false))
+	theme.set_stylebox("focus","CheckButton",style(Color(0,0,0,0),Color.TRANSPARENT,16,0,false))
+	theme.set_stylebox("hover_pressed","CheckButton",style(Color("#163a52"),Color("#4d829b"),16,1,false))
+	var on_tex := _toggle_icon(true)
+	var off_tex := _toggle_icon(false)
+	for state_icon in ["checked","checked_disabled"]:
+		theme.set_icon(state_icon,"CheckButton",on_tex)
+	for state_icon in ["unchecked","unchecked_disabled"]:
+		theme.set_icon(state_icon,"CheckButton",off_tex)
+	theme.set_constant("h_separation","CheckButton",14)
+	# Sliders: teal filled track + bright round grabber.
+	var track_bg := StyleBoxFlat.new()
+	track_bg.bg_color = Color("#173245")
+	track_bg.set_corner_radius_all(5)
+	track_bg.content_margin_top = 5
+	track_bg.content_margin_bottom = 5
+	var track_fill := StyleBoxFlat.new()
+	track_fill.bg_color = Color("#37dcc4")
+	track_fill.set_corner_radius_all(5)
+	track_fill.content_margin_top = 5
+	track_fill.content_margin_bottom = 5
+	theme.set_stylebox("slider","HSlider",track_bg)
+	theme.set_stylebox("grabber_area","HSlider",track_fill)
+	theme.set_stylebox("grabber_area_highlight","HSlider",track_fill)
+	theme.set_icon("grabber","HSlider",_circle_icon(34,Color("#f4feff"),Color("#39dcc4")))
+	theme.set_icon("grabber_highlight","HSlider",_circle_icon(38,Color("#ffffff"),Color("#8af5e4")))
+	theme.set_icon("grabber_disabled","HSlider",_circle_icon(34,Color("#7f94a1"),Color("#50636f")))
+	# Progress bars.
+	var bar_bg := StyleBoxFlat.new()
+	bar_bg.bg_color = Color("#132838")
+	bar_bg.set_corner_radius_all(6)
+	var bar_fill := StyleBoxFlat.new()
+	bar_fill.bg_color = Color("#4fe3cb")
+	bar_fill.set_corner_radius_all(6)
+	theme.set_stylebox("background","ProgressBar",bar_bg)
+	theme.set_stylebox("fill","ProgressBar",bar_fill)
+	# Panels.
+	theme.set_stylebox("panel","PanelContainer",style(Color(0.04,0.10,0.16,0.82),Color(0.45,0.75,0.82,0.32),20,1,true))
 	theme.set_constant("separation","VBoxContainer",12)
 	theme.set_constant("separation","HBoxContainer",12)
 
@@ -121,9 +244,11 @@ func clear_stage() -> void:
 		stage.queue_free()
 	stage = null
 
-func page(opaque: bool = true) -> void:
+func page(opaque: bool = true, accent := ACCENT_PORTRAIT) -> void:
 	set_frame_budget()
 	get_viewport().disable_3d=opaque
+	active_scroll=null
+	hud_card=null
 	if is_instance_valid(root):
 		ui.remove_child(root)
 		root.queue_free()
@@ -133,12 +258,11 @@ func page(opaque: bool = true) -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.resized.connect(refresh_safe_area)
-	if opaque:
-		var bg := ColorRect.new()
-		bg.color = Color("#0b2131")
-		root.add_child(bg)
-		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := Backdrop.new()
+	bg.mode = "page" if opaque else "frame"
+	bg.accent = accent
+	bg.accent2 = accent.lerp(Color("#ffb469"), 0.55)
+	root.add_child(bg)
 
 func apply_safe_margin(margin: MarginContainer) -> void:
 	if not is_instance_valid(margin) or not is_instance_valid(root): return
@@ -156,22 +280,29 @@ func refresh_safe_area() -> void:
 
 func safe_margin() -> MarginContainer:
 	var margin := MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(margin)
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	apply_safe_margin(margin)
 	refresh_safe_area.call_deferred()
 	return margin
 
-func column(scroll: bool = true) -> VBoxContainer:
+func column(scroll: bool = true, separation := 12) -> VBoxContainer:
 	var margin := safe_margin()
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", separation)
+	# PASS lets a drag that begins on any card/label bubble to the scroll view.
+	v.mouse_filter = Control.MOUSE_FILTER_PASS
 	if scroll:
-		var sc := ScrollContainer.new()
-		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		var sc := ScrollView.new()
+		sc.name = "ScrollView"
+		active_scroll = sc
 		margin.add_child(sc)
 		sc.add_child(v)
-	else: margin.add_child(v)
+	else:
+		active_scroll = null
+		margin.add_child(v)
 	return v
 
 func label(parent: Node, msg: String, px: int = 24, muted := false) -> Label:
@@ -179,9 +310,16 @@ func label(parent: Node, msg: String, px: int = 24, muted := false) -> Label:
 	l.text = msg
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size",px)
-	if muted: l.add_theme_color_override("font_color",Color("#a9c0cd"))
+	if muted: l.add_theme_color_override("font_color",MUTED)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
 	return l
+
+func guarded(cb: Callable) -> Callable:
+	return func():
+		if is_instance_valid(active_scroll) and active_scroll.is_dragging():
+			return
+		cb.call()
 
 func button(parent: Node, title: String, cb: Callable) -> Button:
 	var b := Button.new()
@@ -190,9 +328,123 @@ func button(parent: Node, title: String, cb: Callable) -> Button:
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(cb)
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	b.pressed.connect(guarded(cb))
 	parent.add_child(b)
 	return b
+
+func card_style(game_color: Color, state: String) -> StyleBoxFlat:
+	var c := Color(game_color)
+	var base := Color("#0c1e2d").lerp(Color(c.r, c.g, c.b), 0.20)
+	var border := c.lightened(0.22)
+	var radius := 22
+	match state:
+		"hover":
+			base = Color("#12304a").lerp(Color(c.r, c.g, c.b), 0.30)
+			border = c.lightened(0.42)
+		"pressed":
+			base = Color("#0c2a3c").lerp(Color(c.r, c.g, c.b), 0.42)
+			border = c.lightened(0.55)
+	var s := StyleBoxFlat.new()
+	s.bg_color = base
+	s.border_color = Color(border.r, border.g, border.b, 0.62)
+	s.set_border_width_all(1)
+	s.set_corner_radius_all(radius)
+	s.content_margin_left = 16
+	s.content_margin_right = 16
+	s.content_margin_top = 10
+	s.content_margin_bottom = 10
+	s.anti_aliasing = true
+	s.shadow_color = Color(0.0, 0.02, 0.05, 0.45)
+	s.shadow_size = 9
+	s.shadow_offset = Vector2(0, 4)
+	if state == "pressed":
+		s.shadow_size = 4
+		s.shadow_offset = Vector2(0, 2)
+	return s
+
+func settings_card(parent: Node, title: String, accent: Color) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.045, 0.11, 0.17, 0.82)
+	st.border_color = Color(accent.r, accent.g, accent.b, 0.38)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(20)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 12
+	st.content_margin_bottom = 14
+	st.shadow_color = Color(0.0, 0.02, 0.05, 0.35)
+	st.shadow_size = 8
+	st.shadow_offset = Vector2(0, 4)
+	panel.add_theme_stylebox_override("panel", st)
+	parent.add_child(panel)
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_PASS
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+	var head := label(box, title, 22)
+	head.add_theme_color_override("font_color", accent.lightened(0.25))
+	return box
+
+func game_card(parent: Node, data: Dictionary, land: bool) -> Button:
+	var ja: bool = settings.values.language == "ja"
+	var b := Button.new()
+	b.custom_minimum_size.y = 114
+	b.icon = load("res://assets/game_previews/" + data.id + ".webp")
+	b.expand_icon = true
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_constant_override("icon_max_width", 96)
+	b.add_theme_constant_override("h_separation", 16)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var hold := (tr2("（縦画面）", " (Portrait)") if not land else tr2("（横画面）", " (Landscape)"))
+	b.text = (data.ja if ja else data.en) + hold + "\n" + (data.desc if ja else data.de)
+	b.add_theme_font_size_override("font_size", 20)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.add_theme_color_override("font_color", Color(data.color).lightened(0.42))
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	b.add_theme_stylebox_override("normal", card_style(Color(data.color), "normal"))
+	b.add_theme_stylebox_override("hover", card_style(Color(data.color), "hover"))
+	b.add_theme_stylebox_override("pressed", card_style(Color(data.color), "pressed"))
+	b.add_theme_stylebox_override("focus", card_style(Color(data.color), "normal"))
+	b.pressed.connect(guarded(select_game.bind(data)))
+	parent.add_child(b)
+	return b
+
+func section_header(parent: Node, land: bool) -> void:
+	var accent := ACCENT_LANDSCAPE if land else ACCENT_PORTRAIT
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(accent.r, accent.g, accent.b, 0.14)
+	st.border_color = Color(accent.r, accent.g, accent.b, 0.58)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(20)
+	st.content_margin_left = 14
+	st.content_margin_right = 16
+	st.content_margin_top = 10
+	st.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", st)
+	parent.add_child(panel)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 12)
+	panel.add_child(row)
+	var icon := TiltIcon.new()
+	icon.label_hold = true
+	icon.configure("y" if land else "x", accent)
+	icon.custom_minimum_size = Vector2(58, 46)
+	row.add_child(icon)
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", 0)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	var title := label(col, tr2("横画面で遊ぶゲーム", "Play in landscape") if land else tr2("縦画面で遊ぶゲーム", "Play in portrait"), 25)
+	title.add_theme_color_override("font_color", accent.lightened(0.28))
+	label(col, tr2("スマホを横に持って遊ぶ 5ゲーム", "Hold your phone sideways · 5 games") if land else tr2("スマホを縦に持って遊ぶ 5ゲーム", "Hold your phone vertically · 5 games"), 17, true)
 
 func home() -> void:
 	finish_qa_run("left")
@@ -205,33 +457,46 @@ func home() -> void:
 	page()
 	var v := column()
 	var header := HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_PASS
 	v.add_child(header)
-	var title := label(header,"TILTOTIL!!",37)
-	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var t := button(header,"T セット" if settings.values.language=="ja" else "T Set",open_settings)
-	t.size_flags_horizontal=Control.SIZE_SHRINK_END
-	t.custom_minimum_size.x=126
-	label(v,tr2("スマホが、そのままコントローラーになる。","Your phone is the controller."),21,true)
-	var line := HSeparator.new()
-	v.add_child(line)
-	label(v,tr2("ゲームを選択","Choose a game"),24)
+	var title := label(header, "TILTOTIL!!", 40)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var t := button(header, tr2("設定", "Settings"), open_settings)
+	t.size_flags_horizontal = Control.SIZE_SHRINK_END
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.custom_minimum_size = Vector2(128, 54)
+	t.add_theme_font_size_override("font_size", 21)
+	var settings_style := StyleBoxFlat.new()
+	settings_style.bg_color = Color(0.10, 0.28, 0.34, 0.92)
+	settings_style.border_color = Color(ACCENT_PORTRAIT.r, ACCENT_PORTRAIT.g, ACCENT_PORTRAIT.b, 0.85)
+	settings_style.set_border_width_all(2)
+	settings_style.set_corner_radius_all(18)
+	settings_style.content_margin_left = 16
+	settings_style.content_margin_right = 16
+	settings_style.content_margin_top = 8
+	settings_style.content_margin_bottom = 8
+	settings_style.shadow_color = Color(0.0, 0.02, 0.05, 0.4)
+	settings_style.shadow_size = 8
+	settings_style.shadow_offset = Vector2(0, 3)
+	t.add_theme_stylebox_override("normal", settings_style)
+	var settings_hover := settings_style.duplicate()
+	settings_hover.bg_color = Color(0.13, 0.36, 0.42, 0.96)
+	t.add_theme_stylebox_override("hover", settings_hover)
+	var sub := label(v, tr2("スマホが、そのままコントローラーになる。", "Your phone is the controller."), 20, true)
+	sub.custom_minimum_size.y = 30
+	section_header(v, false)
 	for data in Catalog.GAMES:
-		var b := Button.new()
-		b.custom_minimum_size.y=104
-		b.icon=load("res://assets/game_previews/"+data.id+".webp")
-		b.expand_icon=true
-		b.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_constant_override("icon_max_width",94)
-		b.add_theme_constant_override("h_separation",14)
-		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		b.text=(data.ja if settings.values.language=="ja" else data.en)+"\n"+(data.desc if settings.values.language=="ja" else data.de)
-		b.add_theme_font_size_override("font_size",21)
-		b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-		b.add_theme_color_override("font_color",Color(data.color).lightened(0.35))
-		b.focus_mode=Control.FOCUS_NONE
-		b.pressed.connect(select_game.bind(data))
-		v.add_child(b)
-	label(v,"1.0  /  "+tr2("動作検証版","Development build"),17,true)
+		if not data.land:
+			game_card(v, data, false)
+	section_header(v, true)
+	for data in Catalog.GAMES:
+		if data.land:
+			game_card(v, data, true)
+	var footer := label(v, "TILTOTIL!!  1.0  ·  " + tr2("傾けて遊ぶ 10 ゲーム", "10 games, tilt to play"), 17, true)
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var hint := label(v, tr2("下へスクロール", "Scroll down"), 16, true)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func select_game(data: Dictionary) -> void:
 	finish_qa_run("left")
@@ -253,20 +518,52 @@ func open_calibration(resume: bool) -> void:
 	motion.invert_y=settings.values.invert_y
 	# Apply fitted axes only in the isolated device QA build. Product defaults remain unchanged.
 	motion.axis_mode=profile_for(selected.land)
-	page()
-	var v := column()
-	label(v,selected.ja if settings.values.language=="ja" else selected.en,35)
-	label(v,selected.desc if settings.values.language=="ja" else selected.de,24,true)
-	label(v,tr2("操作：スマホを前後左右に傾けるだけ。プレイ中のタップ操作はありません。","Control only by tilting the phone. No taps during play."),23)
-	label(v,tr2("安全な場所で、スマホを楽に持ち、静止してください。","Hold the phone comfortably while staying still."),22,true)
+	page(true, Color(selected.color))
+	var v := column(true, 8 if selected.land else 12)
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(head)
+	var device := TiltIcon.new()
+	device.label_hold = true
+	device.configure("y" if selected.land else "x", Color(selected.color))
+	device.custom_minimum_size = Vector2(54, 44)
+	head.add_child(device)
+	var badge := label(head, tr2("横画面のゲーム", "Landscape game") if selected.land else tr2("縦画面のゲーム", "Portrait game"), 20)
+	badge.add_theme_color_override("font_color", Color(selected.color).lightened(0.35))
+	badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var title := label(v, selected.ja if settings.values.language=="ja" else selected.en, 34 if selected.land else 36)
+	title.add_theme_color_override("font_color", Color(selected.color).lightened(0.42))
+	label(v, selected.desc if settings.values.language=="ja" else selected.de, 21 if selected.land else 23, true)
+	var hint := TiltGuide.new()
+	hint.setup(selected.guide_ja, selected.guide_en, settings.values.language=="en", selected.axes, Color(selected.color).lightened(0.18), theme.default_font)
+	v.add_child(hint)
+	label(v, tr2("操作：スマホを前後左右に傾けるだけ。プレイ中のタップ操作はありません。", "Control only by tilting the phone. No taps during play."), 19 if selected.land else 21)
+	label(v, tr2("安全な場所で楽に持ち、静止してください。", "Hold the phone comfortably while staying still."), 19 if selected.land else 21, true)
 	status=label(v,tr2("センサー準備中","Preparing sensors"),24)
+	status.add_theme_color_override("font_color", Color("#e8fbff"))
 	meter=ProgressBar.new()
-	meter.custom_minimum_size.y=28
+	meter.custom_minimum_size.y=26
 	meter.show_percentage=false
 	v.add_child(meter)
 	var go := button(v,tr2("タップして開始","Tap to start"),start_game)
 	go.name="Start"
 	go.disabled=true
+	go.custom_minimum_size.y = 54 if selected.land else 62
+	var start_style := StyleBoxFlat.new()
+	start_style.bg_color = Color(0.10, 0.42, 0.38, 0.95)
+	start_style.border_color = Color("#8af5e4")
+	start_style.set_border_width_all(2)
+	start_style.set_corner_radius_all(20)
+	start_style.content_margin_top = 14
+	start_style.content_margin_bottom = 14
+	start_style.shadow_color = Color(0.0, 0.03, 0.06, 0.45)
+	start_style.shadow_size = 10
+	start_style.shadow_offset = Vector2(0, 4)
+	go.add_theme_stylebox_override("normal", start_style)
+	go.add_theme_stylebox_override("hover", start_style)
+	go.add_theme_stylebox_override("pressed", start_style)
+	go.add_theme_font_size_override("font_size", 25)
 	button(v,tr2("ゲーム選択へ","Game selection"),home)
 	if desktop:
 		status.text=tr2("実機のモーションセンサーが必要です。","A physical motion sensor is required.")
@@ -276,6 +573,14 @@ func set_ready(is_ready: bool) -> void:
 	start_ready=is_ready
 	var b := root.find_child("Start",true,false) as Button
 	if b: b.disabled=not is_ready
+
+func apply_screen_orientation() -> void:
+	# Screen-relative axes: portrait uses device X, landscape uses device Y so a
+	# landscape tilt left/right never maps to forward/back.
+	if desktop:
+		motion.set_screen_orientation(DisplayServer.SCREEN_PORTRAIT)
+		return
+	motion.set_screen_orientation(DisplayServer.screen_get_orientation())
 
 func sample_motion(dt: float) -> void:
 	# Godot/mobile sensor values, fed to the same pure filter tested off-device.
@@ -313,6 +618,7 @@ func _physics_process(dt: float) -> void:
 			meter.value=0
 			set_ready(false)
 			return
+		apply_screen_orientation()
 		sample_motion(dt)
 		var msg:=tr2("基準位置 OK","Neutral position ready") if motion.calibrated and motion.healthy else (tr2("静止して調整中…","Hold still to calibrate…") if motion.healthy else tr2("センサーを検出できません","No motion sensor detected"))
 		if status.text!=msg:status.text=msg
@@ -322,6 +628,7 @@ func _physics_process(dt: float) -> void:
 		if not orientation_matches():
 			pause_game()
 			return
+		apply_screen_orientation()
 		sample_motion(dt)
 		if is_instance_valid(qa):qa.sensor(motion.source)
 		if not motion.healthy or not motion.calibrated:
@@ -364,26 +671,77 @@ func start_game() -> void:
 	stage.visible=true
 	stage.camera.current=true
 	stage.set_active(true)
-	page(false)
+	var accent := Color(selected.color)
+	page(false, accent)
 	var margin := safe_margin()
-	var v := VBoxContainer.new()
-	margin.add_child(v)
-	v.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel",style(Color(0.03,0.1,0.15,0.75),Color(0.5,0.7,0.75,0.3)))
-	p.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
-	p.custom_minimum_size.x=280
-	p.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	v.add_child(p)
+	var layout := VBoxContainer.new()
+	layout.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	layout.add_theme_constant_override("separation", 0)
+	margin.add_child(layout)
+	var top := HBoxContainer.new()
+	top.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", 14)
+	layout.add_child(top)
+	hud_card = PanelContainer.new()
+	hud_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_card.add_theme_stylebox_override("panel", _hud_style(accent))
+	hud_card.custom_minimum_size.x = 276
+	top.add_child(hud_card)
 	var stats:=VBoxContainer.new()
 	stats.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	stats.add_theme_constant_override("separation",3)
-	p.add_child(stats)
-	hud=label(stats,"",23)
+	stats.add_theme_constant_override("separation",4)
+	hud_card.add_child(stats)
+	hud=label(stats,"",24)
 	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	hud_detail=label(stats,"",19,true)
+	hud_detail=label(stats,"",18,true)
 	hud_detail.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	time_bar=ProgressBar.new()
+	time_bar.custom_minimum_size.y=8
+	time_bar.show_percentage=false
+	time_bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	time_bar.add_theme_stylebox_override("background", _mini_bar_style(Color(1,1,1,0.14)))
+	time_bar.add_theme_stylebox_override("fill", _mini_bar_style(accent.lightened(0.15)))
+	stats.add_child(time_bar)
+	var spacer := Control.new()
+	spacer.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(spacer)
+	guide = TiltGuide.new()
+	guide.setup(selected.guide_ja, selected.guide_en, settings.values.language=="en", selected.axes, accent.lightened(0.25), theme.default_font)
+	if selected.land:
+		top.add_child(guide)
+	else:
+		var fill := Control.new()
+		fill.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		layout.add_child(fill)
+		var bottom := HBoxContainer.new()
+		bottom.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		bottom.alignment = BoxContainer.ALIGNMENT_CENTER
+		layout.add_child(bottom)
+		bottom.add_child(guide)
 	update_hud()
+
+func _hud_style(accent: Color) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.035, 0.085, 0.13, 0.84)
+	st.border_color = Color(accent.r, accent.g, accent.b, 0.6)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(20)
+	st.content_margin_left = 18
+	st.content_margin_right = 18
+	st.content_margin_top = 12
+	st.content_margin_bottom = 12
+	st.shadow_color = Color(0.0, 0.02, 0.05, 0.45)
+	st.shadow_size = 10
+	st.shadow_offset = Vector2(0, 4)
+	return st
+
+func _mini_bar_style(color: Color) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = color
+	st.set_corner_radius_all(4)
+	return st
 
 func update_hud() -> void:
 	if not is_instance_valid(hud) or not is_instance_valid(stage): return
@@ -415,6 +773,10 @@ func update_hud() -> void:
 	if hud.text!=first: hud.text=first
 	if hud_detail.text!=detail: hud_detail.text=detail
 	hud_detail.visible=not detail.is_empty()
+	if is_instance_valid(time_bar):
+		time_bar.value = clampf((stage.DURATION - stage.time) / stage.DURATION * 100.0, 0.0, 100.0)
+	if is_instance_valid(guide):
+		guide.set_tilt(motion.output)
 
 func hide_world() -> void:
 	if is_instance_valid(stage):
@@ -431,7 +793,7 @@ func pause_game() -> void:
 	sound.stop_transient()
 	motion.reset()
 	screen="pause"
-	page()
+	page(true, Color(selected.color))
 	var v := column()
 	label(v,tr2("一時停止","Paused"),36)
 	label(v,tr2("再開時は基準位置をもう一度調整します。","Recalibrate before resuming."),22,true)
@@ -492,16 +854,64 @@ func show_result() -> void:
 	var wants_record: bool=eligible and score>float(settings.records.get(selected.id,0.0))
 	var best: bool=settings.record(selected.id,score) if eligible else false
 	sound.cue(settings.values)
-	page()
+	page(true, Color(selected.color))
 	var v := column()
-	label(v,tr2("クリア！","Complete!") if stage.success else tr2("チャレンジ終了","Run ended"),38)
-	label(v,selected.ja if settings.values.language=="ja" else selected.en,27,true)
-	label(v,tr2("記録","Score")+"   "+UI.format_score(selected.unit,score),35)
-	if best: label(v,tr2("自己ベスト更新！","New personal best!"),25)
-	if wants_record and not best and settings.last_error!=OK: label(v,tr2("記録を保存できませんでした。","Could not save the record."),20,true)
-	label(v,tr2("最高記録","Best")+"   "+UI.format_score(selected.unit,float(settings.records.get(selected.id,0.0))),23,true)
-	button(v,tr2("もう一度","Try again"),open_calibration.bind(false))
-	button(v,tr2("ゲーム選択へ","Game selection"),home)
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(head)
+	var mark := TiltIcon.new()
+	mark.label_hold = true
+	mark.configure("y" if selected.land else "x", Color(selected.color).lightened(0.2))
+	mark.custom_minimum_size = Vector2(54, 44)
+	head.add_child(mark)
+	var headline := label(head, tr2("クリア！","Complete!") if stage.success else tr2("チャレンジ終了","Run ended"), 36)
+	headline.add_theme_color_override("font_color", Color(selected.color).lightened(0.4))
+	headline.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	headline.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var card := PanelContainer.new()
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var cst := StyleBoxFlat.new()
+	cst.bg_color = Color(0.045, 0.11, 0.17, 0.85)
+	cst.border_color = Color(selected.color).lerp(Color("#ffffff"), 0.2)
+	cst.border_color.a = 0.55
+	cst.set_border_width_all(1)
+	cst.set_corner_radius_all(24)
+	cst.content_margin_left = 20
+	cst.content_margin_right = 20
+	cst.content_margin_top = 18
+	cst.content_margin_bottom = 18
+	cst.shadow_color = Color(0.0, 0.02, 0.05, 0.4)
+	cst.shadow_size = 10
+	cst.shadow_offset = Vector2(0, 4)
+	card.add_theme_stylebox_override("panel", cst)
+	v.add_child(card)
+	var body := VBoxContainer.new()
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_theme_constant_override("separation", 6)
+	card.add_child(body)
+	var gname := label(body, selected.ja if settings.values.language=="ja" else selected.en, 24, true)
+	gname.add_theme_color_override("font_color", Color(selected.color).lightened(0.35))
+	var big := label(body, tr2("記録","Score")+"   "+UI.format_score(selected.unit,score), 40)
+	big.add_theme_color_override("font_color", Color("#ffffff"))
+	if best: label(body, tr2("自己ベスト更新！","New personal best!"), 24)
+	if wants_record and not best and settings.last_error!=OK: label(body, tr2("記録を保存できませんでした。","Could not save the record."), 20, true)
+	label(body, tr2("最高記録","Best")+"   "+UI.format_score(selected.unit,float(settings.records.get(selected.id,0.0))), 22, true)
+	var again := button(v, tr2("もう一度","Try again"), open_calibration.bind(false))
+	var again_style := StyleBoxFlat.new()
+	again_style.bg_color = Color(0.10, 0.42, 0.38, 0.95)
+	again_style.border_color = Color("#8af5e4")
+	again_style.set_border_width_all(2)
+	again_style.set_corner_radius_all(20)
+	again_style.content_margin_top = 14
+	again_style.content_margin_bottom = 14
+	again_style.shadow_color = Color(0.0, 0.03, 0.06, 0.45)
+	again_style.shadow_size = 10
+	again_style.shadow_offset = Vector2(0, 4)
+	again.add_theme_stylebox_override("normal", again_style)
+	again.add_theme_stylebox_override("hover", again_style)
+	again.add_theme_stylebox_override("pressed", again_style)
+	again.add_theme_font_size_override("font_size", 25)
+	button(v, tr2("ゲーム選択へ","Game selection"), home)
 
 func flush_settings() -> void:
 	if not settings_dirty: return
@@ -526,6 +936,8 @@ func toggle(v: VBoxContainer,key: String, title: String) -> void:
 	c.text=title
 	c.button_pressed=settings.values[key]
 	c.custom_minimum_size.y=52
+	c.focus_mode = Control.FOCUS_NONE
+	c.mouse_filter = Control.MOUSE_FILTER_PASS
 	c.toggled.connect(func(value: bool): settings.values[key]=value; save_settings())
 	v.add_child(c)
 
@@ -533,6 +945,8 @@ func choices(v: VBoxContainer,key: String,title: String,labels: Array,values: Ar
 	label(v,title,21,true)
 	var o := OptionButton.new()
 	o.custom_minimum_size.y=56
+	o.focus_mode = Control.FOCUS_NONE
+	o.mouse_filter = Control.MOUSE_FILTER_PASS
 	for l in labels: o.add_item(l)
 	o.select(maxi(0,values.find(settings.values[key])))
 	o.item_selected.connect(func(idx: int):
@@ -550,6 +964,8 @@ func volume(v: VBoxContainer,key: String,title: String) -> void:
 	slider.step=0.05
 	slider.value=settings.values[key]
 	slider.custom_minimum_size.y=44
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.mouse_filter = Control.MOUSE_FILTER_PASS
 	slider.value_changed.connect(func(value: float): settings.values[key]=value; queue_volume_save())
 	v.add_child(slider)
 
@@ -558,25 +974,30 @@ func open_settings() -> void:
 	screen="settings"
 	page()
 	var v:=column()
-	label(v,"T セット" if settings.values.language=="ja" else "T Set",36)
+	var title := label(v, tr2("設定","Settings"), 38)
+	title.add_theme_color_override("font_color", ACCENT_PORTRAIT.lightened(0.28))
 	button(v,tr2("戻る","Back"),home)
 	save_notice=label(v,tr2("前回の保存内容から復旧しました。","Recovered the previous saved data.") if settings.recovered else (tr2("設定の保存・読み込みを確認してください。","Please check settings storage.") if settings.last_error!=OK else ""),19,true)
 	save_notice.visible=not save_notice.text.is_empty()
-	toggle(v,"bgm","BGM")
-	volume(v,"bgm_volume",tr2("BGM音量","Music volume"))
-	toggle(v,"sfx",tr2("効果音","Sound effects"))
-	volume(v,"sfx_volume",tr2("効果音量","Effects volume"))
-	toggle(v,"vibration",tr2("振動","Vibration"))
-	choices(v,"sensitivity",tr2("傾き感度","Tilt sensitivity"),[tr2("低","Low"),tr2("標準","Standard"),tr2("高","High")],[0.6,1.0,1.5])
-	toggle(v,"invert_x",tr2("左右の操作方向を反転","Invert horizontal axis"))
-	toggle(v,"invert_y",tr2("前後の操作方向を反転","Invert vertical axis"))
-	choices(v,"quality",tr2("描画品質（次のゲームから）","Graphics (next run)"),[tr2("自動","Auto"),tr2("低","Low"),tr2("中","Medium"),tr2("高","High")],["auto","low","medium","high"])
-	choices(v,"language",tr2("言語","Language"),["日本語","English"],["ja","en"])
-	label(v,tr2("基準位置：各ゲーム開始時に自動調整。","Neutral position: automatically calibrated before each game."),20,true)
-	label(v,tr2("描画自動：低から開始し、安定した場合のみ次のプレイで中へ。","Auto starts at Low and may use Medium on a later run."),20,true)
-	label(v,tr2("最高記録（端末内）","Personal bests (local)"),27)
+	var sound_box := settings_card(v, tr2("音","Sound"), ACCENT_PORTRAIT)
+	toggle(sound_box,"bgm","BGM")
+	volume(sound_box,"bgm_volume",tr2("BGM音量","Music volume"))
+	toggle(sound_box,"sfx",tr2("効果音","Sound effects"))
+	volume(sound_box,"sfx_volume",tr2("効果音量","Effects volume"))
+	var control_box := settings_card(v, tr2("操作","Control"), Color("#ffb469"))
+	toggle(control_box,"vibration",tr2("振動","Vibration"))
+	choices(control_box,"sensitivity",tr2("傾き感度","Tilt sensitivity"),[tr2("低","Low"),tr2("標準","Standard"),tr2("高","High")],[0.6,1.0,1.5])
+	toggle(control_box,"invert_x",tr2("左右の操作方向を反転","Invert horizontal axis"))
+	toggle(control_box,"invert_y",tr2("前後の操作方向を反転","Invert vertical axis"))
+	var view_box := settings_card(v, tr2("画面","Display"), Color("#8ab8ff"))
+	choices(view_box,"quality",tr2("描画品質（次のゲームから）","Graphics (next run)"),[tr2("自動","Auto"),tr2("低","Low"),tr2("中","Medium"),tr2("高","High")],["auto","low","medium","high"])
+	choices(view_box,"language",tr2("言語","Language"),["日本語","English"],["ja","en"])
+	label(v,tr2("基準位置：各ゲーム開始時に自動調整。","Neutral position: automatically calibrated before each game."),19,true)
+	label(v,tr2("描画自動：低から開始し、安定した場合のみ次のプレイで中へ。","Auto starts at Low and may use Medium on a later run."),19,true)
+	var record_box := settings_card(v, tr2("最高記録（端末内）","Personal bests (local)"), ACCENT_PORTRAIT)
 	for data in Catalog.GAMES:
-		label(v,(data.ja if settings.values.language=="ja" else data.en)+"   "+UI.format_score(data.unit,float(settings.records.get(data.id,0.0))),20)
+		var row := label(record_box,(data.ja if settings.values.language=="ja" else data.en)+"   "+UI.format_score(data.unit,float(settings.records.get(data.id,0.0))),20)
+		row.add_theme_color_override("font_color", Color(data.color).lightened(0.4))
 	if qa_enabled and is_instance_valid(qa):button(v,tr2("実機検証（内部版）","Device QA (internal)"),open_qa)
 	label(v,"Tilt UI JP / Noto Sans CJK JP (SIL OFL 1.1)",16,true)
 	button(v,tr2("ゲーム選択へ","Game selection"),home)
@@ -624,7 +1045,7 @@ func open_qa()->void:
 	if qa.last_error!=OK:qa_message.text=tr2("検証記録を保存できませんでした。","Could not save QA report.")
 	button(v,tr2("検証記録をコピー","Copy QA report"),copy_qa)
 	button(v,tr2("補正を元に戻す","Reset axis profiles"),reset_profiles)
-	button(v,tr2("設定へ戻る","Back to T Set"),open_settings)
+	button(v,tr2("設定へ戻る","Back to Settings"),open_settings)
 
 func copy_qa()->void:
 	if not qa_enabled or not is_instance_valid(qa):return

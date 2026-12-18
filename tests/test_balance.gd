@@ -174,8 +174,16 @@ func run()->void:
 		if id=="log":
 			check(v.river_material.shader!=null and v.rider.arms.size()==2 and v.rider.legs.size()==2,"log flowing surface and articulated rider")
 			check(is_finite(v.rotor.rotation.z),"log model rotation finite")
+			var sun_decor:=false
+			for key in v.mat_cache: if String(key).begins_with("sundisc") or String(key).begins_with("sunhalo"): sun_decor=true
+			check(v.mat_cache.has("lantern") and v.mat_cache.has("bridge") and sun_decor,"log riverbank lanterns, bridge and sun decor")
+		if id=="glass":
+			check(v.mat_cache.has("lamppost") and v.mat_cache.has("bench") and v.mat_cache.has("cloud_soft"),"glass park lamps, benches and clouds")
 		if id=="pan":
 			check(v.mesh_cache.has("pan") and v.mesh_cache.has("cake_edge") and v.food.get_child_count()>=3,"pan curved lathe and two pancake faces")
+			check(v.mat_cache.has("stove_body") and v.mat_cache.has("win_sky") and s.find_children("*","OmniLight3D",true,false).size()>=1,"pan kitchen stove, window and warm light")
+		if id=="tower":
+			check(v.mat_cache.has("crowd0") and v.mat_cache.has("balloon0") and v.mat_cache.has("stage_ring"),"tower stadium crowd, balloons and stage")
 		if id=="tower":
 			check(v.rigs.size()==s.balance_sim.tower_count,"tower one rig per layer")
 			s.balance_sim.end_run(false,"collapse")

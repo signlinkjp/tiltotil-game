@@ -1,8 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 uniform float t = 0.0;
-uniform vec4 shallow : source_color = vec4(0.09,0.34,0.37,1.0);
-uniform vec4 deep : source_color = vec4(0.035,0.19,0.24,1.0);
+uniform vec4 shallow : source_color = vec4(0.10,0.46,0.48,1.0);
+uniform vec4 deep : source_color = vec4(0.03,0.20,0.28,1.0);
 varying vec3 wp;
 void vertex(){
 	wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
@@ -14,8 +14,10 @@ void fragment(){
 	float b=sin(wp.x*4.4-wp.z*1.4+t*3.0+q*.7);
 	float light_band=pow(max(0.0,a*b),8.0);
 	float ripple=pow(max(0.0,sin(wp.z*2.1+sin(wp.x*1.5)*.7-t*2.9+q*.9)),13.0)*0.07;
-	ALBEDO=mix(deep.rgb,shallow.rgb,0.50+0.24*a*b)+vec3(light_band*.09+ripple);
-	ROUGHNESS=0.38;
+	float glint=pow(max(0.0,sin(wp.z*4.6+wp.x*2.2-t*3.4)*sin(wp.x*5.4-wp.z*1.9+t*2.6)),22.0);
+	ALBEDO=mix(deep.rgb,shallow.rgb,0.52+0.26*a*b)+vec3(light_band*.12+ripple+glint*0.22);
+	EMISSION=vec3(0.02,0.08,0.09)+vec3(glint*0.30);
+	ROUGHNESS=0.32;
 	METALLIC=0.02;
 	NORMAL=normalize(NORMAL+vec3(.035*b,0.0,.035*a));
 }

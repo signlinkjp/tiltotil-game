@@ -131,7 +131,7 @@ func run()->void:
 	app.configure_qa(JSON_PATH)
 	check(app.profile_for(true)==5 and app.profile_for(false)==0,"QA uses orientation-specific validated mapping")
 	app.open_qa()
-	check(app.screen=="qa" and root.disable_3d,"internal T Set diagnostics do not render 3D")
+	check(app.screen=="qa" and root.disable_3d,"internal Settings diagnostics do not render 3D")
 	app.open_axis_qa(true)
 	var samples:Array=[]
 	for want in Axis.EXPECTED:samples.append(original_for(6,want))

@@ -15,5 +15,5 @@ void fragment(){
  float ice=smoothstep(0.64,0.82,abs(p.y));
  ALBEDO=mix(a,vec3(0.72,0.79,0.83),ice*0.65+smoothstep(0.59,0.74,n)*0.25);
  ROUGHNESS=0.94;
- EMISSION=ALBEDO*0.035;
+ EMISSION=ALBEDO*0.07+vec3(0.04,0.09,0.16)*pow(1.0-max(0.0,dot(normalize(NORMAL),normalize(VIEW))),2.5);
 }

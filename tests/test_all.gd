@@ -73,7 +73,66 @@ func run() -> void:
 	feed_n(m,zero,zero,zero,30)
 	feed_n(m,neutral,neutral,zero,30)
 	check(not m.calibrated,"dropout restarts calibration window")
+	# Response tuning: crisp rise, no jitter, deadzone hysteresis, orientation axes.
+	var spike := Vector3(4.9,0,-8.49)
+	m.reset()
+	feed_n(m,neutral,neutral,zero,55)
+	check(m.calibrated and m.output.length()<0.01,"calibration ready for response test")
+	var rise_frames := 0
+	for i in 30:
+		m.feed(spike,spike,zero,1.0/60.0)
+		if rise_frames==0 and m.output.length()>=0.8: rise_frames=i+1
+	check(rise_frames>0 and rise_frames<=14,"tilt reaches 80 percent within 14 frames")
+	check(m.output.x>0.9 and m.output.length()<=1.0001,"full tilt saturates smoothly")
+	var settled: Vector2 = m.output
+	var drift: float = 0.0
+	for i in 60:
+		m.feed(spike,spike,zero,1.0/60.0)
+		drift=maxf(drift,m.output.distance_to(settled))
+	check(drift<0.02 and m.output.length()<=1.0001,"steady tilt holds without jitter or overshoot")
+	m.reset()
+	feed_n(m,neutral,neutral,zero,55)
+	feed_n(m,Vector3(0.11,0,-9.8),zero,zero,60)
+	check(m.in_deadzone and m.output==Vector2.ZERO,"tiny hand tremor stays in deadzone")
+	m.reset()
+	feed_n(m,neutral,neutral,zero,55)
+	feed_n(m,Vector3(1.7,0,-9.65),zero,zero,60)
+	check(not m.in_deadzone and m.output.x>0.3,"clear tilt leaves deadzone")
+	feed_n(m,Vector3(0.14,0,-9.8),zero,zero,90)
+	check(not m.in_deadzone and m.output.length()>0.005,"hysteresis keeps gentle correction active")
+	feed_n(m,neutral,neutral,zero,120)
+	check(m.in_deadzone and m.output.length()<0.002,"returning to neutral re-enters deadzone")
+	m.reset()
+	m.set_screen_orientation(DisplayServer.SCREEN_LANDSCAPE)
+	feed_n(m,neutral,zero,zero,55)
+	check(m.calibrated,"landscape calibration")
+	feed_n(m,Vector3(0,-4.9,-8.49),zero,zero,45)
+	check(m.output.x>0.8 and absf(m.output.y)<0.1,"landscape horizontal tilt maps to screen X")
+	m.reset()
+	feed_n(m,neutral,zero,zero,55)
+	feed_n(m,Vector3(-4.9,0,-8.49),zero,zero,45)
+	check(m.output.y>0.8 and absf(m.output.x)<0.1,"landscape vertical tilt maps to screen Y")
+	m.reset()
+	m.set_screen_orientation(DisplayServer.SCREEN_REVERSE_LANDSCAPE)
+	feed_n(m,neutral,zero,zero,55)
+	feed_n(m,Vector3(0,4.9,-8.49),zero,zero,45)
+	check(m.output.x>0.8 and absf(m.output.y)<0.1,"reverse landscape flips horizontal axis")
+	m.reset()
+	m.set_screen_orientation(DisplayServer.SCREEN_PORTRAIT)
+	feed_n(m,neutral,zero,zero,55)
+	feed_n(m,Vector3(4.9,0,-8.49),zero,zero,45)
+	check(m.output.x>0.8 and absf(m.output.y)<0.1,"portrait axes unchanged")
 	check(Catalog.GAMES.size()==10,"all ten catalog games")
+	var font: Font = load("res://assets/fonts/TiltUIJP.otf")
+	var guide_ok := true
+	var guide_glyphs := true
+	for data in Catalog.GAMES:
+		if String(data.get("guide_ja","")).is_empty() or String(data.get("guide_en","")).is_empty(): guide_ok=false
+		if not String(data.get("axes","")) in ["x","y","xy"]: guide_ok=false
+		for ch in String(data.get("guide_ja","")):
+			if not font.has_char(ch.unicode_at(0)): guide_glyphs=false
+	check(guide_ok,"every game has a tilt guide and arrow axes")
+	check(guide_glyphs,"guide Japanese uses bundled font glyphs only")
 	var ids={}
 	for data in Catalog.GAMES: ids[data.id]=true
 	check(ids.size()==10,"unique game identifiers")
@@ -118,7 +177,7 @@ func run() -> void:
 	check(app.screen=="home","home boots")
 	app.open_settings()
 	await process_frame
-	check(app.screen=="settings","T Set opens")
+	check(app.screen=="settings","Settings opens")
 	app.home()
 	for data in Catalog.GAMES:
 		app.select_game(data)

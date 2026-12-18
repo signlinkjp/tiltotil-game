@@ -10,13 +10,15 @@ void fragment(){
  vec2 g=floor(p/28.0);
  vec2 f=fract(p/28.0);
  float h=hash(g);
- vec3 field=mix(vec3(0.13,0.33,0.16),vec3(0.40,0.47,0.19),h);
- float rows=sin((p.x+p.y*0.25)*1.9)*0.025;
+ vec3 field=mix(vec3(0.11,0.37,0.16),vec3(0.48,0.54,0.20),h);
+ float rows=sin((p.x+p.y*0.25)*1.9)*0.016;
  float road=1.0-smoothstep(0.038,0.071,min(min(f.x,1.0-f.x),min(f.y,1.0-f.y)));
  float river=1.0-smoothstep(4.5,7.5,abs(p.x+105.0+24.0*sin(p.y*0.017)));
  float patch=1.0-smoothstep(17.0,20.0,distance(p,landing));
- ALBEDO=mix(field+vec3(rows),vec3(0.36,0.35,0.29),road);
- ALBEDO=mix(ALBEDO,vec3(0.08,0.29,0.39),river);
- ALBEDO=mix(ALBEDO,vec3(0.20,0.46,0.18),patch);
- ROUGHNESS=0.95;
+ float town=step(0.93,hash(g*1.7+vec2(3.1,7.7)));
+ ALBEDO=mix(field+vec3(rows),vec3(0.45,0.42,0.34),road);
+ ALBEDO=mix(ALBEDO,vec3(0.07,0.34,0.50)+vec3(0.10*sin(p.y*2.4+TIME*1.6)),river);
+ ALBEDO=mix(ALBEDO,vec3(0.24,0.56,0.20)+vec3(0.04),patch);
+ ALBEDO=mix(ALBEDO,vec3(0.62,0.57,0.47),town*step(0.55,hash(g+vec2(9.0,2.0)))*0.35);
+ ROUGHNESS=0.92;
 }

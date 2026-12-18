@@ -1,6 +1,6 @@
 # TILTOTIL!! — No.001-H TestFlight 引継ぎ
 友聡さんの決定：正式名称 **TILTOTIL!!（チルトチル）**、アイコンはB案（右側、傾いたスマートフォンと球、青とオレンジの光）。
-このフォルダーは No.001-G のソースを基に、名前・アイコン・配布設定だけを更新したものです。全10作品・傾き操作・Tセット・画面回転・3D物理・音響・振動・軽量化・内部QA機能は維持。価格の変更、新機能、外部サービス連携は行っていません。
+このフォルダーは No.001-G のソースを基に、名前・アイコン・配布設定だけを更新したものです。全10作品・傾き操作・設定・画面回転・3D物理・音響・振動・軽量化・内部QA機能は維持。価格の変更、新機能、外部サービス連携は行っていません。
 
 ## 次のAIへの依頼
 **このZIPを展開し、TILTOTIL!! の初回iOS TestFlight内部配布に必要な作業だけを行ってください。**
@@ -23,7 +23,7 @@ python3 tools/prepare_testflight.py --id APPROVED.BUNDLE.ID --team APPROVEDID --
 
 Team IDはAppleの実際の10文字値、Bundle IDは承認済みの値に置き換える。実行環境のGodotが別名なら `--godot /path/to/Godot` を追加。これはXcodeソースだけを生成するヘルパーで、署名・アップロードを行わない。環境が異なる場合は Godot > Project > Export > iOS のGUIで同じ条件（Export Project Only、通常版、正式ID/Team、version/build、iOSアイコン）を設定して出力してもよい。
 5. Xcodeで出力された `TILTOTIL.xcodeproj` を開き、Team、Bundle Identifier、Build/Version、Release署名、AppIconとアプリの表示名（CFBundleDisplayNameまたはCFBundleName）を確認する。必要なら生成側の表示名を TILTOTIL!! に設定する。モーション操作に必要なOS設定、縦横画面対応、アプリのPrivacy Manifest、署名と実際の使用APIに対応したプライバシー情報を公式要件に照らし確認する。不要な権限や外部送信を追加しない。
-6. 可能なら登録済みiPhoneに開発署名でインストールし、アイコン、起動、センサー軸、Tセット、全10作品、BGM/SFX/振動、休止復帰を確認。別IDのDevice QA版は実機軸検証を行うときにのみ使用（履歴資料参照）。通常TestFlight版に内部QAメニューが表示されないことを確認。手元に実機がなければ実機検証は未完と明記し、内部テスターに委ねる。
+6. 可能なら登録済みiPhoneに開発署名でインストールし、アイコン、起動、センサー軸、設定、全10作品、BGM/SFX/振動、休止復帰を確認。別IDのDevice QA版は実機軸検証を行うときにのみ使用（履歴資料参照）。通常TestFlight版に内部QAメニューが表示されないことを確認。手元に実機がなければ実機検証は未完と明記し、内部テスターに委ねる。
 7. XcodeでRelease Archive、Validate App、App Store Connectにアップロード。配布済み版を上書きしない。Organizerの検証・アップロードエラーは修正し、実際の成功ログを確認する。
 8. App Store Connectで処理完了を確認し、必要な輸出コンプライアンス・テスト情報を事実に基づいて回答。承認済みの内部テスターグループに追加。App Store本審査提出・一般公開はしない。
 9. 友聡さんに、実際のversion/build、Bundle ID、アーカイブと検証・アップロード結果、TestFlight処理状態、内部テスターの利用可否、IPA容量（取得できた場合のみ）、実機検証の状態、未解決課題を報告。未完の項目を完了と記載しない。
@@ -47,3 +47,14 @@ Team IDはAppleの実際の10文字値、Bundle IDは承認済みの値に置き
 - ビルドは `.github/workflows/ios-testflight.yml`（手動のみ）。Godot 4.8 stable と公式 iOS エクスポートテンプレートを runner 上で取得し、`tools/prepare_testflight.py` で Xcode プロジェクトを生成 → 署名 → IPA → 必要時のみ TestFlight 内部へアップロード。
 - `project.godot` の `textures/vram_compression/import_etc2_astc=true` は iOS エクスポートに必須（無いと Godot が拒否する）。
 - 詳しい値と残作業は `docs/ios-setup.md`。
+
+## v2 クオリティアップ（2026-12-18）
+
+- ホームを **「縦画面で遊ぶゲーム」/「横画面で遊ぶゲーム」** の2セクションに分け、各カードに持ち方（縦画面・横画面）を表記。
+- 「T セット」表記を全て **「設定 / Settings」** に変更し、設定画面をカード型レイアウトへ刷新。
+- 全画面のスクロールを `scripts/scroll_view.gd`（タッチドラッグ対応・カード上でもドラッグでスクロール、ドラッグ後の誤タップ防止）へ統一。
+- 各ゲームにプレイ中の傾け操作ガイド（描画矢印＋短い指示、日英）と、進行バー付き HUD カード、固定フレームを追加。
+- `scripts/motion.gd`: 応答フィルタ・感度・デッドゾーン（ヒステリシス付き）を再調整し、画面方向に応じた軸変換（縦＝端末X / 横＝端末Y）を追加。
+- `scripts/sound.gd`: BGMを4コード進行・パッド・ベース・アルペジオ・メロディ・軽打楽器の多層ループへ刷新（8秒・16bit・シームレス）。
+- 全10作品の 3D 背景・小物・ライティング・シェーダ・ボード/フレームを強化し、傾きに連動しない固定フレームと固定 HUD で画面酔いを抑える設計に。
+- テストは679件から825件へ拡充（応答速度・軸変換・スクロール操作・ガイド表記・フォント収録字形・BGM品質・カメラ水平維持を含む）。

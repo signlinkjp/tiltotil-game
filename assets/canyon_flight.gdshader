@@ -28,10 +28,13 @@ void fragment(){
  float strata=sin(world_height*1.4+noise2(cp*0.12)*3.5)*0.035;
  float foliage=(noise2(cp*0.35)-0.5)*0.20+(noise2(cp*1.25)-0.5)*0.08;
  float rock=smoothstep(11.0,25.0,rel);
- vec3 grass=mix(vec3(0.12,0.28,0.14),vec3(0.24,0.41,0.15),0.5+foliage*3.0);
- vec3 cliff=vec3(0.36,0.30,0.24)+vec3(strata+foliage*0.4);
+ vec3 grass=mix(vec3(0.10,0.32,0.15),vec3(0.30,0.50,0.18),0.5+foliage*3.0);
+ vec3 cliff=vec3(0.46,0.36,0.27)+vec3(strata+foliage*0.4);
  float river=1.0-smoothstep(2.4,3.5,rel);
  float rip=sin(cp.y*2.8+cp.x*3.0-TIME*2.0)*0.025;
- ALBEDO=mix(mix(grass,cliff,rock),vec3(0.06,0.29,0.43)+vec3(rip),river);
- ROUGHNESS=mix(0.94,0.28,river);
+ float glint=pow(max(0.0,sin(cp.y*1.6+cp.x*2.4-TIME*1.8)*sin(cp.x*1.3-cp.y*0.8+TIME*1.2)),16.0);
+ vec3 water=vec3(0.05,0.34,0.52)+vec3(rip+glint*0.22);
+ ALBEDO=mix(mix(grass,cliff,rock),water,river);
+ EMISSION=vec3(0.012,0.03,0.035)*smoothstep(11.0,25.0,rel)+vec3(glint*0.18)*river;
+ ROUGHNESS=mix(0.94,0.24,river);
 }

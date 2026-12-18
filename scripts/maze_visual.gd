@@ -4,6 +4,7 @@ const Ball=preload("res://scripts/maze_ball.gd")
 const WOOD=preload("res://assets/maze_wood.gdshader")
 const STEEL=preload("res://assets/maze_steel.gdshader")
 const SHADOW=preload("res://assets/maze_shadow.gdshader")
+const BACKDROP=preload("res://assets/maze_backdrop.gdshader")
 var layout:Layout
 var ball:Ball
 var floor_body:StaticBody3D
@@ -27,6 +28,7 @@ var pose_updates:=0
 var impact_bursts:=0
 var last_hit_strength:=0.0
 var ball_mesh:MeshInstance3D
+var backdrop:MeshInstance3D
 const CLEAR_DURATION:=0.85
 
 func setup(seed_value:int,q:String)->void:
@@ -107,19 +109,37 @@ func multi_wall(m:Material,cap:bool)->MultiMeshInstance3D:
 	return n
 
 func build_board()->void:
-	var floor_wood:=wood("floor",Color("#b6a180"),Color("#987c59"),1.4,0.76)
-	var edge_wood:=wood("frame",Color("#553d29"),Color("#281a14"),1.0,0.5)
-	var walnut:=wood("walls",Color("#76502c"),Color("#422819"),1.4,0.58)
-	var copper:=material("frame_brass",Color("#ad8b57"),0.38,0.52)
-	var cap_finish:=material("walnut_caps",Color("#49382c"),0.48,0.14)
-	var base:=material("base",Color("#202e34"),0.74,0.05)
+	# Studio floor gradient behind the wooden board keeps the whole frame rich,
+	# steady and high-contrast under the fixed orthographic camera.
+	var bp:=PlaneMesh.new();bp.size=Vector2(46,54)
+	var bmat:=ShaderMaterial.new();bmat.shader=BACKDROP
+	var bd:=MeshInstance3D.new();bd.mesh=bp;bd.material_override=bmat;bd.position=Vector3(0,-0.82,-1.0)
+	bd.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bd)
+	backdrop=bd
+	var floor_wood:=wood("floor",Color("#a47a4a"),Color("#77532c"),1.35,0.66)
+	var edge_wood:=wood("frame",Color("#4c321b"),Color("#22130c"),1.0,0.46)
+	var walnut:=wood("walls",Color("#5e3718"),Color("#2c1509"),1.4,0.48)
+	var copper:=material("frame_brass",Color("#d0a862"),0.3,0.62,0.14)
+	var cap_finish:=material("walnut_caps",Color("#3d2718"),0.44,0.16)
+	var base:=material("base",Color("#182731"),0.7,0.08)
 	shape(self,"box",Vector3(0,-0.49,0),Vector3(Layout.WIDTH+0.88,0.26,Layout.DEPTH+0.88),base)
 	shape(self,"box",Vector3(0,-0.34,0),Vector3(Layout.WIDTH+0.74,0.25,Layout.DEPTH+0.74),edge_wood)
 	shape(self,"box",Vector3(0,-0.12,0),Vector3(Layout.WIDTH+0.48,0.24,Layout.DEPTH+0.48),floor_wood)
 	# Slim warm metallic frame outside the wall, never in the rolling path.
 	for side in [-1,1]:
-		shape(self,"box",Vector3(side*(Layout.WIDTH*0.5+0.28),-0.01,0),Vector3(0.07,0.045,Layout.DEPTH+0.55),copper)
-		shape(self,"box",Vector3(0,-0.01,side*(Layout.DEPTH*0.5+0.28)),Vector3(Layout.WIDTH+0.55,0.045,0.07),copper)
+		shape(self,"box",Vector3(side*(Layout.WIDTH*0.5+0.28),-0.01,0),Vector3(0.09,0.055,Layout.DEPTH+0.6),copper)
+		shape(self,"box",Vector3(0,-0.01,side*(Layout.DEPTH*0.5+0.28)),Vector3(Layout.WIDTH+0.6,0.055,0.09),copper)
+	# Decorative inner glow line and brass corner medallions.
+	var trim:=material("frame_inlay",Color("#e8c98d"),0.3,0.55,0.35)
+	for side in [-1,1]:
+		shape(self,"box",Vector3(side*(Layout.WIDTH*0.5+0.44),-0.006,0),Vector3(0.035,0.03,Layout.DEPTH+0.72),trim)
+		shape(self,"box",Vector3(0,-0.006,side*(Layout.DEPTH*0.5+0.44)),Vector3(Layout.WIDTH+0.72,0.03,0.035),trim)
+	for x in [-1,1]:
+		for z in [-1,1]:
+			var cp:=Vector3(x*(Layout.WIDTH*0.5+0.28),0.012,z*(Layout.DEPTH*0.5+0.28))
+			shape(self,"cylinder",cp,Vector3(0.26,0.05,0.26),copper)
+			shape(self,"sphere",cp+Vector3(0,0.035,0),Vector3(0.16,0.09,0.16),trim)
 	floor_body=StaticBody3D.new();floor_body.add_to_group("maze_floor");add_child(floor_body)
 	var fpm:=PhysicsMaterial.new();fpm.friction=0.82;fpm.bounce=0.03;floor_body.physics_material_override=fpm
 	collision(floor_body,Vector3(0,-0.12,0),Vector3(Layout.WIDTH+0.48,0.24,Layout.DEPTH+0.48))
@@ -150,6 +170,9 @@ func build_markers()->void:
 	ring(goal_ring,0.55,0.085,Vector3.ZERO,goal_material)
 	ring(goal_ring,0.31,0.035,Vector3.ZERO,goal_material)
 	shape(goal_ring,"cylinder",Vector3(0,0.005,0),Vector3(0.22,0.025,0.22),goal_material)
+	# Soft static halo around the goal; the bright pulse ring animates only on clear.
+	var halo_mat:=material("goal_halo",Color("#8ff5d6"),0.4,0.1,0.5)
+	ring(self,0.74,0.03,goal+Vector3(0,0.02,0),halo_mat)
 	# Goal pulse ring animates only on a real clear.
 	clear_ring=Node3D.new();clear_ring.position=goal+Vector3(0,0.035,0);add_child(clear_ring)
 	ring(clear_ring,0.64,0.085,Vector3.ZERO,material("clear",Color("#e6f5b1"),0.4,0.1,1.3))

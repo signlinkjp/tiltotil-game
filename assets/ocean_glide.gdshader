@@ -36,12 +36,14 @@ void fragment(){
 	float b=sin(d*5.6-x*3.7+elapsed*2.9);
 	float bands=pow(max(0.0,a*b),10.0);
 	float zfoam=(1.0-smoothstep(0.08,0.19,abs(sin(x*2.65+d*0.46+sin(d*0.67)*0.6-elapsed*1.3))))*0.13;
-	vec3 deep=vec3(0.025,0.21,0.34);
-	vec3 face=vec3(0.05,0.53,0.57);
+	vec3 deep=vec3(0.02,0.23,0.42);
+	vec3 face=vec3(0.05,0.62,0.66);
 	float wall=clamp(surface_height/6.2,0.0,1.0);
-	ALBEDO=mix(deep,face,wall*0.82+0.20)+vec3(bands*0.08+zfoam);
-	ALBEDO=mix(ALBEDO,vec3(0.83,0.96,0.98),foam*0.92);
-	ROUGHNESS=mix(0.26,0.63,foam);
+	float glint=pow(max(0.0,sin(x*1.7+d*0.9-elapsed*2.1)*sin(x*0.6-d*1.4+elapsed*1.6)),18.0);
+	ALBEDO=mix(deep,face,wall*0.84+0.22)+vec3(bands*0.11+zfoam+glint*0.20);
+	ALBEDO=mix(ALBEDO,vec3(0.88,0.98,1.0),foam*0.94);
+	EMISSION=vec3(0.015,0.06,0.08)+vec3(glint*0.22);
+	ROUGHNESS=mix(0.22,0.6,foam);
 	METALLIC=0.02;
 	NORMAL=normalize(NORMAL+vec3(a*0.022,b*0.013,b*0.028));
 }

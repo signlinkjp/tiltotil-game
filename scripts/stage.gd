@@ -69,32 +69,34 @@ func setup(data: Dictionary, p_quality: String, seed_value: int = 42) -> void:
 	if id in BALANCE_IDS or id in GLIDE_IDS or id in ["bird","sky"]:
 		var sky:=Sky.new()
 		var sky_m:=ProceduralSkyMaterial.new()
-		sky_m.sky_top_color=Color("#5b94b8")
-		sky_m.sky_horizon_color=Color("#cbdce4")
-		sky_m.ground_bottom_color=Color("#526966")
-		sky_m.ground_horizon_color=Color("#b7c4b9")
+		sky_m.sky_top_color=Color("#3f83c4")
+		sky_m.sky_horizon_color=Color("#d6ecf5")
+		sky_m.ground_bottom_color=Color("#4a6a6e")
+		sky_m.ground_horizon_color=Color("#c4d6c8")
 		sky_m.sun_angle_max=18.0
+		sky_m.sky_curve=0.12
+		sky_m.sky_energy_multiplier=1.05
 		sky.sky_material=sky_m
 		e.sky=sky
 		e.background_mode=Environment.BG_SKY
 		e.fog_enabled=id!="pan"
-		e.fog_light_color=Color("#a4b5bc")
-		e.fog_density=0.012
+		e.fog_light_color=Color("#b6cdd6")
+		e.fog_density=0.010
 		if id in GLIDE_IDS:
-			sky_m.sky_top_color=Color("#599dc8") if id=="surf" else Color("#6b97c2")
-			sky_m.sky_horizon_color=Color("#d3ebf3")
-			sky_m.ground_bottom_color=Color("#63849d")
-			sky_m.ground_horizon_color=Color("#b5d3e0")
-			e.fog_light_color=Color("#b4d2de")
-			e.fog_density=0.0078 if id=="surf" else 0.0085
+			sky_m.sky_top_color=Color("#3f93cf") if id=="surf" else Color("#5488c4")
+			sky_m.sky_horizon_color=Color("#dcf1f8") if id=="surf" else Color("#e2f1fb")
+			sky_m.ground_bottom_color=Color("#5c8aa6")
+			sky_m.ground_horizon_color=Color("#bfe0ec")
+			e.fog_light_color=Color("#c2e0ec") if id=="surf" else Color("#d6e9f5")
+			e.fog_density=0.0062 if id=="surf" else 0.0068
 		if id in ["bird","sky"]:
-			sky_m.sky_top_color=Color("#4e8bc1")
-			sky_m.sky_horizon_color=Color("#b9dced")
-			e.fog_light_color=Color("#b0cadd")
-			e.fog_density=0.0038 if id=="bird" else 0.0015
+			sky_m.sky_top_color=Color("#3d7fc0")
+			sky_m.sky_horizon_color=Color("#c4e3f2")
+			e.fog_light_color=Color("#b8d4e4")
+			e.fog_density=0.0032 if id=="bird" else 0.00035
 	if id=="maze":
-		e.ambient_light_energy=0.63
-		e.ambient_light_color=Color("#f6eddb")
+		e.ambient_light_energy=0.52
+		e.ambient_light_color=Color("#f1e8d6")
 		var studio:=Sky.new()
 		var studio_mat:=ProceduralSkyMaterial.new()
 		studio_mat.sky_top_color=Color("#9eb9d0")
@@ -108,9 +110,18 @@ func setup(data: Dictionary, p_quality: String, seed_value: int = 42) -> void:
 	add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55,-35,0)
-	sun.light_energy = 0.76 if id in BALANCE_IDS else 0.71 if id=="ski" else 0.84 if id in GLIDE_IDS else 0.95 if id in FLIGHT_IDS else 0.86 if id=="maze" else 1.1
+	sun.light_energy = 0.80 if id in BALANCE_IDS else 0.74 if id=="ski" else 0.95 if id in GLIDE_IDS else 0.98 if id in FLIGHT_IDS else 0.86 if id=="maze" else 1.1
+	sun.light_color = Color("#fff2dc") if id in ["log","glass","ski","tower","surf","sky"] else Color("#fff7ec") if id=="pan" else Color("#eaf3ff") if id=="maze" else Color("#ffffff")
 	sun.shadow_enabled = (quality == "high" or quality == "medium") and id!="space"
 	add_child(sun)
+	# Cool rim light from the opposite side adds depth without moving with tilt.
+	if id != "space":
+		var rim := DirectionalLight3D.new()
+		rim.rotation_degrees = Vector3(32, 142, 0)
+		rim.light_energy = 0.14 if id=="maze" else 0.26
+		rim.light_color = Color("#cfe2f5") if id=="maze" else Color("#a9d8ff")
+		rim.shadow_enabled = false
+		add_child(rim)
 	camera = Camera3D.new()
 	camera.fov = 56
 	camera.far = 1050 if id=="sky" else 650 if id=="space" else 370 if id in FLIGHT_IDS else 165 if id in GLIDE_IDS else 120

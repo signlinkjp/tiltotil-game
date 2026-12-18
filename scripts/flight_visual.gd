@@ -55,6 +55,28 @@ func setup(s:Sim,q:String,seed_value:int)->void:
 func group(parent:Node3D,p:=Vector3.ZERO)->Node3D:
 	var n:=Node3D.new();parent.add_child(n);n.position=p;return n
 
+func glow(key:String,col:Color,energy:float,rough:=0.5,metal:=0.0)->StandardMaterial3D:
+	var m:=mat(key,col,rough,metal)
+	m.emission_enabled=true
+	m.emission=col
+	m.emission_energy_multiplier=energy
+	return m
+
+func sun_orb(at:Vector3,radius:float,col:=Color("#ffe9a8"))->void:
+	var sun:=shape(self,"sphere",at,Vector3.ONE*radius,glow("sun_orb",col,1.5))
+	sun.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 2:
+		var halo:=shape(self,"sphere",at,Vector3.ONE*radius*(1.45+0.4*k),glow("sun_halo",col,0.16))
+		halo.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func puff_clouds(level:float,depth:float,spread:float,count:int,scale_factor:float)->void:
+	var m:=mat("cloud_soft",Color("#f7fbff"),0.96,0.0,0.25)
+	for i in count:
+		var c:=cloud(self)
+		c.scale=Vector3.ONE*scale_factor*rng.randf_range(0.8,1.35)
+		c.position=Vector3(rng.randf_range(-spread,spread),level+rng.randf_range(-3.0,4.0),depth-rng.randf_range(0.0,55.0))
+		clouds.append({"node":c,"x":c.position.x,"y":c.position.y,"z":c.position.z})
+
 func mat(key:String,col:Color,rough:=0.7,metal:=0.0,emission:=0.0)->StandardMaterial3D:
 	if not mats.has(key):
 		var m:=StandardMaterial3D.new()
@@ -179,6 +201,7 @@ func build_canyon()->void:
 	for i in 7:
 		var c:=cloud(self);c.scale=Vector3(2.3,2.0,2.3)
 		clouds.append({"node":c,"x":rng.randf_range(-56,56),"y":rng.randf_range(50,65),"z":float(i)*40.0})
+	sun_orb(Vector3(-48,46,-150),8.5)
 
 func build_ship()->void:
 	var body:=mat("hull",Color("#d0dbe3"),0.32,0.58)
@@ -211,9 +234,24 @@ func build_space()->void:
 	backdrop=mesh_node(self,quad,neb,Vector3(0,0,-320))
 	var pa:=ShaderMaterial.new();pa.shader=PLANET
 	planet=shape(self,"sphere",Vector3(-63,33,-200),Vector3.ONE*70,pa)
-	moon=shape(self,"rock",Vector3(73,-22,-170),Vector3.ONE*24,mat("moon",Color("#9eabb3"),0.95))
+	var atmo:=StandardMaterial3D.new()
+	atmo.albedo_color=Color(0.35,0.74,1.0,0.20)
+	atmo.emission_enabled=true
+	atmo.emission=Color(0.30,0.68,1.0)
+	atmo.emission_energy_multiplier=0.9
+	atmo.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	atmo.cull_mode=BaseMaterial3D.CULL_FRONT
+	atmo.roughness=0.9
+	atmo.disable_receive_shadows=true
+	var halo:=shape(self,"sphere",Vector3(-63,33,-200),Vector3.ONE*77.0,atmo)
+	halo.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	moon=shape(self,"rock",Vector3(73,-22,-170),Vector3.ONE*24,mat("moon",Color("#b8c4cc"),0.95))
+	sun_orb(Vector3(92,-64,-290),5.5,Color("#ffe9b8"))
+	# Distant second planet adds depth to the backdrop.
+	var far_planet:=shape(self,"sphere",Vector3(40,60,-280),Vector3.ONE*18,glow("far_planet",Color("#7f6ad8"),0.55,0.9))
+	far_planet.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var band:=TorusMesh.new();band.inner_radius=39.0;band.outer_radius=49.0;band.rings=64;band.ring_segments=10
-	planet_ring=mesh_node(self,band,mat("planet_ring",Color("#8e9ba9"),0.95,0,0.08))
+	planet_ring=mesh_node(self,band,glow("planet_ring",Color("#d9c9a4"),0.35,0.9,0.1))
 	planet_ring.position=planet.position;planet_ring.rotation_degrees=Vector3(12,0,-18);planet_ring.scale=Vector3(1,0.045,1)
 	# One MultiMesh draw call for the independent star field.
 	var multi:=MultiMesh.new();multi.transform_format=MultiMesh.TRANSFORM_3D;multi.mesh=mesh("sphere")
@@ -290,8 +328,12 @@ func build_dropzone(s:Sim)->void:
 	terrain_mat=ShaderMaterial.new();terrain_mat.shader=DROPZONE
 	terrain=mesh_node(self,m,terrain_mat)
 	landing=group(self)
-	var gold:=mat("landing_mark",Color("#f4c15d"),0.62,0,0.25)
+	var gold:=glow("landing_mark",Color("#ffd067"),0.55,0.55)
 	var ring:=torus(landing,15.0,gold,false);ring.scale.y=0.24
+	var ring2:=torus(landing,9.0,gold,false);ring2.scale.y=0.24
+	for k in 3:
+		var beam:=shape(landing,"cylinder",Vector3(0,10.0+k*5.0,0),Vector3(2.4-k*0.6,10.0,2.4-k*0.6),glow("landing_glow",Color("#ffe08a"),0.28))
+		beam.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shape(landing,"cylinder",Vector3(0,0.025,0),Vector3(3.0,0.05,3.0),gold)
 	for side in [-1,1]:
 		shape(landing,"box",Vector3(side*5.5,0.05,0),Vector3(5.0,0.08,1.2),gold)
@@ -303,9 +345,10 @@ func build_dropzone(s:Sim)->void:
 		var x:=float(i%4)*16-85
 		var z:=s.landing_target.y+float(i/4)*15-30
 		buildings.append({"node":b,"x":x,"z":z})
-	for i in 10:
-		var c:=cloud(self);c.scale=Vector3(3,2.0,3)
-		clouds.append({"node":c,"x":(-1 if i%2==0 else 1)*rng.randf_range(23,65),"y":rng.randf_range(110,420),"z":rng.randf_range(20,240)})
+	for i in 14:
+		var c:=cloud(self);c.scale=Vector3(3.6,2.6,3.6)
+		clouds.append({"node":c,"x":(-1 if i%2==0 else 1)*rng.randf_range(20,72),"y":rng.randf_range(90,470),"z":rng.randf_range(20,260)})
+	sun_orb(Vector3(-130,240,-360),15.0)
 	for i in (24 if quality=="high" else 14):
 		var t:=tree(self);t.scale=Vector3.ONE*2.3;forests.append(t)
 

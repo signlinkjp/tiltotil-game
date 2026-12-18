@@ -14,5 +14,5 @@ void fragment(){
  vec3 col=vec3(0.008,0.013,0.036)+cloud*band*n;
  vec2 cell=UV*vec2(270,180);
  float star=step(0.988,hash(floor(cell)))*(1.0-smoothstep(0.03,0.21,length(fract(cell)-0.5)));
- ALBEDO=col+vec3(star*0.58);
+ ALBEDO=col+vec3(star*0.72)+vec3(0.05,0.03,0.10)*band;
 }

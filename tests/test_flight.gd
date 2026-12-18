@@ -130,6 +130,9 @@ func run()->void:
 		for i in 120:st.advance(DT,Pilot.pilot(st.flight_sim))
 		check(nodes(st)==original,id+" scene node count constant during flight")
 		check(v.pose_updates>100 and v.surface_updates>100 and v.rig.position.is_finite(),id+" pose and world synchronized")
+		check(v.mats.has("sun_orb"),id+" sun decor present")
+		if id=="space": check(v.mats.has("far_planet") and v.mats.has("planet_ring"),"space far planet and gilded ring")
+		if id=="sky": check(v.mats.has("landing_glow"),"sky landing light pillar decor")
 		check(st.camera.position.distance_to(old_cam)>0.03,id+" following camera responds")
 		if id=="bird":
 			check(v.wings.size()==2 and v.tips.size()==2 and v.terrain_mat.shader.resource_path.ends_with("canyon_flight.gdshader"),"bird articulated wings and terrain")
@@ -171,7 +174,7 @@ func run()->void:
 		check(wav.data.size()==64000 and wav.loop_mode==AudioStreamWAV.LOOP_FORWARD and wav.loop_end==32000,id+" seamless two-second environmental loop")
 	snd.game_cue("air_ring",{"sfx":false,"vibration":false})
 	snd.update_flight_bed("bird",18,false,{"sfx":false,"sfx_volume":1.0})
-	check(snd.cues.is_empty() and snd.flight_loops.is_empty() and not snd.flight_bed.playing,"flight SFX disabled respects T-set")
+	check(snd.cues.is_empty() and snd.flight_loops.is_empty() and not snd.flight_bed.playing,"flight SFX disabled respects Settings")
 	snd.update_flight_bed("space",30,false,{"sfx":true,"sfx_volume":0.4})
 	check(snd.flight_loops.size()==1 and snd.flight_bed.playing,"flight loop lazy cache and playback")
 	snd.stop_flight_bed()

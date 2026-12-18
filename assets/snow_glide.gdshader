@@ -25,9 +25,11 @@ void fragment(){
 	float stripe=0.027*sin((cp.x-center(cp.y))*33.0+0.8*sin(cp.y*.19))*(1.0-edge);
 	float grain=sin(cp.x*81.0+cp.y*33.0)*sin(cp.y*61.0-cp.x*22.0)*0.020;
 	float bankgrain=sin(cp.y*.31+cp.x*1.75)*sin(cp.x*2.23-cp.y*.14)*0.060*edge;
-	vec3 piste=vec3(0.71,0.76,0.82);
-	vec3 loose=vec3(0.47,0.59,0.70);
-	ALBEDO=mix(piste,loose,edge)+vec3(stripe+grain+bankgrain);
-	ROUGHNESS=0.86;
+	vec3 piste=vec3(0.78,0.84,0.90);
+	vec3 loose=vec3(0.50,0.64,0.79);
+	float sparkle=pow(max(0.0,sin(cp.x*97.0+cp.y*61.0)*sin(cp.x*43.0-cp.y*71.0)),14.0)*(1.0-edge);
+	ALBEDO=mix(piste,loose,edge)+vec3(stripe+grain+bankgrain)+vec3(sparkle*0.22);
+	EMISSION=vec3(0.02,0.03,0.045);
+	ROUGHNESS=0.78;
 	METALLIC=0.0;
 }

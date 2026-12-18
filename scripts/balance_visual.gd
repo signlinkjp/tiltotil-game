@@ -111,6 +111,43 @@ func group(parent: Node3D, at:=Vector3.ZERO) -> Node3D:
 	g.position=at
 	return g
 
+func emissive(key: String, color: Color, energy: float, rough: float=0.45) -> StandardMaterial3D:
+	if not mat_cache.has(key):
+		var m:=mat(key,color,rough)
+		m.emission_enabled=true
+		m.emission=color
+		m.emission_energy_multiplier=energy
+	return mat_cache[key]
+
+func sun_disc(at: Vector3, radius: float, color: Color) -> void:
+	var sun:=primitive(self,"sphere",at,Vector3.ONE*radius,emissive("sundisc"+str(color),color,1.4,0.5))
+	sun.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 2:
+		var halo:=primitive(self,"sphere",at,Vector3.ONE*radius*(1.35+0.35*k),emissive("sunhalo",color,0.16,0.6))
+		halo.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func cloud(at: Vector3, scale_factor: float) -> void:
+	var m:=mat("cloud_soft",Color("#f5fafc"),0.96)
+	m.emission_enabled=true
+	m.emission=Color("#dcecf6")
+	m.emission_energy_multiplier=0.3
+	var c:=group(self,at)
+	c.scale=Vector3.ONE*scale_factor
+	for item in [[-2.6,0.0,0.0,3.4,1.5,1.9],[0.0,0.35,0.2,4.2,2.1,2.2],[2.7,0.05,-0.1,3.2,1.35,1.8],[0.9,-0.2,0.6,2.8,1.2,1.6]]:
+		var puff:=primitive(c,"sphere",Vector3(item[0],item[1],item[2]),Vector3(item[3],item[4],item[5]),m)
+		puff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func sky_decor(sun_at: Vector3, sun_size: float, cloud_level: float, cloud_depth: float) -> void:
+	sun_disc(sun_at, sun_size*0.72, Color("#ffe9b0"))
+	for i in 4:
+		cloud(Vector3(-16.0+float(i)*11.0, cloud_level+float(i%2)*1.6, cloud_depth-float(i)*7.0), 1.0+float(i%2)*0.35)
+
+func distant_ridges(z_far: float, base_y: float, tint: Color) -> void:
+	var far:=mat("ridge_far"+str(tint),tint,0.96)
+	for i in 6:
+		var x:float=-30.0+float(i)*12.0
+		primitive(self,"sphere",Vector3(x,base_y,z_far-float(i%2)*8.0),Vector3(20.0,10.0+float(i%3)*3.0,16.0),far)
+
 # Closed/hollow revolved profiles. Each entry is radius, height (metres).
 func lathe(parent: Node3D, profile: Array[Vector2], material: Material, name_key: String) -> MeshInstance3D:
 	if not mesh_cache.has(name_key):
@@ -192,17 +229,53 @@ func build_log() -> void:
 	river_material.shader=RIVER
 	water_plane.material_override=river_material
 	add_child(water_plane)
-	var grass:=mat("bank",Color("#607a51"),0.95)
-	landscape(-34,Color("#798f86"),Color("#527261"))
+	var grass:=mat("bank",Color("#5f8352"),0.95)
+	landscape(-34,Color("#7a9aa6"),Color("#4e7a63"))
+	distant_ridges(-58.0,2.0,Color("#6e8ea6"))
+	sky_decor(Vector3(-22,19,-88),8.5,13.5,-54.0)
 	var stone:=mat("stone",Color.WHITE,0.92,0,"stone")
-	# Layered riverbank with stones and staggered conifers.
+	# Layered riverbank with stones, wildflowers, reeds and staggered conifers.
+	var bloom_colors:=[Color("#ffd166"),Color("#ff8fab"),Color("#f7f3ff"),Color("#ffb347")]
 	for side in [-1,1]:
 		primitive(self,"box",Vector3(side*8.3,-0.26,-6),Vector3(6.4,0.8,38),grass)
+		primitive(self,"box",Vector3(side*6.0,-0.19,-6),Vector3(1.0,0.66,38),mat("bank_light",Color("#7ba263"),0.95))
 		for i in (9 if quality=="high" else 6):
 			var z:=2.0-i*4.0
 			var x: float=side*(6.2+rng.randf_range(0.0,0.8))
 			primitive(self,"sphere",Vector3(x,-0.02,z),Vector3(1.3,0.7,1.1),stone,Vector3(0,rng.randf_range(0,180),0))
 			tree(Vector3(side*rng.randf_range(7.3,9.0),0.05,z-1.2),rng.randf_range(2.5,4.4))
+		# Reeds and flowers along the water's edge (static decor).
+		for i in 12:
+			var zf:=3.0-float(i)*2.1
+			var rx:float=side*(5.55+rng.randf_range(0.0,0.25))
+			primitive(self,"cylinder",Vector3(rx,0.34,zf),Vector3(0.035,0.85,0.035),mat("reed",Color("#6f9a58"),0.9))
+			primitive(self,"cylinder",Vector3(rx+0.09*side,0.42,zf+0.12),Vector3(0.03,0.7,0.03),mat("reed2",Color("#8bb56a"),0.9))
+			var fc:Color=bloom_colors[i%bloom_colors.size()]
+			primitive(self,"sphere",Vector3(rx-0.16*side,0.16,zf-0.2),Vector3(0.14,0.11,0.14),mat("bloom"+str(fc),fc,0.7))
+		# Warm paper lanterns strung on short wooden posts.
+		for i in 4:
+			var zl:=1.0-float(i)*7.2
+			var lx:float=side*6.75
+			primitive(self,"cylinder",Vector3(lx,0.52,zl),Vector3(0.07,1.06,0.07),mat("post",Color("#6a4b31"),0.9))
+			primitive(self,"sphere",Vector3(lx,1.16,zl),Vector3(0.26,0.34,0.26),emissive("lantern",Color("#ffd08a"),1.15,0.5))
+	# A stone bridge gives the far river a clear destination.
+	var bridge_mat:=mat("bridge",Color("#b9ad9c"),0.88,0,"stone")
+	primitive(self,"box",Vector3(0,1.25,-17.0),Vector3(16.0,0.45,2.6),bridge_mat)
+	for side in [-1,1]:
+		primitive(self,"box",Vector3(side*5.2,0.35,-17.0),Vector3(1.5,2.1,2.2),bridge_mat)
+		primitive(self,"box",Vector3(side*8.0,0.1,-17.0),Vector3(3.6,1.2,2.6),bridge_mat)
+		for i in 3:
+			var bx:float=side*(2.2+float(i)*2.3)
+			primitive(self,"cylinder",Vector3(bx,1.72,-16.2),Vector3(0.11,0.55,0.11),bridge_mat)
+			primitive(self,"sphere",Vector3(bx,2.06,-16.2),Vector3(0.22,0.26,0.22),emissive("lantern",Color("#ffd08a"),1.15,0.5))
+	primitive(self,"box",Vector3(0,1.68,-16.2),Vector3(14.0,0.12,0.16),mat("bridge_rail",Color("#8e7a63"),0.85))
+	# Lily pads drift near the banks.
+	for i in 8:
+		var side:=1 if i%2==0 else -1
+		var pz:=2.5-float(i)*1.7
+		primitive(self,"cylinder",Vector3(side*(4.5+rng.randf_range(0.0,0.8)),-0.215,pz),Vector3(0.62,0.03,0.62),mat("lily",Color("#3f7d55"),0.8))
+		if i%3==0:
+			primitive(self,"sphere",Vector3(side*4.6,-0.17,pz+0.08),Vector3(0.14,0.1,0.14),mat("lily_bloom",Color("#ffe6f0"),0.75))
 	rotor=group(self,Vector3(0,0.17,0))
 	var bark:=mat("bark",Color("#d9c9b6"),0.96,0.0,"bark")
 	var grain:=mat("grain",Color("#e0c9a1"),0.96,0,"endgrain")
@@ -224,18 +297,50 @@ func build_log() -> void:
 		foam.append(f)
 
 func build_glass(sim: Sim) -> void:
-	var floor_mat:=mat("path",Color("#c4b8a8"),0.78,0,"stone")
+	var floor_mat:=mat("path",Color("#cdbfa9"),0.66,0,"stone")
 	# Individual repeating paving tiles and roadside grass are repositioned, not allocated per frame.
-	primitive(self,"box",Vector3(0,-0.4,-16),Vector3(42,0.45,86),mat("park",Color("#537e60"),0.95))
-	landscape(-55,Color("#859b90"),Color("#557c65"))
+	primitive(self,"box",Vector3(0,-0.4,-16),Vector3(42,0.45,86),mat("park",Color("#4f8a62"),0.95))
+	landscape(-55,Color("#88a7ad"),Color("#4e8062"))
+	distant_ridges(-62.0,1.5,Color("#7393a8"))
+	sky_decor(Vector3(23,18,-86),8.0,13.0,-52.0)
+	# A park avenue of trees frames the course on both sides.
+	for side in [-1,1]:
+		for i in 9:
+			var tz:=4.0-float(i)*6.6
+			var tx:float=side*(8.6+float(i%2)*1.6)
+			tree(Vector3(tx,0.0,tz),2.7+float((i*3)%3)*0.55)
+			primitive(self,"box",Vector3(side*6.3,-0.1,tz),Vector3(1.3,0.3,2.4),mat("grass_verge",Color("#6aa173"),0.95))
+	var bloom_palette:=[Color("#ff8fab"),Color("#ffd166"),Color("#f5f0ff"),Color("#ff9e6b")]
 	for i in 9:
 		var tile:=group(self,Vector3(0,-0.08,7-i*6.0))
 		primitive(tile,"box",Vector3.ZERO,Vector3(9.1,0.24,5.94),floor_mat)
 		for side in [-1,1]:
-			primitive(tile,"box",Vector3(side*4.50,0.13,0),Vector3(0.16,0.16,5.9),mat("edge",Color("#d5c9a5"),0.78))
-			primitive(tile,"box",Vector3(side*1.52,0.13,0),Vector3(0.035,0.025,5.9),mat("lane",Color("#ede3c5"),0.92))
-			primitive(tile,"cylinder",Vector3(side*5.2,0.23,-1.2),Vector3(0.74,0.48,0.74),mat("planter",Color("#ba9b7b"),0.84))
-			primitive(tile,"sphere",Vector3(side*5.2,0.77,-1.2),Vector3(0.88,0.88,0.88),mat("hedge",Color("#477c58"),0.93))
+			primitive(tile,"box",Vector3(side*4.50,0.13,0),Vector3(0.16,0.16,5.9),mat("edge",Color("#efdfb0"),0.72))
+			primitive(tile,"box",Vector3(side*1.52,0.13,0),Vector3(0.045,0.028,5.9),mat("lane",Color("#fff3cf"),0.88))
+			primitive(tile,"box",Vector3(side*4.95,0.115,-0.02),Vector3(0.18,0.30,5.6),mat("curb",Color("#8d7b64"),0.82))
+			primitive(tile,"cylinder",Vector3(side*5.2,0.23,-1.2),Vector3(0.74,0.48,0.74),mat("planter",Color("#c0946f"),0.84))
+			primitive(tile,"sphere",Vector3(side*5.2,0.77,-1.2),Vector3(0.94,0.94,0.94),mat("hedge",Color("#3f8459"),0.93))
+			var fc:Color=bloom_palette[(i+(0 if side<0 else 2))%bloom_palette.size()]
+			primitive(tile,"sphere",Vector3(side*5.2,1.10,-1.45),Vector3(0.26,0.2,0.26),mat("p_bloom"+str(fc),fc,0.7))
+			primitive(tile,"sphere",Vector3(side*5.05,1.06,-1.0),Vector3(0.2,0.16,0.2),mat("p_bloom2"+str(fc),bloom_palette[(i+1)%4],0.7))
+			# Flower borders along the verge.
+			for k in 3:
+				var fx:float=side*(5.75+float(k)*0.42)
+				var fz:float=-2.1+float((i+k)%5)*1.0
+				primitive(tile,"sphere",Vector3(fx,0.14,fz),Vector3(0.16,0.14,0.16),mat("border_bloom"+str(k),bloom_palette[(i+k)%4],0.72))
+		# A lamp post every other tile gives warm rhythm to the promenade.
+		if i%2==0:
+			var ls:float=-1.0 if (i/2)%2==0 else 1.0
+			primitive(tile,"cylinder",Vector3(ls*4.72,1.25,0.4),Vector3(0.08,2.2,0.08),mat("lamppost",Color("#2f4658"),0.6,0.3))
+			primitive(tile,"sphere",Vector3(ls*4.72,2.42,0.4),Vector3(0.34,0.42,0.34),emissive("lamp",Color("#ffe0a3"),1.25,0.5))
+			primitive(tile,"cylinder",Vector3(ls*4.72,2.66,0.4),Vector3(0.46,0.09,0.46),mat("lampcap",Color("#2f4658"),0.6,0.3))
+		# Park bench on the opposite side.
+		if i%3==1:
+			var bs:float=1.0 if (i%2)==0 else -1.0
+			primitive(tile,"box",Vector3(bs*5.35,0.42,-0.6),Vector3(0.62,0.1,1.5),mat("bench",Color("#9d6b44"),0.8,0,"wood"))
+			primitive(tile,"box",Vector3(bs*5.62,0.72,-0.6),Vector3(0.1,0.52,1.5),mat("bench",Color("#9d6b44"),0.8,0,"wood"))
+			for zz in [-1.1,-0.1]:
+				primitive(tile,"box",Vector3(bs*5.35,0.25,zz),Vector3(0.5,0.34,0.1),mat("bench_leg",Color("#3c3a3e"),0.7,0.2))
 		tiles.append(tile)
 	for i in sim.course.size():
 		var o:=sim.course[i]
@@ -249,8 +354,8 @@ func build_glass(sim: Sim) -> void:
 			for x in [-0.35,0.0,0.35]: primitive(node,"box",Vector3(x,0.225,0),Vector3(0.07,0.025,0.76),mat("bumpdark",Color("#4f5146"),0.9))
 		obstacles.append(node)
 	tray=group(self,Vector3(0,1.02,0.55))
-	var tray_m:=mat("tray",Color("#9b8069"),0.57,0,"wood")
-	var rim_m:=mat("trayrim",Color("#795e49"),0.69,0,"wood")
+	var tray_m:=mat("tray",Color("#b58c66"),0.5,0,"wood")
+	var rim_m:=mat("trayrim",Color("#8a633f"),0.62,0,"wood")
 	primitive(tray,"box",Vector3(0,-0.12,0),Vector3(2.72,0.19,2.02),tray_m)
 	for z in [-1.0,1.0]: primitive(tray,"box",Vector3(0,0.005,z),Vector3(2.78,0.14,0.13),rim_m)
 	for x in [-1.35,1.35]: primitive(tray,"box",Vector3(x,0.005,0),Vector3(0.14,0.14,1.95),rim_m)
@@ -265,7 +370,10 @@ func build_glass(sim: Sim) -> void:
 	var profile:Array[Vector2]=[Vector2(0.01,0.02),Vector2(0.36,0.02),Vector2(0.42,0.08),Vector2(0.48,1.23),Vector2(0.48,1.31),Vector2(0.44,1.31),Vector2(0.42,1.24),Vector2(0.40,0.11),Vector2(0.01,0.10)]
 	glass_shell=lathe(tray,profile,glass_m,"glass")
 	lathe(tray,[Vector2(0.45,1.27),Vector2(0.49,1.27),Vector2(0.49,1.32),Vector2(0.44,1.32),Vector2(0.44,1.27),Vector2(0.45,1.27)],rim_glass,"glassrim")
-	liquid_material=mat("liquid",Color(0.09,0.55,0.71,0.89),0.17,0.04)
+	liquid_material=mat("liquid",Color(0.10,0.62,0.80,0.90),0.12,0.05)
+	liquid_material.emission_enabled=true
+	liquid_material.emission=Color(0.05,0.42,0.58)
+	liquid_material.emission_energy_multiplier=0.35
 	liquid_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	liquid_material.cull_mode=BaseMaterial3D.CULL_DISABLED
 	liquid_material.render_priority=1
@@ -307,15 +415,41 @@ func rebuild_liquid(sim: Sim) -> void:
 	st.commit(liquid_mesh)
 
 func build_pan() -> void:
-	primitive(self,"box",Vector3(0,-0.22,4.5),Vector3(17,0.44,18),mat("counter",Color("#b29b86"),0.76,0,"wood"))
+	primitive(self,"box",Vector3(0,-0.22,4.5),Vector3(17,0.44,18),mat("counter",Color("#cfa27e"),0.6,0,"wood"))
 	var iron:=mat("iron",Color.WHITE,0.38,0.56,"iron")
 	var outer:=mat("outer",Color("#303d43"),0.34,0.62)
 	# Warm kitchen counter and a tiled backsplash.
-	primitive(self,"box",Vector3(0,1.0,-4.2),Vector3(17,3.0,0.27),mat("backsplash",Color("#b6b9ac"),0.62))
+	primitive(self,"box",Vector3(0,1.0,-4.2),Vector3(17,3.0,0.27),mat("backsplash",Color("#eadfc9"),0.62))
 	for x in range(-5,6):
-		primitive(self,"box",Vector3(x,1.0,-4.05),Vector3(0.025,2,0.025),mat("grout",Color("#b5b7ad"),0.90))
+		primitive(self,"box",Vector3(x,1.0,-4.05),Vector3(0.03,2.0,0.03),mat("grout",Color("#cfbfa3"),0.90))
 	for h in [0.5,1.0,1.5]:
-		primitive(self,"box",Vector3(0,h,-4.05),Vector3(11,0.025,0.025),mat("grout",Color("#b5b7ad"),0.90))
+		primitive(self,"box",Vector3(0,h,-4.05),Vector3(11,0.03,0.03),mat("grout",Color("#cfbfa3"),0.90))
+	# A sunny window and a row of warm accent tiles.
+	primitive(self,"box",Vector3(0,1.62,-4.04),Vector3(4.0,1.62,0.1),mat("win_frame",Color("#8a6a4a"),0.7,0.05,"wood"))
+	primitive(self,"box",Vector3(0,1.62,-3.99),Vector3(3.56,1.2,0.05),emissive("win_sky",Color("#7fc4ee"),0.32,0.4))
+	primitive(self,"box",Vector3(0,1.86,-3.95),Vector3(3.56,0.32,0.04),emissive("win_sunset",Color("#ffd58a"),0.45,0.4))
+	primitive(self,"box",Vector3(0,1.62,-3.94),Vector3(0.09,1.24,0.06),mat("win_frame",Color("#8a6a4a"),0.7,0.05,"wood"))
+	primitive(self,"box",Vector3(0,1.62,-3.94),Vector3(3.6,0.08,0.06),mat("win_frame",Color("#8a6a4a"),0.7,0.05,"wood"))
+	for i in 6:
+		var tc:Color=["#ef9a7a","#f6c56b","#8fd0c4","#e8b4c8","#a7c4e8","#f2d79e"][i]
+		primitive(self,"box",Vector3(-3.9+float(i)*0.62,0.42,-4.04),Vector3(0.5,0.5,0.05),mat("accent_tile"+str(i),tc,0.55))
+	# Hanging copper utensils beside the window.
+	for i in 3:
+		var ux:float=2.45+float(i)*0.42
+		primitive(self,"cylinder",Vector3(ux,1.9,-3.92),Vector3(0.035,1.1,0.035),mat("utensil",Color("#3a3f46"),0.4,0.5))
+		primitive(self,"sphere",Vector3(ux,1.3,-3.92),Vector3(0.22,0.3,0.06),mat("utensil_head",Color("#b9c2c8"),0.28,0.75))
+	# Compact stove with a brass burner ring right under the pan.
+	primitive(self,"box",Vector3(0,0.36,-0.1),Vector3(4.9,0.72,3.7),mat("stove_body",Color("#2b343b"),0.42,0.35))
+	primitive(self,"box",Vector3(0,0.735,-0.1),Vector3(5.0,0.035,3.8),mat("cooktop",Color("#1e262c"),0.22,0.45))
+	primitive(self,"cylinder",Vector3(0,0.755,0),Vector3(2.9,0.02,2.9),mat("burner_ring",Color("#4a3a30"),0.4,0.4))
+	primitive(self,"cylinder",Vector3(0,0.762,0),Vector3(1.55,0.012,1.55),emissive("burner",Color("#ff8a3c"),0.30,0.6))
+	for i in 4:
+		primitive(self,"cylinder",Vector3(1.85+float(i)*0.38,0.50,1.62),Vector3(0.2,0.07,0.2),mat("knob",Color("#d8dde1"),0.4,0.3))
+	# A copper kettle resting on the back burner.
+	primitive(self,"sphere",Vector3(-2.0,1.08,-2.1),Vector3(1.15,0.9,1.15),mat("kettle",Color("#c46a3e"),0.32,0.55))
+	primitive(self,"sphere",Vector3(-2.0,1.56,-2.1),Vector3(0.26,0.16,0.26),mat("kettle_knob",Color("#2a2f33"),0.4,0.3))
+	primitive(self,"cylinder",Vector3(-2.0,1.36,-2.1),Vector3(0.08,1.15,0.08),mat("kettle_handle",Color("#2a2f33"),0.45,0.3),Vector3(0,0,0))
+	primitive(self,"cone",Vector3(-1.35,1.18,-2.1),Vector3(0.32,0.5,0.32),mat("kettle_spout",Color("#c46a3e"),0.32,0.55),Vector3(0,0,70))
 	iron.cull_mode=BaseMaterial3D.CULL_DISABLED
 	# Concave revolved pan with shallow curved sides and rolled lip, open at the top.
 	pan=group(self,Vector3(0,0.86,0))
@@ -325,24 +459,50 @@ func build_pan() -> void:
 	primitive(pan,"sphere",Vector3(0,0.045,2.43),Vector3(0.39,0.24,1.05),mat("handle",Color("#222c30"),0.59))
 	for z in [1.40,1.58]: primitive(pan,"sphere",Vector3(0,0.15,z),Vector3(0.12,0.05,0.12),mat("rivets",Color("#a6b1b5"),0.26,0.75))
 	food=group(self,Vector3(0,0.97,0))
-	var edge:=mat("cake_edge",Color("#bc7b3b"),0.67)
-	var cake_top:=mat("cake_top",Color.WHITE,0.7,0,"pancake")
-	var cake_back:=mat("cake_back",Color.WHITE,0.71,0,"toast")
+	var edge:=mat("cake_edge",Color("#c98236"),0.62)
+	var cake_top:=mat("cake_top",Color("#ffe3b0"),0.66,0,"pancake")
+	var cake_back:=mat("cake_back",Color("#ffe9c2"),0.68,0,"toast")
 	# Rounded pancake edges with individually toasted face materials.
 	var side_profile:Array[Vector2]=[Vector2(0.57,-0.067),Vector2(0.65,-0.035),Vector2(0.67,0.0),Vector2(0.64,0.04),Vector2(0.57,0.069)]
 	lathe(food,side_profile,edge,"cake_edge")
 	primitive(food,"cylinder",Vector3(0,0.06,0),Vector3(1.18,0.035,1.18),cake_top)
 	primitive(food,"cylinder",Vector3(0,-0.06,0),Vector3(1.18,0.035,1.18),cake_back)
+	# Butter pat and berries make the stack look appetizing.
+	primitive(food,"box",Vector3(0.12,0.125,0.06),Vector3(0.2,0.07,0.2),mat("butter",Color("#ffe27a"),0.42,0.0))
+	primitive(food,"sphere",Vector3(-0.26,0.105,0.14),Vector3(0.13,0.1,0.13),mat("berry",Color("#c23852"),0.35,0.05))
+	primitive(food,"sphere",Vector3(-0.12,0.10,0.26),Vector3(0.11,0.09,0.11),mat("berry2",Color("#8e2f5c"),0.35,0.05))
 	# Kitchen details kept away from play area.
 	for x in [-3.5,3.5]:
 		primitive(self,"box",Vector3(x,0.04,-2.5),Vector3(1.4,0.18,0.95),mat("board",Color("#ad8258"),0.82,0,"wood"))
-		for i in 3: primitive(self,"sphere",Vector3(x-0.42+i*0.40,0.29,-2.5),Vector3(0.39,0.48,0.36),mat("egg",Color("#ead2ae"),0.65))
+		for i in 3: primitive(self,"sphere",Vector3(x-0.42+i*0.40,0.29,-2.5),Vector3(0.39,0.48,0.36),mat("egg",Color("#f0d8b4"),0.65))
+	# Stacked plates, a fruit bowl and a hanging striped towel.
+	for i in 4:
+		primitive(self,"cylinder",Vector3(3.6,0.08+float(i)*0.055,-1.6),Vector3(1.15,0.05,1.15),mat("plate",Color("#f4efe6"),0.35,0.05))
+		primitive(self,"cylinder",Vector3(3.6,0.105+float(i)*0.055,-1.6),Vector3(0.82,0.005,0.82),mat("plate_rim",Color("#8fd0c4"),0.4))
+	for item in [[-1.9,0.22,-1.7,0.42,"#f4b84a"],[-1.55,0.2,-1.55,0.36,"#e2603f"],[-1.85,0.22,-1.25,0.38,"#8fc45c"]]:
+		primitive(self,"sphere",Vector3(item[0],item[1],item[2]),Vector3(item[3],item[3],item[3]),mat("fruit"+str(item[4]),Color(item[4]),0.55))
+	primitive(self,"cylinder",Vector3(-1.75,0.08,-1.5),Vector3(1.25,0.16,1.25),mat("bowl",Color("#e8ddd0"),0.4,0.02))
+	primitive(self,"box",Vector3(-2.9,0.62,-4.01),Vector3(0.72,0.95,0.05),mat("towel",Color("#e07a6a"),0.9,0,"cloth"))
+	primitive(self,"box",Vector3(-2.9,0.78,-3.985),Vector3(0.72,0.12,0.04),mat("towel_stripe",Color("#fbe9dd"),0.9))
+	# Warm overhead kitchen light.
+	var lamp:=OmniLight3D.new()
+	lamp.position=Vector3(0,2.9,1.6)
+	lamp.light_color=Color("#ffd9ab")
+	lamp.light_energy=1.15
+	lamp.omni_range=9.5
+	lamp.omni_attenuation=1.1
+	add_child(lamp)
 
 func build_tower(sim: Sim) -> void:
-	primitive(self,"box",Vector3(0,-0.35,-8),Vector3(42,0.68,48),mat("court",Color("#70917c"),0.9))
-	landscape(-29,Color("#829a90"),Color("#577961"))
-	primitive(self,"cylinder",Vector3(0,0.03,0),Vector3(4.5,0.24,4.5),mat("mat",Color("#c4a475"),0.8))
-	var boundary:=mat("matline",Color("#f4e5c6"),0.85)
+	primitive(self,"box",Vector3(0,-0.35,-8),Vector3(42,0.68,48),mat("court",Color("#5f9b74"),0.9))
+	landscape(-29,Color("#86a8b0"),Color("#4d8266"))
+	distant_ridges(-44.0,1.2,Color("#7395a9"))
+	sky_decor(Vector3(19,17,-70),7.6,12.5,-44.0)
+	# Festival arena: concentric stage rings, flags, stands and floodlights.
+	primitive(self,"cylinder",Vector3(0,0.01,0),Vector3(7.6,0.16,7.6),mat("stage_ring",Color("#3d8a80"),0.8))
+	primitive(self,"cylinder",Vector3(0,0.04,0),Vector3(5.4,0.20,5.4),mat("mat",Color("#d6b27c"),0.78))
+	primitive(self,"cylinder",Vector3(0,0.15,0),Vector3(1.25,0.02,1.25),mat("mat_center",Color("#49b9a5"),0.7))
+	var boundary:=mat("matline",Color("#fff0cf"),0.85)
 	for j in 24:
 		var a:=TAU*j/24.0
 		primitive(self,"box",Vector3(cos(a)*1.85,0.162,sin(a)*1.85),Vector3(0.11,0.012,0.22),boundary,Vector3(0,-rad_to_deg(a),0))
@@ -358,6 +518,40 @@ func build_tower(sim: Sim) -> void:
 		for i in 4:
 			var x: float=side*(5.2+i%2*1.25)
 			tree(Vector3(x,0,-2.3-float(i)*2.0),3.2+float(i%2)*0.4)
+	# Colourful flag banners around the stage.
+	var flag_colors:=[Color("#ef7a62"),Color("#4db6d6"),Color("#f3c55a"),Color("#b88ae0")]
+	for side in [-1,1]:
+		for i in 3:
+			var fx:float=side*(3.7+float(i)*0.4)
+			var fz:float=-2.4-float(i)*1.6
+			primitive(self,"cylinder",Vector3(fx,1.6,fz),Vector3(0.08,3.2,0.08),mat("flagpole",Color("#e8eef0"),0.5,0.2))
+			var flag:=primitive(self,"box",Vector3(fx-0.32*side,2.55,fz),Vector3(0.56,0.72,0.04),mat("flag"+str(i)+str(side),flag_colors[(i+(0 if side<0 else 2))%4],0.8,0,"cloth"))
+			flag.rotation.y=0.2*side
+	# Spectator stands with a cheery crowd.
+	for side in [-1,1]:
+		for tier in 3:
+			var zz:=float(tier)*1.3
+			var yy:=0.35+float(tier)*0.55
+			primitive(self,"box",Vector3(0,yy,-8.6-zz),Vector3(15.0,0.5,1.2),mat("stand"+str(tier),Color("#3d5f74").lerp(Color("#6e8ea3"),tier*0.3),0.85))
+			for c in 9:
+				if (c+tier+side)%2==0:
+					var col:Color=flag_colors[(c+tier)%4]
+					primitive(self,"sphere",Vector3(-6.4+float(c)*1.6,yy+0.62,-8.6-zz),Vector3(0.72,0.78,0.66),mat("crowd"+str(c%4),col,0.8))
+	# Floodlight towers.
+	for side in [-1,1]:
+		for i in 2:
+			var lx:float=side*6.6
+			var lz:float=-5.4-float(i)*1.8
+			primitive(self,"cylinder",Vector3(lx,1.9,lz),Vector3(0.12,3.8,0.12),mat("tower_pole",Color("#31495b"),0.55,0.3))
+			primitive(self,"box",Vector3(lx,3.85,lz),Vector3(1.1,0.5,0.35),mat("tower_lamp",Color("#33495a"),0.5,0.3))
+			primitive(self,"sphere",Vector3(lx,3.85,lz+0.2),Vector3(0.72,0.34,0.2),emissive("flood",Color("#fff2c4"),1.4,0.4))
+	# Balloons drifting over the field.
+	var balloon_colors:=[Color("#ff8a8a"),Color("#ffd166"),Color("#6fd6e8"),Color("#c79bff"),Color("#8ee6a8"),Color("#ffb07a")]
+	for i in 7:
+		var bx:float=-8.0+float(i)*2.7
+		var by:float=5.2+float(i%3)*1.0
+		primitive(self,"sphere",Vector3(bx,by,-10.5-float(i%2)*1.6),Vector3(1.1,1.35,1.1),mat("balloon"+str(i),balloon_colors[i%6],0.55))
+		primitive(self,"cylinder",Vector3(bx,by-0.95,-10.5-float(i%2)*1.6),Vector3(0.02,1.0,0.02),mat("balloon_string",Color("#f4f7f8"),0.8))
 	for i in sim.tower_count: append_rig(i)
 	last_tower_count=sim.tower_count
 

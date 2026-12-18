@@ -32,6 +32,53 @@ func _capture_node_ids(n:Node)->int:
 	var count:=1
 	for child in n.get_children():count+=_capture_node_ids(child)
 	return count
+func _texts(n:Node,out:Array)->void:
+	if n is Label or n is BaseButton:
+		var t: String = String(n.get("text"))
+		if not t.is_empty(): out.append(t)
+	for c in n.get_children(): _texts(c,out)
+func _has_text(n:Node,needle:String)->bool:
+	var all:Array=[]
+	_texts(n,all)
+	for t in all:
+		if needle in String(t): return true
+	return false
+func _row_text(n:Node)->String:
+	var all:Array=[]
+	_texts(n,all)
+	return " | ".join(PackedStringArray(all))
+func _glyphs_ok(font:Font,n:Node)->bool:
+	if n is Label or n is BaseButton:
+		var txt:String=String(n.get("text"))
+		for ch in txt:
+			if ch=="\n": continue
+			if not font.has_char(ch.unicode_at(0)):
+				return false
+	for c in n.get_children():
+		if not _glyphs_ok(font,c): return false
+	return true
+func _drag(viewport:Node,from:Vector2,dy:float,index:int)->void:
+	var t:=InputEventScreenTouch.new()
+	t.index=index;t.position=from;t.pressed=true
+	viewport.push_input(t)
+	for i in 10:
+		var d:=InputEventScreenDrag.new()
+		d.index=index;d.position=from-Vector2(0,dy/10.0*(i+1));d.relative=Vector2(0,-dy/10.0)
+		viewport.push_input(d)
+	var up:=InputEventScreenTouch.new()
+	up.index=index;up.position=from-Vector2(0,dy);up.pressed=false
+	viewport.push_input(up)
+func _tap(viewport:Node,at:Vector2,index:int)->void:
+	var t:=InputEventScreenTouch.new()
+	t.index=index;t.position=at;t.pressed=true
+	viewport.push_input(t)
+	var up:=InputEventScreenTouch.new()
+	up.index=index;up.position=at;up.pressed=false
+	viewport.push_input(up)
+func _first_card(scroll:ScrollContainer,prefix:String)->Button:
+	for c in scroll.get_child(0).get_children():
+		if c is Button and String(c.text).begins_with(prefix): return c
+	return null
 
 func run()->void:
 	var m:=Motion.new()
@@ -130,6 +177,28 @@ func run()->void:
 	check(snd.bgm.stream_paused and not snd.flight_bed.playing and snd.effect_count==1,"suspended audio cannot emit cues or start bed")
 	snd.set_suspended(false,v)
 	check(not snd.bgm.stream_paused,"BGM resumes independently")
+	var bgm_wav: AudioStreamWAV = snd.song
+	check(bgm_wav != null and bgm_wav.loop_mode==AudioStreamWAV.LOOP_FORWARD and bgm_wav.loop_end*2==bgm_wav.data.size(),"BGM is a seamless 16-bit loop")
+	check(bgm_wav.mix_rate>=16000 and bgm_wav.loop_end>=128000,"BGM arrangement is a full multi-bar loop")
+	var bgm_peak:=0
+	var bgm_energy:=0.0
+	var bgm_crossings:=0
+	var bgm_prev:=0
+	for i in bgm_wav.loop_end:
+		var s16:=bgm_wav.data.decode_s16(i*2)
+		bgm_peak=maxi(bgm_peak,absi(s16))
+		bgm_energy+=float(s16)*float(s16)
+		if (s16>=0)!=(bgm_prev>=0): bgm_crossings+=1
+		bgm_prev=s16
+	var bgm_rms:=sqrt(bgm_energy/float(bgm_wav.loop_end))/32767.0
+	check(bgm_peak>20000 and bgm_rms>0.08 and bgm_rms<0.55,"BGM mastered to a healthy, rich level")
+	check(bgm_crossings>800,"BGM contains melody and arpeggio content")
+	var seam_delta:=absi(bgm_wav.data.decode_s16(0)-bgm_wav.data.decode_s16((bgm_wav.loop_end-1)*2))
+	var local_delta:=0
+	for i in range(1,48):
+		local_delta=maxi(local_delta,absi(bgm_wav.data.decode_s16(i*2)-bgm_wav.data.decode_s16((i-1)*2)))
+		local_delta=maxi(local_delta,absi(bgm_wav.data.decode_s16((bgm_wav.loop_end-i)*2)-bgm_wav.data.decode_s16((bgm_wav.loop_end-i-1)*2)))
+	check(seam_delta<=local_delta*2+800,"BGM loop seam is continuous")
 	v.bgm=false;v.sfx=false;v.vibration=false;snd.apply_values(v)
 	snd.queue_free()
 	await create_timer(0.3).timeout
@@ -171,6 +240,126 @@ func run()->void:
 		check(root.disable_3d and not old.visible and app.screen=="result",game.id+" result releases 3D drawing")
 		app.home();await process_frame
 		check(not is_instance_valid(old) and app.stage==null,game.id+" world freed on return")
+	# --- v2 quality pass: settings naming, home split, in-play guide, scroll drag ---
+	root.size=Vector2i(540,960)
+	app.home()
+	await process_frame;await process_frame
+	var font:Font=app.theme.default_font
+	var home_texts:Array=[]
+	_texts(app.root,home_texts)
+	check(home_texts.has("設定"),"home settings button says 設定")
+	var no_tset:=true
+	for t in home_texts:
+		if "T セット" in String(t) or "T Set" in String(t) or "Tセット" in String(t): no_tset=false
+	check(no_tset,"no T Set wording remains on home")
+	check(_glyphs_ok(font,app.root),"home Japanese glyphs all renderable")
+	var rows:Array=[]
+	var sc:ScrollContainer=app.active_scroll
+	for child in sc.get_child(0).get_children(): rows.append(_row_text(child))
+	var idx_p:=-1
+	var idx_l:=-1
+	for i in rows.size():
+		if "縦画面で遊ぶゲーム" in rows[i]: idx_p=i
+		if "横画面で遊ぶゲーム" in rows[i]: idx_l=i
+	check(idx_p>=0 and idx_l>idx_p,"home has portrait section before landscape section")
+	var order_ok:=true
+	var tag_ok:=true
+	for data in Catalog.GAMES:
+		var found:=-1
+		for i in rows.size():
+			if String(data.ja) in rows[i] and "（" in rows[i]: found=i
+		if found<0: order_ok=false
+		elif data.land and found<idx_l: order_ok=false
+		elif not data.land and (found<idx_p or found>idx_l): order_ok=false
+		var tag:="（横画面）" if data.land else "（縦画面）"
+		if found>=0 and not tag in rows[found]: tag_ok=false
+	check(order_ok,"each game card sits in its portrait or landscape section")
+	check(tag_ok,"each game card states its hold orientation")
+	check(sc.vertical_scroll_mode!=ScrollContainer.SCROLL_MODE_DISABLED and sc.scroll_deadzone>=10,"home uses touch scroll view")
+	var filters_ok:=true
+	for child in sc.get_child(0).get_children():
+		if child is Button and child.mouse_filter!=Control.MOUSE_FILTER_PASS: filters_ok=false
+	check(filters_ok,"home cards pass drag events to the scroll view")
+	# Drag that starts on a card scrolls the list and never opens that card.
+	var glass_card:=_first_card(sc,"グラス運び")
+	var card_pos:Vector2=glass_card.get_global_rect().get_center()
+	_drag(root,card_pos,220.0,3)
+	await process_frame;await process_frame
+	check(sc.scroll_vertical>100,"dragging on a game card scrolls the home list")
+	check(app.screen=="home","a scroll gesture on a card does not open it")
+	# A drag that starts on a plain label also scrolls.
+	var before_label_scroll:int=sc.scroll_vertical
+	# Labels ignore the pointer, so the scroll view receives a drag anywhere.
+	_drag(root,Vector2(270,180),180.0,4)
+	await process_frame;await process_frame
+	check(sc.scroll_vertical>before_label_scroll,"dragging over a label area also scrolls")
+	# A clean tap after a drag still opens the card.
+	sc.scroll_vertical=0
+	await process_frame
+	card_pos=_first_card(sc,"グラス運び").get_global_rect().get_center()
+	_tap(root,card_pos,5)
+	await process_frame;await process_frame
+	check(app.screen=="calibrate" and String(app.selected.get("id",""))=="glass","clean tap after a drag still opens the card")
+	# Settings page: 設定 title and drag over a toggle does not toggle it.
+	app.open_settings()
+	await process_frame
+	check(_has_text(app.root,"設定") and not _has_text(app.root,"T セット"),"settings screen title is 設定")
+	check(_glyphs_ok(font,app.root),"settings Japanese glyphs all renderable")
+	var ssc:ScrollContainer=app.active_scroll
+	var bgm_before: bool=app.settings.values.bgm
+	var toggle_row:Control=null
+	for c in ssc.get_child(0).get_children():
+		if c is PanelContainer:
+			for cb in c.find_children("*","CheckButton",true,false):
+				toggle_row=cb
+				break
+		if toggle_row!=null: break
+	check(toggle_row!=null,"settings shows toggle controls")
+	if toggle_row!=null:
+		var before_settings_scroll:int=ssc.scroll_vertical
+		_drag(root,toggle_row.get_global_rect().get_center(),260.0,6)
+		await process_frame;await process_frame
+		check(ssc.scroll_vertical>before_settings_scroll,"dragging on a settings toggle scrolls the page")
+		check(app.settings.values.bgm==bgm_before,"scroll gesture on a toggle does not change the setting")
+	# English home & settings wording.
+	app.settings.values.language="en"
+	app.home()
+	await process_frame
+	check(_has_text(app.root,"Settings") and not _has_text(app.root,"T Set"),"home settings button says Settings in English")
+	check(_has_text(app.root,"Play in portrait") and _has_text(app.root,"Play in landscape"),"home sections localized in English")
+	check(_glyphs_ok(font,app.root),"home English glyphs all renderable")
+	app.open_settings()
+	await process_frame
+	check(_has_text(app.root,"Settings") and not _has_text(app.root,"T Set"),"settings screen English title")
+	check(_glyphs_ok(font,app.root),"settings English glyphs all renderable")
+	app.settings.values.language="ja"
+	# Per-game calibration preview, in-play guide, fixed HUD and steady horizon.
+	app.home()
+	await process_frame
+	for data in Catalog.GAMES:
+		app.select_game(data)
+		await process_frame
+		check(_has_text(app.root,"横画面のゲーム" if data.land else "縦画面のゲーム"),data.id+" calibration states hold orientation")
+		check(_has_text(app.root,data.guide_ja),data.id+" calibration previews its tilt guide")
+		check(_glyphs_ok(font,app.root),data.id+" calibration glyphs renderable")
+		feed(app.motion,NEUTRAL,NEUTRAL,ZERO,60)
+		app.set_ready(true)
+		app.start_game()
+		check(app.screen=="play" and no_buttons(app.root),data.id+" play has no operation buttons after guide overlay")
+		check(is_instance_valid(app.guide) and String(app.guide.text_label.text)==String(data.guide_ja),data.id+" in-play tilt guide shows the game's instruction")
+		check(_has_text(app.root,data.guide_ja),data.id+" guide text present in play tree")
+		check(_glyphs_ok(font,app.root),data.id+" play glyphs renderable")
+		var hud_pos:Vector2=app.hud_card.get_global_rect().position
+		var cam:Camera3D=app.stage.camera
+		var roll_ok:=true
+		for i in 24:
+			app.stage.advance(1.0/60.0,Vector2(0.9 if i%2==0 else -0.9,0.6))
+			if i==12: app.update_hud()
+			if absf(cam.global_transform.basis.x.y)>0.002: roll_ok=false
+		check(roll_ok,data.id+" camera horizon never rolls with tilt")
+		check(app.hud_card.get_global_rect().position.distance_to(hud_pos)<0.5,data.id+" HUD card stays fixed while tilting")
+		app.home()
+		await process_frame
 	# No persistent scene accumulation after ten complete start/pause/resume/end cycles.
 	check(_capture_node_ids(app)<85,"home node count stays bounded")
 	app.queue_free()

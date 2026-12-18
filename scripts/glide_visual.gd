@@ -89,6 +89,32 @@ func shape(parent:Node3D,k:String,p:Vector3,sz:Vector3,m:Material,rot:=Vector3.Z
 func group(parent:Node3D,p:=Vector3.ZERO)->Node3D:
 	var n:=Node3D.new();parent.add_child(n);n.position=p;return n
 
+func glow(key:String,color:Color,energy:float,rough:=0.5,metal:=0.0)->StandardMaterial3D:
+	var m:=mat(key,color,rough,metal)
+	m.emission_enabled=true
+	m.emission=color
+	m.emission_energy_multiplier=energy
+	return m
+
+func sky_clouds(level:float,depth:float,spread:float,count:int)->void:
+	var m:=mat("cloud_puff",Color("#f6fbff"),0.96)
+	m.emission_enabled=true
+	m.emission=Color("#dceef9")
+	m.emission_energy_multiplier=0.32
+	for i in count:
+		var g:=group(self,Vector3(rng.randf_range(-spread,spread),level+rng.randf_range(-1.5,2.5),depth-rng.randf_range(0.0,42.0)))
+		var sf:=rng.randf_range(0.8,1.5)
+		for item in [[-3.0,0.0,0.0,4.6,1.8,2.4],[0.0,0.4,0.2,5.4,2.4,2.8],[3.0,0.1,-0.1,4.2,1.7,2.2],[1.1,-0.25,0.5,3.4,1.4,2.0]]:
+			var puff:=shape(g,"sphere",Vector3(item[0],item[1],item[2])*sf,Vector3(item[3],item[4],item[5])*sf,m)
+			puff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func sun_orb(at:Vector3,radius:float,color:=Color("#ffe9a8"))->void:
+	var sun:=shape(self,"sphere",at,Vector3.ONE*radius,glow("sun_orb",color,1.5,0.5))
+	sun.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 2:
+		var halo:=shape(self,"sphere",at,Vector3.ONE*radius*(1.45+0.4*k),glow("sun_halo",color,0.16,0.6))
+		halo.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 func build_surface()->void:
 	var mesh:=PlaneMesh.new()
 	mesh.size=Vector2(58 if kind=="surf" else 42,128)
@@ -106,20 +132,39 @@ func build_surface()->void:
 		plane.size=Vector2(300,290)
 		far_plane=MeshInstance3D.new();far_plane.mesh=plane
 		far_plane.position=Vector3(0,-0.24,-70)
-		far_plane.material_override=mat("far_ocean",Color("#24677e"),0.44,0.02)
+		far_plane.material_override=mat("far_ocean",Color("#1e77a0"),0.36,0.03)
 		add_child(far_plane)
 
 func build_ocean_scene()->void:
-	# Distant islands and rock masses, beyond the rideable face.
-	var rock:=mat("islandstone",Color("#52666b"),0.95,0.0,"rock")
-	var green:=mat("islandgreen",Color("#416d58"),0.94)
+	# Distant islands, sun, clouds and sailboats, beyond the rideable face.
+	sun_orb(Vector3(36,28,-132),8.0)
+	sky_clouds(22.0,-88.0,76.0,6)
+	var rock:=mat("islandstone",Color("#5b6f76"),0.95,0.0,"rock")
+	var green:=mat("islandgreen",Color("#3f7a5d"),0.94)
+	var sand:=mat("islandsand",Color("#f2d9a4"),0.9)
 	for i in 3:
 		var center:=Vector3(19+i*12,-1,-74-i*9)
+		shape(self,"sphere",center-Vector3(0,0.7,0),Vector3(16.8,2.0,11.4),sand)
 		shape(self,"sphere",center,Vector3(15.5,6.0+i*1.4,10.0),rock)
 		shape(self,"sphere",center+Vector3(0,1.5,0),Vector3(12.0,4.0+i,8.5),green)
+		shape(self,"sphere",center+Vector3(-3.5,2.8+i*0.3,1.0),Vector3(6.5,3.0+i*0.4,6.0),mat("islandgreen_hi",Color("#5a9a6c"),0.94))
+		# Palms on the island top.
+		for k in 3:
+			var px:float=center.x-4.0+float(k)*3.6
+			var py:float=center.y+3.6+i*0.6
+			shape(self,"cylinder",Vector3(px,py,-74-i*9),Vector3(0.24,2.6,0.24),mat("palm_trunk",Color("#8a6544"),0.9))
+			shape(self,"sphere",Vector3(px,py+1.5,-74-i*9),Vector3(2.3,0.7,2.3),mat("palm_leaf",Color("#3c8a5a"),0.85))
+	# A little sailboat and a windsurfer enliven the horizon.
+	for item in [[-16.0,-52.0,1.0],[7.5,-66.0,0.8]]:
+		var bx:float=item[0]
+		var bz:float=item[1]
+		var bs:float=item[2]
+		shape(self,"sphere",Vector3(bx,0.35,bz),Vector3(2.6,0.8,0.9)*bs,mat("boat_hull",Color("#f4efe4"),0.6))
+		shape(self,"cylinder",Vector3(bx,1.9,bz),Vector3(0.09,2.6,0.09)*bs,mat("boat_mast",Color("#c9b28a"),0.7))
+		shape(self,"cone",Vector3(bx+0.55,2.15,bz),Vector3(1.5,2.3,0.12)*bs,mat("boat_sail",Color("#ffffff"),0.75),Vector3(0,0,-18))
 	# Small whitecaps above crest, placed from the same analytic surface.
 	for i in 16:
-		var f:=shape(self,"sphere",Vector3.ZERO,Vector3(0.48,0.07,1.8),mat("crestfoam",Color("#d7f1f4"),0.72))
+		var f:=shape(self,"sphere",Vector3.ZERO,Vector3(0.52,0.08,2.0),mat("crestfoam",Color("#e6f8fa"),0.72))
 		boundary.append(f)
 
 func tree(parent:Node3D,scale_factor:float=1.0)->Node3D:
@@ -147,9 +192,22 @@ func mountain(at:Vector3,width:float,height:float)->void:
 
 func build_alpine_scene()->void:
 	# Framing valley peaks remain distant; terrain/obstacles scroll in course coordinates.
-	for i in 5:
+	sun_orb(Vector3(-34,28,-140),6.5)
+	sky_clouds(25.0,-96.0,64.0,6)
+	for i in 7:
 		var side:float=-1 if i%2==0 else 1
-		mountain(Vector3(side*(17+float(i/2)*14),-26,-105-float(i%3)*8),26.0+float(i%3)*5,33.0+float(i%2)*9)
+		mountain(Vector3(side*(16+float(i/2)*13),-26,-104-float(i%3)*9),25.0+float(i%3)*5,31.0+float(i%2)*10)
+	# Warm alpine chalet by the start gate.
+	var wood:=mat("chalet_wood",Color("#9a6a46"),0.86,0.0,"bark")
+	var plaster:=mat("chalet_plaster",Color("#f1e6d2"),0.88)
+	shape(self,"box",Vector3(8.9,0.95,1.2),Vector3(3.4,2.2,2.9),plaster)
+	shape(self,"box",Vector3(8.9,0.5,1.2),Vector3(3.55,1.0,3.05),wood)
+	shape(self,"cone",Vector3(8.9,2.55,1.2),Vector3(4.5,1.5,3.9),mat("chalet_roof",Color("#e9f2f8"),0.9))
+	shape(self,"sphere",Vector3(8.9,3.35,1.2),Vector3(0.9,0.55,0.7),mat("chalet_roof",Color("#e9f2f8"),0.9))
+	for wx in [8.15,9.65]:
+		shape(self,"box",Vector3(wx,1.15,2.67),Vector3(0.62,0.62,0.06),glow("chalet_window",Color("#ffcf7e"),1.05,0.5))
+	shape(self,"box",Vector3(8.9,0.72,2.68),Vector3(0.56,1.15,0.06),mat("chalet_door",Color("#5e3f2b"),0.8,0.0,"wood"))
+	shape(self,"box",Vector3(10.6,1.0,1.2),Vector3(0.42,1.7,0.42),mat("chimney",Color("#8c8078"),0.9))
 	for side in [-1,1]:
 		for i in 12:
 			var t:=tree(self,0.82+float((i*13+side+2)%7)*0.095)
@@ -278,7 +336,7 @@ func build_effects()->void:
 		var node:=shape(self,"sphere",Vector3.ZERO,Vector3.ONE*0.08,spray_m)
 		node.visible=false
 		spray.append({"node":node,"p":Vector3.ZERO,"v":Vector3.ZERO,"life":0.0,"size":0.09})
-	var wake_m:=mat("wake",Color("#c2e8ea") if kind=="surf" else Color("#7295b0"),0.90)
+	var wake_m:=mat("wake",Color("#e2f7f8") if kind=="surf" else Color("#9cc0db"),0.88)
 	for i in 26:
 		var g:=group(self)
 		if kind=="surf":

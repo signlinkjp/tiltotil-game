@@ -93,6 +93,7 @@ func run()->void:
 	check(v.walls_body.get_child_count()==v.layout.wall_runs.size(),"single static wall body with merged hulls")
 	check(v.wall_multimesh.multimesh.instance_count==v.layout.wall_runs.size() and v.cap_multimesh.multimesh.instance_count==v.layout.wall_runs.size(),"wall and cap batch draw instances")
 	check(v.wall_multimesh.material_override is ShaderMaterial and v.ball_mesh.material_override is ShaderMaterial,"wood and steel procedural shaders")
+	check(v.backdrop!=null and v.backdrop.material_override is ShaderMaterial and v.materials.has("goal_halo"),"studio backdrop and goal halo decor")
 	check(v.beads.size()==10 and v.ball_mesh.mesh.radial_segments==20,"low quality particle and sphere budgets")
 	check(st.camera.projection==Camera3D.PROJECTION_ORTHOGONAL and st.camera.keep_aspect==Camera3D.KEEP_HEIGHT,"fixed orthographic camera")
 	var start:=st.ball.position
@@ -211,7 +212,7 @@ func run()->void:
 	check(loop.data.size()==64000 and loop.loop_mode==AudioStreamWAV.LOOP_FORWARD,"maze generated rolling loop")
 	snd.update_maze_bed(2.0,{"sfx":false,"sfx_volume":1.0})
 	snd.game_cue("maze_hit",{"sfx":false,"vibration":false})
-	check(snd.flight_loops.is_empty() and snd.cues.is_empty() and not snd.flight_bed.playing,"T-set disables maze audio/haptic requests")
+	check(snd.flight_loops.is_empty() and snd.cues.is_empty() and not snd.flight_bed.playing,"Settings disables maze audio/haptic requests")
 	snd.update_maze_bed(2.0,{"sfx":true,"sfx_volume":0.5})
 	check(snd.flight_loops.has("maze") and snd.flight_bed.playing,"rolling sound lazy generated and started")
 	snd.update_maze_bed(0.01,{"sfx":true,"sfx_volume":0.5})
