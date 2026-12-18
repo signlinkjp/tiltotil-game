@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform float detail_quality = 0.0;
 render_mode unshaded,cull_disabled,depth_draw_never;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){
@@ -15,4 +16,9 @@ void fragment(){
  vec2 cell=UV*vec2(270,180);
  float star=step(0.988,hash(floor(cell)))*(1.0-smoothstep(0.03,0.21,length(fract(cell)-0.5)));
  ALBEDO=col+vec3(star*0.72)+vec3(0.05,0.03,0.10)*band;
+	if(detail_quality>0.0){
+	float filament=pow(noise(p*17.0+vec2(n*2.5,-n)),2.0)*band;
+ float dust=noise(p*39.0)*band;
+ ALBEDO+=detail_quality*(vec3(0.10,0.04,0.18)*filament+vec3(0.015,0.035,0.065)*dust);
+	}
 }

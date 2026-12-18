@@ -1,5 +1,6 @@
 extends Node3D
 const Sim=preload("res://scripts/glide_sim.gd")
+const Premium=preload("res://scripts/premium_material.gd")
 const OCEAN=preload("res://assets/ocean_glide.gdshader")
 const SNOW=preload("res://assets/snow_glide.gdshader")
 const TEX={"board":"res://assets/textures/surf_glide.png","ski":"res://assets/textures/ski_glide.png","rock":"res://assets/textures/alpine_rock.png","cloth":"res://assets/textures/cloth.png","bark":"res://assets/textures/bark.png"}
@@ -40,7 +41,7 @@ var active:=true
 func setup(sim:Sim,p_quality:String,seed_value:int)->void:
 	kind=sim.kind
 	quality=p_quality
-	segments=32 if quality=="high" else 24 if quality=="medium" else 16
+	segments=40 if quality=="high" else 24 if quality=="medium" else 16
 	rng.seed=seed_value
 	build_surface()
 	if kind=="surf": build_ocean_scene()
@@ -56,7 +57,7 @@ func mat(key:String,color:Color,rough:float=0.7,metallic:float=0.0,tex:String=""
 		m.albedo_color=color
 		m.roughness=rough
 		m.metallic=metallic
-		if TEX.has(tex): m.albedo_texture=load(TEX[tex])
+		if TEX.has(tex): Premium.apply(m,TEX[tex],quality)
 		mats[key]=m
 	return mats[key]
 
@@ -118,13 +119,14 @@ func sun_orb(at:Vector3,radius:float,color:=Color("#ffe9a8"))->void:
 func build_surface()->void:
 	var mesh:=PlaneMesh.new()
 	mesh.size=Vector2(58 if kind=="surf" else 42,128)
-	mesh.subdivide_width=80 if quality=="high" else 60 if quality=="medium" else 44
-	mesh.subdivide_depth=112 if quality=="high" else 84 if quality=="medium" else 64
+	mesh.subdivide_width=96 if quality=="high" else 60 if quality=="medium" else 44
+	mesh.subdivide_depth=136 if quality=="high" else 84 if quality=="medium" else 64
 	terrain=MeshInstance3D.new()
 	terrain.mesh=mesh
 	terrain.position.z=-49.0
 	terrain_mat=ShaderMaterial.new()
 	terrain_mat.shader=OCEAN if kind=="surf" else SNOW
+	terrain_mat.set_shader_parameter("detail_quality",1.0 if quality=="high" else 0.45 if quality=="medium" else 0.0)
 	terrain.material_override=terrain_mat
 	add_child(terrain)
 	if kind=="surf":
@@ -406,6 +408,7 @@ func update_world(sim:Sim)->void:
 		if g.visible:
 			var px:=float(o.x)
 			g.position=Vector3(px,sim.height_at(px,d)-ref_y,z)
+			g.scale=Vector3(Sim.OBSTACLE_SCALE,1.0,Sim.OBSTACLE_SCALE)
 			m.a.visible=o.kind in ["buoy","tree"]
 			m.b.visible=not m.a.visible
 	surface_updates+=1

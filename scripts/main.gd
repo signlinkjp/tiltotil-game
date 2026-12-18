@@ -12,6 +12,8 @@ const ScrollView = preload("res://scripts/scroll_view.gd")
 const Backdrop = preload("res://scripts/backdrop.gd")
 const TiltGuide = preload("res://scripts/tilt_guide.gd")
 const TiltIcon = preload("res://scripts/tilt_icon.gd")
+const LiveCoach = preload("res://scripts/live_coach.gd")
+var live_coach:=LiveCoach.new()
 var settings = Settings.new()
 var motion = Motion.new()
 var sound: Node
@@ -654,13 +656,14 @@ func start_game() -> void:
 	frame_tick_us=0
 	hud_wait=0.0
 	if not pending_resume:
+		live_coach.reset()
 		var started:=Time.get_ticks_usec()
 		session_counter+=1
 		stage=Stage.new()
 		add_child(stage)
 		active_quality=quality_policy.begin(selected.id,settings.values.quality)
 		stage.setup(selected,active_quality,Time.get_ticks_msec()+session_counter)
-		get_viewport().msaa_3d = Viewport.MSAA_2X if active_quality=="high" else Viewport.MSAA_DISABLED
+		get_viewport().msaa_3d = Viewport.MSAA_4X if active_quality=="high" else Viewport.MSAA_2X if active_quality=="medium" else Viewport.MSAA_DISABLED
 		if is_instance_valid(qa):
 			qa.begin(selected.id,active_quality,selected.land,float(Time.get_ticks_usec()-started)/1000.0,motion.axis_mode)
 			audio_sfx_before=sound.effect_count
@@ -707,7 +710,7 @@ func start_game() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer)
 	guide = TiltGuide.new()
-	guide.setup(selected.guide_ja, selected.guide_en, settings.values.language=="en", selected.axes, accent.lightened(0.25), theme.default_font)
+	guide.setup(selected.guide_ja, selected.guide_en, settings.values.language=="en", selected.axes, accent.lightened(0.25), theme.default_font,true)
 	if selected.land:
 		top.add_child(guide)
 	else:
@@ -776,7 +779,10 @@ func update_hud() -> void:
 	if is_instance_valid(time_bar):
 		time_bar.value = clampf((stage.DURATION - stage.time) / stage.DURATION * 100.0, 0.0, 100.0)
 	if is_instance_valid(guide):
-		guide.set_tilt(motion.output)
+		var cue:=live_coach.update(stage)
+		var physical:=LiveCoach.physical_command(cue.command,motion.invert_x,motion.invert_y)
+		guide.set_tilt(LiveCoach.physical_command(motion.output,motion.invert_x,motion.invert_y))
+		guide.set_commentary(LiveCoach.instruction(cue,settings.values.language=="en",motion.invert_x,motion.invert_y),cue,physical,settings.values.language=="en")
 
 func hide_world() -> void:
 	if is_instance_valid(stage):

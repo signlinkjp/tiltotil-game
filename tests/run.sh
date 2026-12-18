@@ -23,3 +23,7 @@ grep -qE '^RESULT [0-9]+ passed / 0 failed$' "$LOG"
 "$GODOT" --headless --path . --script tests/test_device_qa.gd 2>&1 | tee "$LOG"
 if grep -Eq 'SCRIPT ERROR|ERROR:|FAIL |WARNING:' "$LOG"; then exit 1; fi
 grep -qE '^RESULT [0-9]+ passed / 0 failed$' "$LOG"
+
+"$GODOT" --headless --path . --script tests/test_live_coach.gd 2>&1 | tee "$LOG"
+if grep -Eq 'SCRIPT ERROR|ERROR:|FAIL |WARNING:' "$LOG"; then exit 1; fi
+grep -qE '^RESULT [0-9]+ passed / 0 failed$' "$LOG"

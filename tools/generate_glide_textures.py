@@ -1,10 +1,14 @@
 """Original procedural texture maps (only required for art regeneration)."""
 from pathlib import Path
+import sys
 import numpy as np
 from PIL import Image
-out=Path(__file__).resolve().parents[1]/'assets/textures';out.mkdir(exist_ok=True)
+out=Path(__file__).resolve().parents[1]/'assets/textures'
+hd='--hd' in sys.argv
+if hd: out=out/'hd'
+out.mkdir(exist_ok=True,parents=True)
 rng=np.random.default_rng(1218)
-n=256
+n=512 if hd else 256
 y,x=np.mgrid[0:n,0:n]/n
 def save(name,arr):
     Image.fromarray(np.clip(arr,0,255).astype('uint8')).save(out/f'{name}.png',optimize=True)

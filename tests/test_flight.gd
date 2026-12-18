@@ -155,9 +155,9 @@ func run()->void:
 		check(st.done and not st.success and v.crash_clock>=1.15,id+" delayed failure result")
 		root.remove_child(st);st.free();await process_frame
 		var hi:=Stage.new();root.add_child(hi);hi.setup(game(id),"high",123);hi.set_active(true)
-		check(hi.flight_visual.segments==32 and hi.flight_visual.particles.size()==36,id+" high detail selected")
-		if id=="bird":check(hi.flight_visual.terrain.mesh.subdivide_width==96,"bird higher tessellation")
-		if id=="space":check(hi.flight_visual.starfield.multimesh.instance_count==150,"space higher star density")
+		check(hi.flight_visual.segments==40 and hi.flight_visual.particles.size()==36,id+" high detail selected")
+		if id=="bird":check(hi.flight_visual.terrain.mesh.subdivide_width==112,"bird higher tessellation")
+		if id=="space":check(hi.flight_visual.starfield.multimesh.instance_count==220,"space higher star density")
 		for i in 2100:
 			hi.flight_sim.step(DT,Pilot.pilot(hi.flight_sim))
 			if hi.flight_sim.terminal:break

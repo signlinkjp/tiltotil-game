@@ -6,6 +6,7 @@ const GRAVITY:=9.81
 const SURF_CRESTRANGE:=1.15
 const SKI_WIDTH:=5.55
 const MAX_DISTANCE:=940.0
+const OBSTACLE_SCALE:=1.06
 var kind: String
 var elapsed:=0.0
 var accumulator:=0.0
@@ -57,7 +58,7 @@ func setup(game_id: String, seed_value: int) -> void:
 			o_kind="tree" if course.size()%3!=1 else "rock"
 		var radius:=0.54 if o_kind in ["buoy","rock"] else 0.68 if o_kind=="tree" else 0.80
 		var top:=0.88 if o_kind=="buoy" else 0.50 if o_kind=="rock" else 0.42 if o_kind=="driftwood" else 3.8
-		course.append({"s":at,"x":course_center(at)+lateral,"radius":radius,"top":top,"kind":o_kind})
+		course.append({"s":at,"x":course_center(at)+lateral,"radius":radius*OBSTACLE_SCALE,"top":top,"kind":o_kind})
 		at+=rng.randf_range(18.0,24.5) if kind=="surf" else rng.randf_range(24.0,30.0)
 
 func course_center(at: float) -> float:

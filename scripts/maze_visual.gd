@@ -51,6 +51,7 @@ func material(key:String,col:Color,rough:=0.68,metal:=0.0,emission:=0.0)->Standa
 func wood(key:String,light:Color,dark:Color,grain:float,polish:float)->ShaderMaterial:
 	var m:=ShaderMaterial.new()
 	m.shader=WOOD
+	m.set_shader_parameter("detail_quality",1.0 if quality=="high" else 0.45 if quality=="medium" else 0.0)
 	m.set_shader_parameter("wood_light",light)
 	m.set_shader_parameter("wood_dark",dark)
 	m.set_shader_parameter("grain_scale",grain)
@@ -64,8 +65,8 @@ func mesh(key:String)->Mesh:
 			"sphere":
 				var s:=SphereMesh.new()
 				s.radius=0.5;s.height=1.0
-				s.radial_segments=40 if quality=="high" else 28 if quality=="medium" else 20
-				s.rings=20 if quality=="high" else 14 if quality=="medium" else 10
+				s.radial_segments=56 if quality=="high" else 28 if quality=="medium" else 20
+				s.rings=28 if quality=="high" else 14 if quality=="medium" else 10
 				meshes[key]=s
 			"bead":
 				var s:=SphereMesh.new()
@@ -85,7 +86,7 @@ func shape(parent:Node3D,key:String,p:Vector3,size:Vector3,m:Material)->MeshInst
 
 func ring(parent:Node3D,rad:float,thick:float,p:Vector3,m:Material)->MeshInstance3D:
 	var t:=TorusMesh.new()
-	t.inner_radius=rad-thick*0.5;t.outer_radius=rad+thick*0.5;t.rings=48 if quality=="high" else 32;t.ring_segments=8
+	t.inner_radius=rad-thick*0.5;t.outer_radius=rad+thick*0.5;t.rings=64 if quality=="high" else 32;t.ring_segments=8
 	var n:=MeshInstance3D.new();n.mesh=t;n.material_override=m;n.position=p;n.scale.y=0.34
 	n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;parent.add_child(n);return n
 
@@ -167,7 +168,7 @@ func build_markers()->void:
 	goal_material=material("goal",Color("#72e5bd"),0.28,0.25,0.65)
 	shape(self,"cylinder",goal,Vector3(1.15,0.022,1.15),base)
 	goal_ring=Node3D.new();goal_ring.position=goal+Vector3(0,0.025,0);add_child(goal_ring)
-	ring(goal_ring,0.55,0.085,Vector3.ZERO,goal_material)
+	ring(goal_ring,0.52,0.085,Vector3.ZERO,goal_material)
 	ring(goal_ring,0.31,0.035,Vector3.ZERO,goal_material)
 	shape(goal_ring,"cylinder",Vector3(0,0.005,0),Vector3(0.22,0.025,0.22),goal_material)
 	# Soft static halo around the goal; the bright pulse ring animates only on clear.

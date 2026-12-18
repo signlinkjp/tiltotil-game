@@ -8,6 +8,10 @@ const BIRD_WIDTH:=23.0
 const SPACE_WIDTH:=24.0
 const SKY_START:=510.0
 const CHUTE_HEIGHT:=112.0
+const BIRD_RING_RADIUS:=3.95
+const SKY_RING_RADIUS:=7.15
+const ASTEROID_SCALE:=1.06
+const LANDING_RADIUS:=14.1
 var kind: String
 var rng:=RandomNumberGenerator.new()
 var phase:=0.0
@@ -54,7 +58,7 @@ func setup(id:String,seed_value:int)->void:
 			var d:=54.0
 			while d<1100:
 				var target:=Vector3(center(d)+rng.randf_range(-6,6),27+4*sin(d*0.017+phase)+rng.randf_range(-2.5,2.5),d)
-				course.append({"p":target,"radius":4.2,"kind":"ring"})
+				course.append({"p":target,"radius":BIRD_RING_RADIUS,"kind":"ring"})
 				d+=rng.randf_range(34,42)
 		"space":
 			pos=Vector3.ZERO;vel=Vector3(0,0,30)
@@ -62,7 +66,7 @@ func setup(id:String,seed_value:int)->void:
 			while d<1650:
 				var target:=Vector3(rng.randf_range(-16,16),rng.randf_range(-12,12),d)
 				if course.is_empty():target=Vector3(-9,3,d)
-				course.append({"p":target,"radius":rng.randf_range(2.0,4.0),"kind":"asteroid","spin":rng.randf_range(-0.8,0.8)})
+				course.append({"p":target,"radius":rng.randf_range(2.0,4.0)*ASTEROID_SCALE,"kind":"asteroid","spin":rng.randf_range(-0.8,0.8)})
 				d+=rng.randf_range(50,65)
 		"sky":
 			pos=Vector3(0,SKY_START,0);vel=Vector3(0,-13,7.0)
@@ -71,7 +75,7 @@ func setup(id:String,seed_value:int)->void:
 				var f:=(SKY_START-h)/SKY_START
 				# Rings are horizontal gates; a broad forward lane approximates natural glide.
 				var target:=Vector3(8*sin(f*7.0+phase)+rng.randf_range(-2.0,2.0),h,(SKY_START-h)*0.40+rng.randf_range(-2,2))
-				course.append({"p":target,"radius":7.5,"kind":"ring"})
+				course.append({"p":target,"radius":SKY_RING_RADIUS,"kind":"ring"})
 				h-=43
 			landing_target=Vector2(7*sin(7+phase),216+rng.randf_range(-4,4))
 	speed=vel.length()
@@ -119,7 +123,7 @@ func tick(dt:float,t:Vector2)->void:
 	if kind=="sky" and not terminal and pos.y<=0.0:
 		pos.y=0.0
 		landing_error=Vector2(pos.x,pos.z).distance_to(landing_target)
-		end_run(chute_open>=0.9 and landing_error<=15.0 and absf(vel.y)<11.5,"landed" if chute_open>=0.9 and landing_error<=15.0 and absf(vel.y)<11.5 else "missed_landing")
+		end_run(chute_open>=0.9 and landing_error<=LANDING_RADIUS and absf(vel.y)<11.5,"landed" if chute_open>=0.9 and landing_error<=LANDING_RADIUS and absf(vel.y)<11.5 else "missed_landing")
 	if not pos.is_finite() or not vel.is_finite():
 		end_run(false,"invalid")
 

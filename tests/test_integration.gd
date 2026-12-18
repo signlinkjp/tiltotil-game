@@ -136,9 +136,11 @@ func run()->void:
 	cleanup(FILE)
 
 	var q:=Quality.new()
-	check(q.begin("maze","auto")=="low","auto conservative cold start")
+	check(q.begin("maze","auto")=="high","auto premium cold start")
 	observe(q,1.0/60,200);q.finish()
-	check(q.begin("maze","auto")=="low","short run cannot promote")
+	check(q.begin("maze","auto")=="high","short run cannot demote")
+	observe(q,0.04,260);q.finish()
+	check(q.begin("maze","auto")=="low","severely slow run falls back on next run")
 	observe(q,1.0/60,650);q.finish()
 	check(q.begin("maze","auto")=="low","single good run cannot promote")
 	observe(q,1.0/60,650);q.finish()
@@ -147,7 +149,7 @@ func run()->void:
 	check(q.chosen=="medium","live quality never switches")
 	q.finish()
 	check(q.begin("maze","auto")=="low","slow run lowers next run")
-	check(q.begin("bird","auto")=="low","quality independent per game")
+	check(q.begin("bird","auto")=="high","quality independent per game")
 	check(q.begin("maze","high")=="high","explicit High honored")
 	observe(q,0.05,300);q.finish()
 	check(q.begin("maze","medium")=="medium","explicit Medium honored")
@@ -346,8 +348,8 @@ func run()->void:
 		app.set_ready(true)
 		app.start_game()
 		check(app.screen=="play" and no_buttons(app.root),data.id+" play has no operation buttons after guide overlay")
-		check(is_instance_valid(app.guide) and String(app.guide.text_label.text)==String(data.guide_ja),data.id+" in-play tilt guide shows the game's instruction")
-		check(_has_text(app.root,data.guide_ja),data.id+" guide text present in play tree")
+		check(is_instance_valid(app.guide) and app.guide.coach_mode and not app.guide.text_label.text.is_empty(),data.id+" in-play live coach shows an instruction")
+		check(_has_text(app.root,app.guide.text_label.text),data.id+" dynamic instruction present in play tree")
 		check(_glyphs_ok(font,app.root),data.id+" play glyphs renderable")
 		var hud_pos:Vector2=app.hud_card.get_global_rect().position
 		var cam:Camera3D=app.stage.camera

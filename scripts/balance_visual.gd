@@ -1,6 +1,7 @@
 extends Node3D
 # Original procedural assets: shared meshes, PBR materials, bounded props/particles.
 const Sim = preload("res://scripts/balance_sim.gd")
+const Premium=preload("res://scripts/premium_material.gd")
 const RIVER = preload("res://assets/river.gdshader")
 const TEXTURES = {
 	"bark":"res://assets/textures/bark.png",
@@ -46,7 +47,7 @@ var particle_clock := 0.0
 func setup(sim: Sim, p_quality: String, seed_value: int) -> void:
 	kind=sim.kind
 	quality=p_quality
-	segments=32 if quality=="high" else 24 if quality=="medium" else 16
+	segments=40 if quality=="high" else 24 if quality=="medium" else 16
 	rng.seed=seed_value
 	match kind:
 		"log": build_log()
@@ -65,7 +66,7 @@ func mat(key: String, color: Color, roughness: float=0.7, metallic: float=0.0, t
 		m.albedo_color=color
 		m.roughness=roughness
 		m.metallic=metallic
-		if TEXTURES.has(texture_id): m.albedo_texture=load(TEXTURES[texture_id])
+		if TEXTURES.has(texture_id): Premium.apply(m,TEXTURES[texture_id],quality)
 		mat_cache[key]=m
 	return mat_cache[key]
 
@@ -171,6 +172,7 @@ func lathe(parent: Node3D, profile: Array[Vector2], material: Material, name_key
 					st.set_uv(item[1])
 					st.add_vertex(item[0])
 		st.generate_normals()
+		st.generate_tangents()
 		mesh_cache[name_key]=st.commit()
 	var m:=MeshInstance3D.new()
 	m.mesh=mesh_cache[name_key]
@@ -199,6 +201,7 @@ func disc(parent: Node3D, radius: float, material: Material) -> MeshInstance3D:
 			st.set_uv(Vector2(0.5,0.5)+v*0.5)
 			st.add_vertex(Vector3(v.x*radius,v.y*radius,0))
 	st.generate_normals()
+	st.generate_tangents()
 	var m:=MeshInstance3D.new()
 	m.mesh=st.commit()
 	m.material_override=material
@@ -220,13 +223,14 @@ func tree(at: Vector3, height: float) -> void:
 func build_log() -> void:
 	var plane:=PlaneMesh.new()
 	plane.size=Vector2(20,39)
-	plane.subdivide_width=20 if quality=="high" else 10
-	plane.subdivide_depth=32 if quality=="high" else 16
+	plane.subdivide_width=36 if quality=="high" else 10
+	plane.subdivide_depth=52 if quality=="high" else 16
 	var water_plane:=MeshInstance3D.new()
 	water_plane.mesh=plane
 	water_plane.position=Vector3(0,-0.25,-7)
 	river_material=ShaderMaterial.new()
 	river_material.shader=RIVER
+	river_material.set_shader_parameter("detail_quality",1.0 if quality=="high" else 0.45 if quality=="medium" else 0.0)
 	water_plane.material_override=river_material
 	add_child(water_plane)
 	var grass:=mat("bank",Color("#5f8352"),0.95)

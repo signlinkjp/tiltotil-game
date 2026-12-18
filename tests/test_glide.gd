@@ -136,7 +136,7 @@ func run()->void:
 		check(s.done and not s.success and v.crash_clock>=1.15,id+" crash animation then failure result")
 		root.remove_child(s);s.free();await process_frame
 		var hi:=Stage.new();root.add_child(hi);hi.setup(data(id),"high",123);hi.set_active(true)
-		check(hi.glide_visual.terrain.mesh.subdivide_width==80 and hi.glide_visual.spray.size()==40,id+" high quality detail scales")
+		check(hi.glide_visual.terrain.mesh.subdivide_width==96 and hi.glide_visual.spray.size()==40,id+" high quality detail scales")
 		# Advance authoritative physics directly and then sync through the stage.
 		for i in 2099:hi.glide_sim.step(DT,pilot(hi.glide_sim))
 		hi.advance(DT,pilot(hi.glide_sim))

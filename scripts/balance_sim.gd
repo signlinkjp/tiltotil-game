@@ -11,6 +11,10 @@ const PAN_RADIUS := 1.38
 const FOOD_RADIUS := 0.66
 const MAX_TOWER := 14
 const PERSON_H := 1.30
+const LOG_WAVE_SCALE := 1.06
+const GLASS_OBSTACLE_WIDTH := 0.96
+const PAN_CATCH_FACTOR := 0.89
+const TOWER_WIND_SCALE := 1.06
 var kind := ""
 var elapsed := 0.0
 var accumulator := 0.0
@@ -69,7 +73,7 @@ func setup(id: String, seed_value: int) -> void:
 		var d := 13.0
 		for i in 20:
 			var lane := (i+rng.randi_range(0,2))%3
-			course.append({"distance":d, "x":float(lane-1)*2.2,"width":0.9,"kind":"bump" if i%4==2 else "crate"})
+			course.append({"distance":d, "x":float(lane-1)*2.2,"width":GLASS_OBSTACLE_WIDTH,"kind":"bump" if i%4==2 else "crate"})
 			d += rng.randf_range(8.8,11.2)
 	if kind == "tower":
 		tower_offsets = [Vector2.ZERO,Vector2.ZERO]
@@ -100,7 +104,7 @@ func end_run(success: bool, reason: String) -> void:
 func tick_log(dt: float, tilt: Vector2) -> void:
 	# Floating cylinder: wave torque, displaced rider torque, restoring torque and angular drag.
 	var difficulty := 1.0+minf(elapsed/35.0,1.5)*0.8
-	var wave_torque := (sin(elapsed*1.85+wave_phase)*0.74+sin(elapsed*3.6)*0.32)*difficulty
+	var wave_torque := (sin(elapsed*1.85+wave_phase)*0.74+sin(elapsed*3.6)*0.32)*difficulty*LOG_WAVE_SCALE
 	log_omega += (wave_torque+player.x*1.5-log_roll*2.7-log_omega*1.65)*dt
 	log_roll = clampf(log_roll+log_omega*dt,-1.0,1.0)
 	log_heave = sin(elapsed*2.3+wave_phase)*0.13+sin(elapsed*4.2)*0.035
@@ -218,7 +222,7 @@ func tick_pan(dt: float, tilt: Vector2) -> void:
 		if food_vel.y<0.0 and food.y<=surface_y:
 			var landed_face := posmod(roundi(food_angle/PI),2)
 			var flat := absf(cos(food_angle))>0.86
-			if rel.length()<=PAN_RADIUS-FOOD_RADIUS*0.82 and flat:
+			if rel.length()<=PAN_RADIUS-FOOD_RADIUS*PAN_CATCH_FACTOR and flat:
 				airborne=false
 				food.y=surface_y
 				food_vel=Vector3.ZERO
@@ -237,7 +241,7 @@ func tick_tower(dt: float, tilt: Vector2) -> void:
 	# Coupled damped pendulum chain: positions are horizontal offsets relative to the layer below.
 	# Height increases the wind leverage and instability; 2-axis control acts through the base.
 	var difficulty := 1.0+float(tower_count-2)*0.075
-	var wind := Vector2(sin(elapsed*1.8+wave_phase)*0.52+sin(elapsed*3.1)*0.14,cos(elapsed*1.22)*0.30)*difficulty
+	var wind := Vector2(sin(elapsed*1.8+wave_phase)*0.52+sin(elapsed*3.1)*0.14,cos(elapsed*1.22)*0.30)*difficulty*TOWER_WIND_SCALE
 	for i in tower_count:
 		var lower := tower_offsets[i-1] if i>0 else Vector2.ZERO
 		var upper := tower_offsets[i+1] if i<tower_count-1 else tower_offsets[i]

@@ -1,5 +1,6 @@
 extends Node3D
 const Sim=preload("res://scripts/flight_sim.gd")
+const Premium=preload("res://scripts/premium_material.gd")
 const CANYON=preload("res://assets/canyon_flight.gdshader")
 const DROPZONE=preload("res://assets/dropzone_flight.gdshader")
 const NEBULA=preload("res://assets/nebula_flight.gdshader")
@@ -42,7 +43,7 @@ var ref_y:=0.0
 
 func setup(s:Sim,q:String,seed_value:int)->void:
 	kind=s.kind;quality=q;rng.seed=seed_value
-	segments=32 if q=="high" else 24 if q=="medium" else 16
+	segments=40 if q=="high" else 24 if q=="medium" else 16
 	rig=group(self)
 	match kind:
 		"bird":build_bird();build_canyon()
@@ -114,7 +115,7 @@ func rock_point(lat:float,lon:float)->Vector3:
 
 func rock_mesh()->ArrayMesh:
 	var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n:=14 if quality=="high" else 10
+	var n:=18 if quality=="high" else 10
 	for i in n:
 		for j in n*2:
 			var a:=rock_point(PI*i/n,TAU*j/(n*2))
@@ -135,7 +136,7 @@ func wing_mesh()->ArrayMesh:
 func torus(parent:Node3D,r:float,m:Material,vertical:bool)->MeshInstance3D:
 	var key:="ring"+str(r)
 	if not meshes.has(key):
-		var t:=TorusMesh.new();t.inner_radius=r-0.22;t.outer_radius=r+0.22;t.rings=48 if quality=="high" else 32;t.ring_segments=10 if quality=="high" else 8;meshes[key]=t
+		var t:=TorusMesh.new();t.inner_radius=r-0.22;t.outer_radius=r+0.22;t.rings=64 if quality=="high" else 32;t.ring_segments=10 if quality=="high" else 8;meshes[key]=t
 	var node:=mesh_node(parent,meshes[key],m)
 	if vertical:node.rotation_degrees.x=90
 	return node
@@ -191,8 +192,9 @@ func cloud(parent:Node3D)->Node3D:
 	return n
 
 func build_canyon()->void:
-	var m:=PlaneMesh.new();m.size=Vector2(112,300);m.subdivide_width=96 if quality=="high" else 64 if quality=="medium" else 48;m.subdivide_depth=128 if quality=="high" else 88 if quality=="medium" else 64
+	var m:=PlaneMesh.new();m.size=Vector2(112,300);m.subdivide_width=112 if quality=="high" else 64 if quality=="medium" else 48;m.subdivide_depth=152 if quality=="high" else 88 if quality=="medium" else 64
 	terrain_mat=ShaderMaterial.new();terrain_mat.shader=CANYON
+	terrain_mat.set_shader_parameter("detail_quality",1.0 if quality=="high" else 0.45 if quality=="medium" else 0.0)
 	terrain=mesh_node(self,m,terrain_mat,Vector3(0,0,-125))
 	terrain.custom_aabb=AABB(Vector3(-56,-70,-150),Vector3(112,140,300))
 	var n:=36 if quality=="high" else 24 if quality=="medium" else 16
@@ -227,12 +229,20 @@ func build_ship()->void:
 		engines.append(ex)
 		shape(g,"wing",Vector3(0.2,0.35,0.44),Vector3(0.52,0.8,0.50),edge,Vector3(0,0,65))
 		shape(g,"box",Vector3(1.50,0.075,0.63),Vector3(0.13,0.10,0.59),accent)
+		if quality=="high":
+			# Small panel seams, navigation lights and engine collar without changing the hull.
+			var seam:=mat("hull_seam",Color("#283b49"),0.44,0.40)
+			var nav:=mat("nav"+str(side),Color("#ff9e78") if side<0 else Color("#8df5de"),0.24,0.10,1.7)
+			shape(g,"box",Vector3(0.86,0.115,0.22),Vector3(0.64,0.025,0.035),seam)
+			shape(g,"box",Vector3(1.31,0.11,0.56),Vector3(0.03,0.025,0.64),seam)
+			shape(g,"sphere",Vector3(1.75,0.07,0.86),Vector3.ONE*0.12,nav)
+			shape(g,"cylinder",Vector3(0.7,0,1.15),Vector3(0.61,0.055,0.61),body,Vector3(90,0,0))
 
 func build_space()->void:
 	var quad:=QuadMesh.new();quad.size=Vector2(1800,1300)
-	var neb:=ShaderMaterial.new();neb.shader=NEBULA
+	var neb:=ShaderMaterial.new();neb.shader=NEBULA;neb.set_shader_parameter("detail_quality",1.0 if quality=="high" else 0.45 if quality=="medium" else 0.0)
 	backdrop=mesh_node(self,quad,neb,Vector3(0,0,-320))
-	var pa:=ShaderMaterial.new();pa.shader=PLANET
+	var pa:=ShaderMaterial.new();pa.shader=PLANET;pa.set_shader_parameter("detail_quality",1.0 if quality=="high" else 0.45 if quality=="medium" else 0.0)
 	planet=shape(self,"sphere",Vector3(-63,33,-200),Vector3.ONE*70,pa)
 	var atmo:=StandardMaterial3D.new()
 	atmo.albedo_color=Color(0.35,0.74,1.0,0.20)
@@ -254,8 +264,12 @@ func build_space()->void:
 	planet_ring=mesh_node(self,band,glow("planet_ring",Color("#d9c9a4"),0.35,0.9,0.1))
 	planet_ring.position=planet.position;planet_ring.rotation_degrees=Vector3(12,0,-18);planet_ring.scale=Vector3(1,0.045,1)
 	# One MultiMesh draw call for the independent star field.
-	var multi:=MultiMesh.new();multi.transform_format=MultiMesh.TRANSFORM_3D;multi.mesh=mesh("sphere")
-	multi.instance_count=150 if quality=="high" else 100 if quality=="medium" else 65
+	# Stars cover tiny screen areas; keep this dense field a single cheap batch.
+	var point_mesh:=SphereMesh.new()
+	point_mesh.radius=0.5;point_mesh.height=1.0
+	point_mesh.radial_segments=8;point_mesh.rings=4
+	var multi:=MultiMesh.new();multi.transform_format=MultiMesh.TRANSFORM_3D;multi.mesh=point_mesh
+	multi.instance_count=220 if quality=="high" else 100 if quality=="medium" else 65
 	for i in multi.instance_count:
 		var p:=Vector3(rng.randf_range(-122,122),rng.randf_range(-85,85),rng.randf_range(-275,-25))
 		var sz:=rng.randf_range(0.08,0.33)
@@ -264,6 +278,7 @@ func build_space()->void:
 
 func build_diver()->void:
 	var suit:=mat("jumpsuit",Color("#f28b36"),0.76)
+	if quality=="high":Premium.apply(suit,"res://assets/textures/cloth.png",quality)
 	var trim:=mat("knees",Color("#28435b"),0.82)
 	var helmet:=mat("helmet",Color("#e4e9e9"),0.40,0.20)
 	var visor:=mat("visor",Color("#28718e"),0.24,0.38)
@@ -293,6 +308,7 @@ func build_diver()->void:
 	cloth.vertex_color_use_as_albedo=true
 	cloth.cull_mode=BaseMaterial3D.CULL_DISABLED
 	cloth.roughness=0.82
+	if quality=="high":Premium.apply(cloth,"res://assets/textures/cloth.png",quality)
 	mesh_node(canopy,canopy_mesh(),cloth)
 
 	for side in [-1,1]:
@@ -310,26 +326,30 @@ func canopy_mesh()->ArrayMesh:
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Nine connected fabric cells with smoothly curved cross-section.
+	var cross_steps:=5 if quality=="high" else 3
+	var chord_steps:=12 if quality=="high" else 8
 	for cell in 9:
 		var col:=Color("#ed8439") if cell%3!=1 else Color("#edece6")
-		for i in 3:
-			for j in 8:
-				var x0:=-3.33+(float(cell)+float(i)/3.0)*0.74
-				var x1:=x0+0.74/3.0
-				var v0:=float(j)/8.0
-				var v1:=float(j+1)/8.0
+		for i in cross_steps:
+			for j in chord_steps:
+				var x0:=-3.33+(float(cell)+float(i)/cross_steps)*0.74
+				var x1:=x0+0.74/cross_steps
+				var v0:=float(j)/chord_steps
+				var v1:=float(j+1)/chord_steps
 				for p in [canopy_point(x0,v0),canopy_point(x1,v1),canopy_point(x1,v0),canopy_point(x0,v0),canopy_point(x0,v1),canopy_point(x1,v1)]:
-					st.set_color(col);st.add_vertex(p)
+					st.set_color(col);st.set_uv(Vector2((p.x+3.33)/6.66,p.z/2.75+0.5));st.add_vertex(p)
 	st.generate_normals()
+	st.generate_tangents()
 	return st.commit()
 
 func build_dropzone(s:Sim)->void:
 	var m:=PlaneMesh.new();m.size=Vector2(2500,2500)
 	terrain_mat=ShaderMaterial.new();terrain_mat.shader=DROPZONE
+	terrain_mat.set_shader_parameter("detail_quality",1.0 if quality=="high" else 0.45 if quality=="medium" else 0.0)
 	terrain=mesh_node(self,m,terrain_mat)
 	landing=group(self)
 	var gold:=glow("landing_mark",Color("#ffd067"),0.55,0.55)
-	var ring:=torus(landing,15.0,gold,false);ring.scale.y=0.24
+	var ring:=torus(landing,Sim.LANDING_RADIUS,gold,false);ring.scale.y=0.24
 	var ring2:=torus(landing,9.0,gold,false);ring2.scale.y=0.24
 	for k in 3:
 		var beam:=shape(landing,"cylinder",Vector3(0,10.0+k*5.0,0),Vector3(2.4-k*0.6,10.0,2.4-k*0.6),glow("landing_glow",Color("#ffe08a"),0.28))
@@ -363,7 +383,7 @@ func build_markers()->void:
 			shape(n,"rock",Vector3(0.46,-0.18,0.2),Vector3(0.88,0.76,0.82),rock2,Vector3(15,42,21))
 			shape(n,"rock",Vector3(-0.44,0.29,-0.2),Vector3(0.72,0.58,0.68),rock2,Vector3(18,3,7))
 		else:
-			var gate:=torus(n,4.2 if kind=="bird" else 7.5,gold,kind=="bird")
+			var gate:=torus(n,Sim.BIRD_RING_RADIUS if kind=="bird" else Sim.SKY_RING_RADIUS,gold,kind=="bird")
 			gate.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.visible=false;markers.append(n)
 

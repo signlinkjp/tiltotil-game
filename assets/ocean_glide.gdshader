@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform float detail_quality = 0.0;
 render_mode cull_disabled;
 uniform float progress=0.0;
 uniform float elapsed=0.0;
@@ -42,6 +43,12 @@ void fragment(){
 	float glint=pow(max(0.0,sin(x*1.7+d*0.9-elapsed*2.1)*sin(x*0.6-d*1.4+elapsed*1.6)),18.0);
 	ALBEDO=mix(deep,face,wall*0.84+0.22)+vec3(bands*0.11+zfoam+glint*0.20);
 	ALBEDO=mix(ALBEDO,vec3(0.88,0.98,1.0),foam*0.94);
+	if(detail_quality>0.0){
+	float micro=sin(x*17.0+d*9.2-elapsed*4.6)*sin(d*16.0-x*9.0+elapsed*3.1);
+	float fresnel=pow(1.0-max(0.0,dot(normalize(NORMAL),normalize(VIEW))),3.0);
+	float lacing=pow(max(0.0,sin(x*8.0+d*2.0+sin(d*4.0)*1.3-elapsed*2.5)),14.0);
+	ALBEDO+=detail_quality*(vec3(micro*0.017)+vec3(0.09,0.18,0.23)*fresnel+vec3(lacing*foam*0.11));
+	}
 	EMISSION=vec3(0.015,0.06,0.08)+vec3(glint*0.22);
 	ROUGHNESS=mix(0.22,0.6,foam);
 	METALLIC=0.02;

@@ -1,0 +1,152 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS log high mode/live coach integrated
+PASS log high 4x MSAA selected
+PASS log upgraded high geometry
+PASS log initial state guidance
+PASS log state -> log_center (-1.0, 0.0)
+PASS log log_center bilingual bundled glyphs (+ inversion=false)
+PASS log log_center bilingual bundled glyphs (+ inversion=true)
+PASS log Japanese coach/HUD within logical safe screen
+PASS log coach and HUD do not overlap
+PASS log guide text inside panel
+PASS log English coach fits wide/tall safe screen
+PASS log physical inversion and no simulation mutation
+PASS log terminal cue immediate
+PASS surf high mode/live coach integrated
+PASS surf high 4x MSAA selected
+PASS surf upgraded high surface shader
+PASS surf initial state guidance
+PASS surf state -> surf_crest (1.0, 0.0)
+PASS surf surf_crest bilingual bundled glyphs (+ inversion=false)
+PASS surf surf_crest bilingual bundled glyphs (+ inversion=true)
+PASS surf Japanese coach/HUD within logical safe screen
+PASS surf coach and HUD do not overlap
+PASS surf guide text inside panel
+PASS surf English coach fits wide/tall safe screen
+PASS surf physical inversion and no simulation mutation
+PASS surf terminal cue immediate
+PASS glass high mode/live coach integrated
+PASS glass high 4x MSAA selected
+PASS glass upgraded high geometry
+PASS glass initial state guidance
+PASS glass state -> glass_avoid (1.0, 0.0)
+PASS glass glass_avoid bilingual bundled glyphs (+ inversion=false)
+PASS glass glass_avoid bilingual bundled glyphs (+ inversion=true)
+PASS glass state -> glass_spill (0.0, 0.0)
+PASS glass glass_spill bilingual bundled glyphs (+ inversion=false)
+PASS glass glass_spill bilingual bundled glyphs (+ inversion=true)
+PASS glass Japanese coach/HUD within logical safe screen
+PASS glass coach and HUD do not overlap
+PASS glass guide text inside panel
+PASS glass English coach fits wide/tall safe screen
+PASS glass physical inversion and no simulation mutation
+PASS glass terminal cue immediate
+PASS ski high mode/live coach integrated
+PASS ski high 4x MSAA selected
+PASS ski upgraded high surface shader
+PASS ski initial state guidance
+PASS ski state -> ski_edge (-1.0, 0.0)
+PASS ski ski_edge bilingual bundled glyphs (+ inversion=false)
+PASS ski ski_edge bilingual bundled glyphs (+ inversion=true)
+PASS ski Japanese coach/HUD within logical safe screen
+PASS ski coach and HUD do not overlap
+PASS ski guide text inside panel
+PASS ski English coach fits wide/tall safe screen
+PASS ski physical inversion and no simulation mutation
+PASS ski terminal cue immediate
+PASS bird high mode/live coach integrated
+PASS bird high 4x MSAA selected
+PASS bird upgraded high flight geometry
+PASS bird initial state guidance
+PASS bird state -> bird_climb (0.0, -1.0)
+PASS bird bird_climb bilingual bundled glyphs (+ inversion=false)
+PASS bird bird_climb bilingual bundled glyphs (+ inversion=true)
+PASS bird Japanese coach/HUD within logical safe screen
+PASS bird coach and HUD do not overlap
+PASS bird guide text inside panel
+PASS bird English coach fits wide/tall safe screen
+PASS bird physical inversion and no simulation mutation
+PASS bird terminal cue immediate
+PASS pan high mode/live coach integrated
+PASS pan high 4x MSAA selected
+PASS pan upgraded high geometry
+PASS pan initial state guidance
+PASS pan state -> pan_catch (0.0, 0.0)
+PASS pan pan_catch bilingual bundled glyphs (+ inversion=false)
+PASS pan pan_catch bilingual bundled glyphs (+ inversion=true)
+PASS pan state -> pan_reset (0.0, 0.0)
+PASS pan pan_reset bilingual bundled glyphs (+ inversion=false)
+PASS pan pan_reset bilingual bundled glyphs (+ inversion=true)
+PASS pan state -> pan_flip (0.0, -1.0)
+PASS pan pan_flip bilingual bundled glyphs (+ inversion=false)
+PASS pan pan_flip bilingual bundled glyphs (+ inversion=true)
+PASS pan Japanese coach/HUD within logical safe screen
+PASS pan coach and HUD do not overlap
+PASS pan guide text inside panel
+PASS pan English coach fits wide/tall safe screen
+PASS pan physical inversion and no simulation mutation
+PASS pan terminal cue immediate
+PASS tower high mode/live coach integrated
+PASS tower high 4x MSAA selected
+PASS tower upgraded high geometry
+PASS tower initial state guidance
+PASS tower state -> tower_balance (1.0, 0.0)
+PASS tower tower_balance bilingual bundled glyphs (+ inversion=false)
+PASS tower tower_balance bilingual bundled glyphs (+ inversion=true)
+PASS tower Japanese coach/HUD within logical safe screen
+PASS tower coach and HUD do not overlap
+PASS tower guide text inside panel
+PASS tower English coach fits wide/tall safe screen
+PASS tower physical inversion and no simulation mutation
+PASS tower terminal cue immediate
+PASS space high mode/live coach integrated
+PASS space high 4x MSAA selected
+PASS space upgraded high flight geometry
+PASS space initial state guidance
+PASS space state -> space_dodge (-1.0, 0.0)
+PASS space space_dodge bilingual bundled glyphs (+ inversion=false)
+PASS space space_dodge bilingual bundled glyphs (+ inversion=true)
+PASS space Japanese coach/HUD within logical safe screen
+PASS space coach and HUD do not overlap
+PASS space guide text inside panel
+PASS space English coach fits wide/tall safe screen
+PASS space physical inversion and no simulation mutation
+PASS space terminal cue immediate
+PASS sky high mode/live coach integrated
+PASS sky high 4x MSAA selected
+PASS sky upgraded high flight geometry
+PASS sky initial state guidance
+PASS sky state -> sky_land (1.0, 0.0)
+PASS sky sky_land bilingual bundled glyphs (+ inversion=false)
+PASS sky sky_land bilingual bundled glyphs (+ inversion=true)
+PASS sky Japanese coach/HUD within logical safe screen
+PASS sky coach and HUD do not overlap
+PASS sky guide text inside panel
+PASS sky English coach fits wide/tall safe screen
+PASS sky physical inversion and no simulation mutation
+PASS sky terminal cue immediate
+PASS maze high mode/live coach integrated
+PASS maze high 4x MSAA selected
+PASS maze upgraded high studio quality
+PASS maze initial state guidance
+PASS maze state -> maze_roll (1.0, 0.0)
+PASS maze maze_roll bilingual bundled glyphs (+ inversion=false)
+PASS maze maze_roll bilingual bundled glyphs (+ inversion=true)
+PASS maze state -> maze_goal (0.0, 0.0)
+PASS maze maze_goal bilingual bundled glyphs (+ inversion=false)
+PASS maze maze_goal bilingual bundled glyphs (+ inversion=true)
+PASS maze Japanese coach/HUD within logical safe screen
+PASS maze coach and HUD do not overlap
+PASS maze guide text inside panel
+PASS maze English coach fits wide/tall safe screen
+PASS maze physical inversion and no simulation mutation
+PASS maze terminal cue immediate
+PASS auto high first
+PASS moderate load falls back to medium
+PASS two clean medium sessions restore high
+PASS explicit low preserved
+PASS ordinary cue dwell prevents flicker
+PASS new direction delivered after dwell
+PASS danger interrupt bypasses dwell
+RESULT 149 passed / 0 failed

@@ -189,7 +189,7 @@ func run()->void:
 	check(fast.ball.position.x>=-Layout.WIDTH*0.5+Layout.RADIUS-0.20 and fast.ball.position.is_finite(),"CCD + speed cap contain high injected velocity")
 	await destroy(fast)
 	var hi:=stage(123,"high")
-	check(hi.maze_visual.beads.size()==24 and hi.maze_visual.ball_mesh.mesh.radial_segments==40,"high quality mesh and particle budget")
+	check(hi.maze_visual.beads.size()==24 and hi.maze_visual.ball_mesh.mesh.radial_segments==56,"high quality mesh and particle budget")
 	var med:=stage(123,"medium")
 	check(med.maze_visual.beads.size()==16 and med.maze_visual.ball_mesh.mesh.radial_segments==28,"medium quality mesh and particle budget")
 	await destroy(med)

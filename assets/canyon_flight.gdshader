@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform float detail_quality = 0.0;
 render_mode cull_disabled;
 uniform float progress=0.0;
 uniform float phase=0.0;
@@ -35,6 +36,11 @@ void fragment(){
  float glint=pow(max(0.0,sin(cp.y*1.6+cp.x*2.4-TIME*1.8)*sin(cp.x*1.3-cp.y*0.8+TIME*1.2)),16.0);
  vec3 water=vec3(0.05,0.34,0.52)+vec3(rip+glint*0.22);
  ALBEDO=mix(mix(grass,cliff,rock),water,river);
+	if(detail_quality>0.0){
+	float strata_fine=sin(world_height*5.4+noise2(cp*0.55)*3.0)*0.023;
+ float moss=(noise2(cp*2.7)-0.5)*0.075;
+ ALBEDO+=detail_quality*((vec3(strata_fine)*rock+vec3(moss*0.65,moss,moss*0.40))*(1.0-river));
+	}
  EMISSION=vec3(0.012,0.03,0.035)*smoothstep(11.0,25.0,rel)+vec3(glint*0.18)*river;
  ROUGHNESS=mix(0.94,0.24,river);
 }

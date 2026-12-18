@@ -16,7 +16,7 @@ var stalls:=0
 func begin(id: String, preference: String) -> String:
 	game_id=id
 	automatic=preference=="auto"
-	chosen=str(recommendations.get(id,"low")) if automatic else preference
+	chosen=str(recommendations.get(id,"high")) if automatic else preference
 	if chosen not in ["low","medium","high"]: chosen="low"
 	warmup=0.0
 	duration=0.0
@@ -42,10 +42,12 @@ func finish() -> void:
 	var slow_ratio:=float(slow)/frames
 	var severe_ratio:=float(severe)/frames
 	if slow_ratio>0.25 or severe_ratio>0.10 or stalls>=2:
-		recommendations[game_id]="low"
+		recommendations[game_id]="medium" if chosen=="high" and severe_ratio<=0.10 and stalls<2 else "low"
 		steady_runs[game_id]=0
-	elif chosen=="low" and slow_ratio<0.10 and severe_ratio<0.02 and stalls==0:
+	elif chosen!="high" and slow_ratio<0.10 and severe_ratio<0.02 and stalls==0:
 		var good:=int(steady_runs.get(game_id,0))+1
 		steady_runs[game_id]=good
-		if good>=2: recommendations[game_id]="medium"
-	elif chosen=="low": steady_runs[game_id]=0
+		if good>=2:
+			recommendations[game_id]="medium" if chosen=="low" else "high"
+			steady_runs[game_id]=0
+	elif chosen!="high": steady_runs[game_id]=0

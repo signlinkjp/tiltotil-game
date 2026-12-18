@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform float detail_quality = 0.0;
 uniform vec4 wood_light:source_color=vec4(0.76,0.55,0.36,1.0);
 uniform vec4 wood_dark:source_color=vec4(0.45,0.23,0.10,1.0);
 uniform float grain_scale=1.0;
@@ -15,6 +16,11 @@ void fragment(){
  float detail=noise2(p*vec2(45.0,5.5));
  float g=clamp(0.28+0.24*broad+0.19*fibers+0.20*detail,0.0,1.0);
  ALBEDO=mix(wood_dark.rgb,wood_light.rgb,g);
+	if(detail_quality>0.0){
+	float pore=noise2(p*vec2(76.0,13.0));
+ float lacquer=pow(1.0-max(0.0,dot(normalize(NORMAL),normalize(VIEW))),3.0);
+ ALBEDO+=detail_quality*(vec3((pore-0.5)*0.045)+vec3(0.060,0.034,0.011)*lacquer);
+	}
  ROUGHNESS=clamp(polish+0.12*(detail-0.5),0.22,0.88);
  SPECULAR=0.45;
 }

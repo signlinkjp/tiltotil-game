@@ -8,6 +8,8 @@ var phase := 0.0
 var tilt := Vector2.ZERO
 var override_tilt := 1e9
 var label_hold := false
+var coach_mode:=false
+var target:=Vector2.ZERO
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -37,15 +39,26 @@ func _draw() -> void:
 		angle = sway * 0.22
 	elif axes == "y":
 		angle = sway * 0.12
+	if coach_mode:angle=target.x*0.22
 	_draw_device(c, Vector2(22, 34), Color(0.9, 0.97, 1.0, 0.92), angle)
 	# Live tilt dot inside the phone screen (calm, small).
 	var live := tilt
+	if coach_mode:live.y=-live.y
 	if override_tilt < 1e8:
 		live = Vector2(override_tilt, 0.0)
 	if axes == "y":
 		live = Vector2(0.0, live.y if override_tilt > 1e8 else override_tilt)
 	draw_circle(c + Vector2(clampf(live.x, -1, 1) * 4.5, clampf(live.y, -1, 1) * 5.5), 2.6, accent)
 	# Direction chevrons.
+	if coach_mode:
+		# Only the requested physical direction is highlighted, not the live tilt.
+		var dim:=Color(accent.r,accent.g,accent.b,0.20)
+		var bright:=accent.lightened(0.15)
+		_chevron(Vector2(12,c.y),-1.0,bright if target.x<0 else dim)
+		_chevron(Vector2(size.x-12,c.y),1.0,bright if target.x>0 else dim)
+		_chevron_v(Vector2(c.x,9),-1.0,bright if target.y>0 else dim)
+		_chevron_v(Vector2(c.x,size.y-9),1.0,bright if target.y<0 else dim)
+		return
 	if axes == "x" or axes == "xy":
 		_chevron(Vector2(12, c.y), -1.0, Color(accent.r, accent.g, accent.b, 0.45 + 0.55 * pulse))
 		_chevron(Vector2(size.x - 12, c.y), 1.0, Color(accent.r, accent.g, accent.b, 0.45 + 0.55 * (1.0 - pulse)))

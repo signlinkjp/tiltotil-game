@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform float detail_quality = 0.0;
 render_mode cull_disabled;
 uniform float progress=0.0;
 uniform float phase=0.0;
@@ -29,6 +30,11 @@ void fragment(){
 	vec3 loose=vec3(0.50,0.64,0.79);
 	float sparkle=pow(max(0.0,sin(cp.x*97.0+cp.y*61.0)*sin(cp.x*43.0-cp.y*71.0)),14.0)*(1.0-edge);
 	ALBEDO=mix(piste,loose,edge)+vec3(stripe+grain+bankgrain)+vec3(sparkle*0.22);
+	if(detail_quality>0.0){
+	float drift=sin(cp.x*7.2+sin(cp.y*0.6)*1.1)*sin(cp.y*4.2);
+	float crystal=pow(max(0.0,sin(cp.x*43.0+cp.y*26.0)*sin(cp.y*53.0-cp.x*17.0)),22.0);
+	ALBEDO+=detail_quality*vec3(drift*0.023+crystal*0.19);
+	}
 	EMISSION=vec3(0.02,0.03,0.045);
 	ROUGHNESS=0.78;
 	METALLIC=0.0;

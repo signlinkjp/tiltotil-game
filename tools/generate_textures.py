@@ -1,11 +1,14 @@
 """Original, deterministic procedural textures. Run with Python + numpy + pillow."""
 from pathlib import Path
+import sys
 import numpy as np
 from PIL import Image
 out=Path(__file__).resolve().parents[1]/"assets/textures"
+hd="--hd" in sys.argv
+if hd: out=out/"hd"
 out.mkdir(exist_ok=True,parents=True)
 rng=np.random.default_rng(1217)
-N=256
+N=512 if hd else 256
 y,x=np.mgrid[0:N,0:N]/N
 def noise(n):
     a=rng.random((n,n)).astype("float32")

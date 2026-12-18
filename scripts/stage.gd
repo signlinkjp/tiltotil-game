@@ -50,6 +50,7 @@ var base_color := Color("#81d3c7")
 var last_tilt := Vector2.ZERO
 var tower_parts: Array[Node3D] = []
 const DURATION := 35.0
+const MAZE_GOAL_RADIUS := 0.48
 
 func setup(data: Dictionary, p_quality: String, seed_value: int = 42) -> void:
 	spec = data
@@ -106,6 +107,14 @@ func setup(data: Dictionary, p_quality: String, seed_value: int = 42) -> void:
 		studio.sky_material=studio_mat
 		e.sky=studio
 		e.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
+	# Balanced contrast, sky reflections and clearer sun/rim separation
+	# are supported by the existing GL Compatibility mobile renderer.
+	if quality!="low":
+		e.adjustment_enabled=true
+		e.adjustment_brightness=1.0
+		e.adjustment_contrast=1.06 if quality=="high" else 1.03
+		e.adjustment_saturation=1.07 if quality=="high" else 1.03
+		if id!="maze" and e.sky!=null:e.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()
@@ -113,12 +122,19 @@ func setup(data: Dictionary, p_quality: String, seed_value: int = 42) -> void:
 	sun.light_energy = 0.80 if id in BALANCE_IDS else 0.74 if id=="ski" else 0.95 if id in GLIDE_IDS else 0.98 if id in FLIGHT_IDS else 0.86 if id=="maze" else 1.1
 	sun.light_color = Color("#fff2dc") if id in ["log","glass","ski","tower","surf","sky"] else Color("#fff7ec") if id=="pan" else Color("#eaf3ff") if id=="maze" else Color("#ffffff")
 	sun.shadow_enabled = (quality == "high" or quality == "medium") and id!="space"
+	if sun.shadow_enabled:
+		sun.directional_shadow_max_distance=36.0 if id=="maze" or id in BALANCE_IDS else 70.0 if id in GLIDE_IDS else 85.0
+		sun.shadow_bias=0.08
+		sun.shadow_normal_bias=1.15
+		sun.directional_shadow_split_1=0.12
+		sun.directional_shadow_split_2=0.32
+		sun.directional_shadow_split_3=0.62
 	add_child(sun)
 	# Cool rim light from the opposite side adds depth without moving with tilt.
 	if id != "space":
 		var rim := DirectionalLight3D.new()
 		rim.rotation_degrees = Vector3(32, 142, 0)
-		rim.light_energy = 0.14 if id=="maze" else 0.26
+		rim.light_energy = (0.20 if id=="maze" else 0.32) if quality=="high" else (0.14 if id=="maze" else 0.26)
 		rim.light_color = Color("#cfe2f5") if id=="maze" else Color("#a9d8ff")
 		rim.shadow_enabled = false
 		add_child(rim)
@@ -292,7 +308,7 @@ func advance_maze(dt:float,tilt:Vector2)->void:
 		maze_visual.impact(hit.position,float(hit.strength))
 		stage_events.append("maze_hit" if float(hit.strength)>=1.35 else "maze_tap")
 	maze_visual.update(dt)
-	if Vector2(ball.position.x-goal.x,ball.position.z-goal.z).length()<0.51 and absf(ball.position.y-goal.y)<0.28:
+	if Vector2(ball.position.x-goal.x,ball.position.z-goal.z).length()<MAZE_GOAL_RADIUS and absf(ball.position.y-goal.y)<0.28:
 		score=maxf(1.0,1000.0-time*12.0)
 		maze_visual.start_clear()
 		stage_events.append("maze_clear")

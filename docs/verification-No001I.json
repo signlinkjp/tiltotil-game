@@ -1,0 +1,62 @@
+{
+  "phase": "No.001-I",
+  "source_commit": "51cdcd830160805b7d82f4b7a897a62256c606d2",
+  "provided_zip": {
+    "bytes": 2183615,
+    "sha256": "5f333d073792a2b5490beee58bc1d227ebc0ee8e223cff639bd3abb9daf7f8f7"
+  },
+  "regression": {
+    "test_suites": 8,
+    "suite_passes": [
+      110,
+      73,
+      85,
+      123,
+      67,
+      254,
+      114,
+      149
+    ],
+    "passed": 975,
+    "failed": 0,
+    "note": "Final coach test supersedes earlier 119-pass result; not double counted."
+  },
+  "normal_pack_verification": {
+    "Android": "10/10 High+live coach",
+    "iOS": "10/10 High+live coach",
+    "QA_feature_isolation": "PASS on normal/QA variant for both OS"
+  },
+  "packs": {
+    "Android-I.pck": {
+      "bytes": 7695512,
+      "sha256": "e56a91039f7d1dddaad5e0a229227aa8c028786f0c28863e5d5bd661e27a8ab6"
+    },
+    "Android-QA-I.pck": {
+      "bytes": 7695560,
+      "sha256": "4f3207504779c628168a43569b4587c9aa8a93d74064cfd2c863cff27b357685"
+    },
+    "baseline-Android.pck": {
+      "bytes": 2904212,
+      "sha256": "86fade4870e1b36817da108b0f6c8b9ebf993ce9159551995a3bfb030154991f"
+    },
+    "iOS-I.pck": {
+      "bytes": 7695576,
+      "sha256": "d149e890121cdb8a18d475c8fa8b8a9289d3956a5076c7dbc04025628701d034"
+    },
+    "iOS-QA-I.pck": {
+      "bytes": 7695608,
+      "sha256": "376d5d5e66fe724832c9371152349b0f26782757781aacda0463b596c3513ba9"
+    }
+  },
+  "approved_icon": {
+    "bytes": 1050308,
+    "sha256": "0f4da4b0d75c14c3add159d62896aee3a1b6a37c7f37b3a7ca538329c40383f1"
+  },
+  "testflight_config": "PASS",
+  "gameplay_sensors": "unchanged",
+  "native_signed_build": "not performed",
+  "native_upload": "not performed",
+  "real_render": "not performed: no usable X11/Wayland display in host, headless resource/scene/layout checks only",
+  "actual_mobile_performance": "unverified",
+  "build_number": "8 unchanged: select next available build at distribution"
+}
