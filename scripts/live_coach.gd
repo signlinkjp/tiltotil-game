@@ -14,8 +14,11 @@ func reset()->void:
 	changed_at=-10.0
 	last_phase=""
 
-static func cue(key:String,ja:String,en:String,command:=Vector2.ZERO,priority:=0,phase:="run")->Dictionary:
-	return {"key":key,"ja":ja,"en":en,"command":command,"priority":priority,"phase":phase}
+static func cue(key:String,ja:String,en:String,command:=Vector2.ZERO,priority:=0,phase:="run",level:=-1)->Dictionary:
+	# level: 0 calm (cyan), 1 careful (yellow), 2 danger (red, extra large).
+	# A priority warning defaults to level 1; update() may raise it to 2.
+	var lvl:=level if level>=0 else (1 if priority>0 else 0)
+	return {"key":key,"ja":ja,"en":en,"command":command,"priority":priority,"phase":phase,"level":lvl}
 
 static func steer(key:String,ja:String,en:String,desired:Vector2,priority:=0,phase:="run")->Dictionary:
 	# Show one dominant instruction at a time. The next HUD sample follows the state.
@@ -148,24 +151,71 @@ static func evaluate(st)->Dictionary:
 
 func update(st)->Dictionary:
 	var next:=evaluate(st)
+	next["level"]=urgency_level(st,next)
 	var now:float=st.time+st.terminal_delay
-	var changed:bool=current.is_empty() or next.key!=current.key or next.command!=current.command or next.priority!=current.priority or next.phase!=last_phase
-	if changed and (current.is_empty() or next.phase!=last_phase or next.priority>current.priority or now-changed_at>=HOLD):
+	var changed:bool=current.is_empty() or next.key!=current.key or next.command!=current.command or next.priority!=current.priority or next.phase!=last_phase or int(next.get("level",0))!=int(current.get("level",0))
+	if changed and (current.is_empty() or next.phase!=last_phase or next.priority>current.priority or int(next.get("level",0))>int(current.get("level",0)) or now-changed_at>=HOLD):
 		current=next
 		changed_at=now
 		last_phase=next.phase
 	return current
 
+static func urgency_level(st,c:Dictionary)->int:
+	# Level 2 is reserved for genuinely critical situations so red stays meaningful.
+	if String(c.get("phase","run"))=="end": return 0
+	if int(c.get("priority",0))<=0: return 0
+	if st.balance_sim!=null:
+		var b=st.balance_sim
+		match st.id:
+			"log": return 2 if b.danger>0.86 else 1
+			"glass": return 2 if (b.spill>0.35 or b.danger>0.90) else 1
+			"pan":
+				if b.airborne:
+					var rel:=Vector2(b.food.x-b.pan_offset.x,b.food.z-b.pan_offset.y)
+					return 2 if rel.length()>1.02 else 1
+				return 1
+			"tower": return 2 if b.danger>0.88 else 1
+	if st.glide_sim!=null:
+		var g=st.glide_sim
+		return 2 if g.danger>0.84 else 1
+	if st.flight_sim!=null:
+		var f=st.flight_sim
+		if st.id=="bird": return 2 if (f.altitude()<2.6 or f.danger>0.84) else 1
+		if st.id=="space": return 2 if f.danger>0.84 else 1
+		return 2 if (f.danger>0.84 or (f.chute and f.pos.y<26.0)) else 1
+	if st.maze_visual!=null:
+		var v:Vector3=st.ball.linear_velocity
+		return 2 if Vector2(v.x,v.z).length()>3.3 else 1
+	return 1
+
 static func physical_command(command:Vector2,invert_x:bool,invert_y:bool)->Vector2:
 	return Vector2(-command.x if invert_x else command.x,-command.y if invert_y else command.y)
 
 static func instruction(c:Dictionary,english:bool,invert_x:bool,invert_y:bool)->String:
-	if c.phase=="end":return c.en if english else c.ja
+	# Only bundled-font glyphs are used; big arrows and "!!" graphics are drawn
+	# by tilt_icon.gd / tilt_guide.gd instead of emoji text.
+	var level:int=int(c.get("level",0))
+	if String(c.get("phase","run"))=="end":return c.en if english else c.ja
 	var command:=physical_command(c.command,invert_x,invert_y)
-	var action:String
-	if command.x>0:action="Tilt right" if english else "右へ傾けて"
-	elif command.x<0:action="Tilt left" if english else "左へ傾けて"
-	elif command.y>0:action="Tilt forward" if english else "前へ傾けて"
-	elif command.y<0:action="Tilt back" if english else "手前へ傾けて"
-	else:action="Return to level" if english else "水平に戻して"
-	return action+" · "+(c.en if english else c.ja)
+	var base:String = c.en if english else c.ja
+	if level>=2:
+		if command.x>0:return "Right!!" if english else "右！！"
+		if command.x<0:return "Left!!" if english else "左！！"
+		if command.y>0:return "Forward!!" if english else "前！！"
+		if command.y<0:return "Back!!" if english else "手前！！"
+		return "Balance!!" if english else "バランス！！"
+	if level==1:
+		var warn:String
+		if command.x>0:warn="A little right!" if english else "もう少し右へ！"
+		elif command.x<0:warn="A little left!" if english else "もう少し左へ！"
+		elif command.y>0:warn="A bit forward!" if english else "ちょっと前へ！"
+		elif command.y<0:warn="A bit back!" if english else "ちょっと手前へ！"
+		else:warn="Careful!" if english else "気をつけて！"
+		return warn+"\n"+base
+	var calm:String
+	if command.x>0:calm="Slowly right" if english else "ゆっくり右へ"
+	elif command.x<0:calm="Slowly left" if english else "ゆっくり左へ"
+	elif command.y>0:calm="Slowly forward" if english else "ゆっくり前へ"
+	elif command.y<0:calm="Slowly back" if english else "ゆっくり手前へ"
+	else:calm="Hold steady" if english else "このまま維持"
+	return calm+"\n"+base

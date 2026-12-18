@@ -153,15 +153,27 @@ func build_bird()->void:
 	shape(rig,"sphere",Vector3(0,-0.16,-0.08),Vector3(0.61,0.36,1.36),light)
 	shape(rig,"sphere",Vector3(0,0.19,-0.78),Vector3(0.51,0.48,0.68),cream)
 	shape(rig,"cone",Vector3(0,0.10,-1.20),Vector3(0.20,0.46,0.19),beak,Vector3(-90,0,0))
+	# Feather crest and a lighter cheek patch frame the face.
+	shape(rig,"sphere",Vector3(0,0.36,-0.78),Vector3(0.20,0.09,0.30),mid)
+	shape(rig,"sphere",Vector3(0,0.20,-1.02),Vector3(0.13,0.10,0.16),light)
+	shape(rig,"sphere",Vector3(0,0.02,-1.40),Vector3(0.11,0.10,0.12),mat("beak_tip",Color("#b97c2c"),0.5))
 	for side in [-1,1]:
 		shape(rig,"sphere",Vector3(side*0.23,0.28,-0.93),Vector3(0.105,0.105,0.105),eye)
+		shape(rig,"sphere",Vector3(side*0.245,0.305,-0.975),Vector3(0.032,0.032,0.03),mat("eye_shine",Color("#f4fbff"),0.2))
+		shape(rig,"sphere",Vector3(side*0.21,0.335,-0.88),Vector3(0.16,0.04,0.22),dark,Vector3(0,0,side*-14))
 		var w:=group(rig,Vector3(side*0.29,0.08,-0.14))
 		shape(w,"sphere",Vector3(side*0.64,0,-0.02),Vector3(1.55,0.20,0.72),brown)
 		shape(w,"sphere",Vector3(side*0.61,0.02,0.04),Vector3(1.33,0.19,0.62),mid)
+		# Rounded wing shoulder and a cream covert band add layered feather depth.
+		shape(w,"sphere",Vector3(side*0.16,0.03,-0.04),Vector3(0.52,0.28,0.66),mid)
+		shape(w,"sphere",Vector3(side*0.60,0.085,0.24),Vector3(0.42,0.075,0.48),cream)
+		shape(w,"sphere",Vector3(side*(0.94)-side*0.29,0.095,0.06),Vector3(0.70,0.07,0.52),brown)
 		for i in 5:
 			var dx:float=side*(0.24+i*0.23)
 			shape(w,"sphere",Vector3(dx,-0.015,0.36+i*0.028),Vector3(0.24,0.10,0.82),dark,Vector3(0,side*16,0))
 			shape(w,"sphere",Vector3(dx,0.055,0.25),Vector3(0.22,0.09,0.42),mid)
+		for i in 4:
+			shape(w,"sphere",Vector3(side*(0.36+i*0.24),0.075,0.10+i*0.02),Vector3(0.21,0.085,0.34),light)
 		var tip:=group(w,Vector3(side*1.30,0,0.08))
 		shape(tip,"sphere",Vector3(side*0.41,0,0.0),Vector3(1.0,0.12,0.54),brown)
 		for i in 6:
@@ -169,11 +181,15 @@ func build_bird()->void:
 			shape(tip,"sphere",Vector3(side*(0.15+a*0.61),0.0,0.32-a*0.12),Vector3(0.19,0.075,0.80-a*0.13),dark,Vector3(0,side*(21+24*a),0))
 		wings.append(w);tips.append(tip)
 	tail=group(rig,Vector3(0,0.02,0.7))
+	shape(tail,"sphere",Vector3(0,0.03,0.12),Vector3(0.42,0.16,0.46),mid)
 	for i in 5:
 		var k:=float(i-2)
 		shape(tail,"sphere",Vector3(k*0.13,0,0.33),Vector3(0.20,0.09,0.86),dark,Vector3(0,k*9,0))
+		shape(tail,"sphere",Vector3(k*0.13,0.02,0.48),Vector3(0.16,0.075,0.54),light,Vector3(0,k*9,0))
 	for side in [-1,1]:
 		shape(rig,"sphere",Vector3(side*0.15,-0.30,0.33),Vector3(0.13,0.16,0.34),beak)
+		shape(rig,"sphere",Vector3(side*0.15,-0.36,0.20),Vector3(0.10,0.08,0.24),beak)
+		shape(rig,"sphere",Vector3(side*0.15,-0.36,0.43),Vector3(0.10,0.08,0.24),beak)
 
 func tree(parent:Node3D)->Node3D:
 	var g:=group(parent)
@@ -216,6 +232,13 @@ func build_ship()->void:
 	shape(rig,"cone",Vector3(0,0,-1.52),Vector3(0.82,1.4,0.50),body,Vector3(-90,0,0))
 	shape(rig,"sphere",Vector3(0,0.33,-0.40),Vector3(0.66,0.43,1.14),cockpit)
 	shape(rig,"sphere",Vector3(0,0.19,-0.42),Vector3(0.78,0.25,1.4),edge)
+	# Canopy frame, dorsal racing stripe, nose cap and tail thruster.
+	shape(rig,"sphere",Vector3(0,0.415,-0.40),Vector3(0.10,0.10,1.02),panel)
+	shape(rig,"box",Vector3(0,0.30,0.42),Vector3(0.13,0.055,1.45),accent)
+	shape(rig,"sphere",Vector3(0,0.12,-1.72),Vector3(0.30,0.22,0.42),accent)
+	shape(rig,"cylinder",Vector3(0,0.10,1.86),Vector3(0.30,0.22,0.30),edge,Vector3(90,0,0))
+	shape(rig,"cylinder",Vector3(0.18,0.42,0.28),Vector3(0.03,0.60,0.03),panel,Vector3(0,0,-16))
+	shape(rig,"sphere",Vector3(0.23,0.70,0.28),Vector3(0.08,0.08,0.08),glow("beacon",Color("#ff9e78"),1.5))
 	for side in [-1,1]:
 		var g:=group(rig,Vector3(side*0.38,0,0.12))
 		g.scale.x=side
@@ -229,14 +252,23 @@ func build_ship()->void:
 		engines.append(ex)
 		shape(g,"wing",Vector3(0.2,0.35,0.44),Vector3(0.52,0.8,0.50),edge,Vector3(0,0,65))
 		shape(g,"box",Vector3(1.50,0.075,0.63),Vector3(0.13,0.10,0.59),accent)
+		if quality!="low":
+			# Intake vents and wingtip pods keep the silhouette rich in every tier.
+			var vent:=mat("vent",Color("#1d2a36"),0.42,0.4)
+			shape(g,"box",Vector3(1.18,0.085,0.42),Vector3(0.44,0.04,0.06),vent)
+			shape(g,"box",Vector3(1.18,0.085,0.56),Vector3(0.34,0.04,0.06),vent)
+			shape(g,"sphere",Vector3(1.62,0.075,0.76),Vector3(0.22,0.16,0.66),edge)
+			shape(g,"sphere",Vector3(1.70,0.075,0.95),Vector3(0.10,0.10,0.18),nav_dot(side))
 		if quality=="high":
-			# Small panel seams, navigation lights and engine collar without changing the hull.
 			var seam:=mat("hull_seam",Color("#283b49"),0.44,0.40)
 			var nav:=mat("nav"+str(side),Color("#ff9e78") if side<0 else Color("#8df5de"),0.24,0.10,1.7)
 			shape(g,"box",Vector3(0.86,0.115,0.22),Vector3(0.64,0.025,0.035),seam)
 			shape(g,"box",Vector3(1.31,0.11,0.56),Vector3(0.03,0.025,0.64),seam)
 			shape(g,"sphere",Vector3(1.75,0.07,0.86),Vector3.ONE*0.12,nav)
 			shape(g,"cylinder",Vector3(0.7,0,1.15),Vector3(0.61,0.055,0.61),body,Vector3(90,0,0))
+
+func nav_dot(side:int)->StandardMaterial3D:
+	return mat("nav_dot"+str(side),Color("#ff9e78") if side<0 else Color("#8df5de"),0.24,0.10,1.7)
 
 func build_space()->void:
 	var quad:=QuadMesh.new();quad.size=Vector2(1800,1300)
@@ -263,6 +295,27 @@ func build_space()->void:
 	var band:=TorusMesh.new();band.inner_radius=39.0;band.outer_radius=49.0;band.rings=64;band.ring_segments=10
 	planet_ring=mesh_node(self,band,glow("planet_ring",Color("#d9c9a4"),0.35,0.9,0.1))
 	planet_ring.position=planet.position;planet_ring.rotation_degrees=Vector3(12,0,-18);planet_ring.scale=Vector3(1,0.045,1)
+	# Thin outer gold band and dusty inner ring give the planet layered depth.
+	for spec in [[43.6,45.6,Color("#ffe4a8"),0.55,0.95],[32.0,33.4,Color("#bca87e"),0.30,0.8]]:
+		var rt:=TorusMesh.new()
+		rt.inner_radius=float(spec[0]);rt.outer_radius=float(spec[1]);rt.rings=96;rt.ring_segments=8
+		var rn:=mesh_node(self,rt,glow("ringband"+str(spec[0]),spec[2],float(spec[3]),0.8,0.25))
+		rn.position=planet.position;rn.rotation_degrees=Vector3(12,0,-18);rn.scale=Vector3(1,0.045,1)
+		rn.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Outer atmosphere shell adds a soft blue halo around the planet limb.
+	var atmo2:=StandardMaterial3D.new()
+	atmo2.albedo_color=Color(0.40,0.72,1.0,0.10)
+	atmo2.emission_enabled=true
+	atmo2.emission=Color(0.25,0.55,0.95)
+	atmo2.emission_energy_multiplier=0.55
+	atmo2.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	atmo2.cull_mode=BaseMaterial3D.CULL_BACK
+	atmo2.disable_receive_shadows=true
+	var halo2:=shape(self,"sphere",Vector3(-63,33,-200),Vector3.ONE*84.0,atmo2)
+	halo2.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# A small icy moon adds scale next to the giant planet.
+	var moon2:=shape(self,"rock",Vector3(52,44,-232),Vector3.ONE*7.5,mat("moon2",Color("#cfd8e0"),0.9))
+	moon2.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# One MultiMesh draw call for the independent star field.
 	# Stars cover tiny screen areas; keep this dense field a single cheap batch.
 	var point_mesh:=SphereMesh.new()
@@ -288,6 +341,13 @@ func build_diver()->void:
 	shape(rig,"sphere",Vector3(0,0,-0.82),Vector3(0.47,0.44,0.51),helmet)
 	shape(rig,"sphere",Vector3(0,-0.025,-1.03),Vector3(0.40,0.28,0.22),visor)
 	shape(rig,"box",Vector3(0,0.25,0.10),Vector3(0.49,0.32,0.74),harness)
+	# Racing stripe over the helmet, visor shine, harness buckles and altimeter.
+	shape(rig,"box",Vector3(0,0.225,-0.82),Vector3(0.11,0.045,0.50),mat("helmet_stripe",Color("#e8573f"),0.6))
+	shape(rig,"sphere",Vector3(-0.10,0.04,-1.15),Vector3(0.14,0.055,0.05),mat("visor_hi",Color("#9fe4fa"),0.15,0.2))
+	shape(rig,"box",Vector3(0.325,0.05,0.12),Vector3(0.035,0.30,0.06),mat("buckle",Color("#e6c36a"),0.3,0.65))
+	shape(rig,"box",Vector3(-0.325,0.05,0.12),Vector3(0.035,0.30,0.06),mat("buckle",Color("#e6c36a"),0.3,0.65))
+	shape(rig,"sphere",Vector3(0,0.275,-0.02),Vector3(0.17,0.07,0.20),mat("altimeter",Color("#1c2830"),0.35,0.3))
+	shape(rig,"sphere",Vector3(0,0.305,-0.035),Vector3(0.085,0.025,0.10),glow("alt_screen",Color("#8ff5d6"),0.5,0.3))
 	for side in [-1,1]:
 		shape(rig,"box",Vector3(side*0.25,0.19,-0.06),Vector3(0.09,0.12,0.78),trim,Vector3(0,side*12,0))
 		var arm:=group(rig,Vector3(side*0.35,0,-0.40))
@@ -295,12 +355,14 @@ func build_diver()->void:
 		shape(arm,"sphere",Vector3(side*0.49,0,-0.04),Vector3(0.21,0.20,0.20),trim)
 		shape(arm,"sphere",Vector3(side*0.54,0,-0.27),Vector3(0.19,0.20,0.49),suit)
 		shape(arm,"sphere",Vector3(side*0.56,0,-0.51),Vector3(0.18,0.18,0.20),harness)
+		shape(arm,"sphere",Vector3(side*0.56,0.0,-0.40),Vector3(0.155,0.16,0.075),trim)
 		arms.append(arm)
 		var leg:=group(rig,Vector3(side*0.18,0,0.52))
 		shape(leg,"sphere",Vector3(side*0.10,0,0.30),Vector3(0.26,0.24,0.65),suit,Vector3(0,side*20,0))
 		shape(leg,"sphere",Vector3(side*0.20,0.06,0.60),Vector3(0.23,0.26,0.24),trim)
 		shape(leg,"sphere",Vector3(side*0.23,0.18,0.84),Vector3(0.21,0.24,0.54),suit,Vector3(35,0,0))
 		shape(leg,"sphere",Vector3(side*0.23,0.32,1.06),Vector3(0.22,0.26,0.33),harness)
+		shape(leg,"sphere",Vector3(side*0.23,0.24,1.10),Vector3(0.235,0.08,0.36),mat("boot_sole",Color("#141c22"),0.8))
 		legs.append(leg)
 	canopy=group(self)
 	# Elliptic fabric cells; the visible canopy and lines unfurl with chute_open.
@@ -358,6 +420,23 @@ func build_dropzone(s:Sim)->void:
 	for side in [-1,1]:
 		shape(landing,"box",Vector3(side*5.5,0.05,0),Vector3(5.0,0.08,1.2),gold)
 		shape(landing,"box",Vector3(0,0.05,side*5.5),Vector3(1.2,0.08,5.0),gold)
+	# Landing beacons, arrow chevrons and a checkered windsock.
+	var beacon:=glow("landing_beacon",Color("#ffe08a"),1.5,0.4)
+	for q in 8:
+		var ang:=TAU*float(q)/8.0
+		var bp:=Vector3(cos(ang)*11.5,0.45,sin(ang)*11.5)
+		shape(landing,"cylinder",Vector3(bp.x,0.25,bp.z),Vector3(0.10,0.5,0.10),mat("beacon_pole",Color("#3a4a55"),0.6))
+		var bc:=shape(landing,"sphere",Vector3(bp.x,0.58,bp.z),Vector3(0.26,0.26,0.26),beacon)
+		bc.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for q in 4:
+		var ang:=TAU*float(q)/4.0+0.4
+		shape(landing,"box",Vector3(cos(ang)*7.2,0.06,sin(ang)*7.2),Vector3(1.5,0.05,0.42),gold,Vector3(0,-rad_to_deg(ang),0))
+		shape(landing,"box",Vector3(cos(ang)*6.4,0.06,sin(ang)*6.4),Vector3(0.5,0.05,0.42),gold,Vector3(0,-rad_to_deg(ang),0))
+		shape(landing,"box",Vector3(cos(ang-0.18)*6.7,0.06,sin(ang-0.18)*6.7),Vector3(0.9,0.05,0.38),gold,Vector3(0,-rad_to_deg(ang-0.5),0))
+	shape(landing,"cylinder",Vector3(12.0,1.3,4.0),Vector3(0.07,2.6,0.07),mat("windsock_pole",Color("#dfe7ea"),0.5))
+	for q in 4:
+		var wc:Color=Color("#e8573f") if q%2==0 else Color("#f7f1e4")
+		shape(landing,"cone",Vector3(12.0+0.55+float(q)*0.62,2.55-float(q)*0.06,4.0),Vector3(0.36-float(q)*0.045,0.60,0.36-float(q)*0.045),mat("windsock"+str(q%2),wc,0.75),Vector3(0,0,-78))
 	for i in 16:
 		var b:=group(self)
 		shape(b,"box",Vector3(0,1.7,0),Vector3(5.5,3.4,6.4),mat("building",Color("#c6c3ad"),0.92))
@@ -389,6 +468,9 @@ func build_markers()->void:
 
 func build_effects()->void:
 	var m:=mat("wind_particle",Color("#d9f2fc") if kind!="space" else Color("#6fd9ff"),0.85,0,0.6)
+	m.emission_enabled=true
+	m.emission=Color("#d9f2fc") if kind!="space" else Color("#6fd9ff")
+	m.emission_energy_multiplier=0.55 if kind!="space" else 0.8
 	var n:=36 if quality=="high" else 24 if quality=="medium" else 14
 	for i in n:
 		var p:=shape(self,"sphere",Vector3.ZERO,Vector3(0.045,0.045,0.3),m)

@@ -62,82 +62,72 @@ func setup(data: Dictionary, p_quality: String, seed_value: int = 42) -> void:
 	add_child(world)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
+	var look := _look(id)
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("#080f29") if id == "space" else Color("#203b3e") if id=="maze" else Color("#a9cbdb")
+	e.background_color = look.bg
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("#e0f2ff")
-	e.ambient_light_energy = 0.48 if id in BALANCE_IDS else 0.34 if id=="ski" else 0.52 if id in GLIDE_IDS else 0.35 if id=="space" else 0.54 if id=="bird" else 0.43 if id in FLIGHT_IDS else 0.8
-	if id in BALANCE_IDS or id in GLIDE_IDS or id in ["bird","sky"]:
+	e.ambient_light_color = look.ambient
+	e.ambient_light_energy = look.ambient_energy
+	if look.has("sky_top"):
 		var sky:=Sky.new()
 		var sky_m:=ProceduralSkyMaterial.new()
-		sky_m.sky_top_color=Color("#3f83c4")
-		sky_m.sky_horizon_color=Color("#d6ecf5")
-		sky_m.ground_bottom_color=Color("#4a6a6e")
-		sky_m.ground_horizon_color=Color("#c4d6c8")
-		sky_m.sun_angle_max=18.0
-		sky_m.sky_curve=0.12
-		sky_m.sky_energy_multiplier=1.05
+		sky_m.sky_top_color=look.sky_top
+		sky_m.sky_horizon_color=look.sky_horizon
+		sky_m.ground_bottom_color=look.ground_bottom
+		sky_m.ground_horizon_color=look.ground_horizon
+		sky_m.sky_curve=float(look.get("sky_curve",0.10))
+		sky_m.ground_curve=float(look.get("ground_curve",0.09))
+		sky_m.sky_energy_multiplier=float(look.get("sky_energy",1.0))
+		sky_m.ground_energy_multiplier=float(look.get("ground_energy",0.9))
+		sky_m.sun_angle_max=float(look.get("sun_angle",16.0))
+		sky_m.sun_curve=float(look.get("sun_curve",0.09))
+		sky_m.use_debanding=true
 		sky.sky_material=sky_m
 		e.sky=sky
 		e.background_mode=Environment.BG_SKY
-		e.fog_enabled=id!="pan"
-		e.fog_light_color=Color("#b6cdd6")
-		e.fog_density=0.010
-		if id in GLIDE_IDS:
-			sky_m.sky_top_color=Color("#3f93cf") if id=="surf" else Color("#5488c4")
-			sky_m.sky_horizon_color=Color("#dcf1f8") if id=="surf" else Color("#e2f1fb")
-			sky_m.ground_bottom_color=Color("#5c8aa6")
-			sky_m.ground_horizon_color=Color("#bfe0ec")
-			e.fog_light_color=Color("#c2e0ec") if id=="surf" else Color("#d6e9f5")
-			e.fog_density=0.0062 if id=="surf" else 0.0068
-		if id in ["bird","sky"]:
-			sky_m.sky_top_color=Color("#3d7fc0")
-			sky_m.sky_horizon_color=Color("#c4e3f2")
-			e.fog_light_color=Color("#b8d4e4")
-			e.fog_density=0.0032 if id=="bird" else 0.00035
-	if id=="maze":
-		e.ambient_light_energy=0.52
-		e.ambient_light_color=Color("#f1e8d6")
-		var studio:=Sky.new()
-		var studio_mat:=ProceduralSkyMaterial.new()
-		studio_mat.sky_top_color=Color("#9eb9d0")
-		studio_mat.sky_horizon_color=Color("#e2eced")
-		studio_mat.ground_bottom_color=Color("#2a3b46")
-		studio_mat.ground_horizon_color=Color("#8e8880")
-		studio.sky_material=studio_mat
-		e.sky=studio
 		e.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
-	# Balanced contrast, sky reflections and clearer sun/rim separation
-	# are supported by the existing GL Compatibility mobile renderer.
+		e.fog_enabled=look.get("fog",true)
+		e.fog_light_color=look.get("fog_color",Color("#b6cdd6"))
+		e.fog_light_energy=float(look.get("fog_energy",0.82))
+		e.fog_density=float(look.get("fog_density",0.008))
+		e.fog_sky_affect=float(look.get("fog_sky",0.08))
+		e.fog_sun_scatter=float(look.get("sun_scatter",0.12))
+		e.fog_aerial_perspective=float(look.get("aerial",0.22))
+	# Cinematic filmic curve + per-game grade: rich contrast, warm/cool depth.
 	if quality!="low":
+		# Rich, saturated grade on the linear curve (filmic washed the pastel palette).
 		e.adjustment_enabled=true
-		e.adjustment_brightness=1.0
-		e.adjustment_contrast=1.06 if quality=="high" else 1.03
-		e.adjustment_saturation=1.07 if quality=="high" else 1.03
-		if id!="maze" and e.sky!=null:e.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
+		e.adjustment_brightness=float(look.get("brightness",0.99))
+		e.adjustment_contrast=float(look.get("contrast_high",1.10) if quality=="high" else look.get("contrast_med",1.05))
+		e.adjustment_saturation=float(look.get("sat_high",1.16) if quality=="high" else look.get("sat_med",1.08))
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55,-35,0)
-	sun.light_energy = 0.80 if id in BALANCE_IDS else 0.74 if id=="ski" else 0.95 if id in GLIDE_IDS else 0.98 if id in FLIGHT_IDS else 0.86 if id=="maze" else 1.1
-	sun.light_color = Color("#fff2dc") if id in ["log","glass","ski","tower","surf","sky"] else Color("#fff7ec") if id=="pan" else Color("#eaf3ff") if id=="maze" else Color("#ffffff")
+	sun.rotation_degrees = look.sun_rot
+	sun.light_energy = look.sun_energy
+	sun.light_color = look.sun_color
+	sun.light_specular = float(look.get("sun_specular",0.95))
 	sun.shadow_enabled = (quality == "high" or quality == "medium") and id!="space"
 	if sun.shadow_enabled:
-		sun.directional_shadow_max_distance=36.0 if id=="maze" or id in BALANCE_IDS else 70.0 if id in GLIDE_IDS else 85.0
-		sun.shadow_bias=0.08
-		sun.shadow_normal_bias=1.15
-		sun.directional_shadow_split_1=0.12
-		sun.directional_shadow_split_2=0.32
-		sun.directional_shadow_split_3=0.62
+		sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		sun.directional_shadow_max_distance=float(look.get("shadow_distance",70.0))
+		sun.shadow_bias=0.065
+		sun.shadow_normal_bias=1.0
+		sun.shadow_blur=1.9 if quality=="high" else 1.0
+		sun.shadow_opacity=0.86
+		sun.directional_shadow_blend_splits = quality=="high"
+		sun.directional_shadow_split_1=0.10
+		sun.directional_shadow_split_2=0.28
+		sun.directional_shadow_split_3=0.58
 	add_child(sun)
 	# Cool rim light from the opposite side adds depth without moving with tilt.
-	if id != "space":
-		var rim := DirectionalLight3D.new()
-		rim.rotation_degrees = Vector3(32, 142, 0)
-		rim.light_energy = (0.20 if id=="maze" else 0.32) if quality=="high" else (0.14 if id=="maze" else 0.26)
-		rim.light_color = Color("#cfe2f5") if id=="maze" else Color("#a9d8ff")
-		rim.shadow_enabled = false
-		add_child(rim)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = look.get("rim_rot",Vector3(32,142,0))
+	rim.light_energy = float(look.get("rim_high",0.40) if quality=="high" else look.get("rim_low",0.28))
+	rim.light_color = look.rim_color
+	rim.light_specular=0.6
+	rim.shadow_enabled = false
+	add_child(rim)
 	camera = Camera3D.new()
 	camera.fov = 56
 	camera.far = 1050 if id=="sky" else 650 if id=="space" else 370 if id in FLIGHT_IDS else 165 if id in GLIDE_IDS else 120
@@ -172,6 +162,31 @@ func setup(data: Dictionary, p_quality: String, seed_value: int = 42) -> void:
 	else:
 		build_maze(seed_value)
 	update_camera(0.0)
+
+func _look(game_id: String) -> Dictionary:
+	# Per-game cinematic look: deep sky gradient, low ambient for real form shading,
+	# strong key sun + cool rim, light depth fog and a rich saturated final grade.
+	match game_id:
+		"log":
+			return {"bg":Color("#a9cbdb"),"sky_top":Color("#1c66bd"),"sky_horizon":Color("#a9d4f5"),"ground_bottom":Color("#2c5644"),"ground_horizon":Color("#86b89d"),"sky_curve":0.12,"ground_curve":0.09,"sky_energy":0.95,"ground_energy":0.85,"sun_angle":16.0,"sun_curve":0.08,"ambient":Color("#d8eeff"),"ambient_energy":0.30,"fog":true,"fog_color":Color("#a9cfe2"),"fog_energy":0.78,"fog_density":0.0042,"fog_sky":0.05,"sun_scatter":0.18,"aerial":0.20,"sun_rot":Vector3(-52,-38,0),"sun_color":Color("#fff0d2"),"sun_energy":0.98,"sun_specular":1.0,"rim_rot":Vector3(28,140,0),"rim_color":Color("#8ec8ff"),"rim_high":0.42,"rim_low":0.30,"shadow_distance":42.0,"brightness":0.96,"contrast_high":1.13,"contrast_med":1.06,"sat_high":1.22,"sat_med":1.10}
+		"glass":
+			return {"bg":Color("#a9cbdb"),"sky_top":Color("#1e63b4"),"sky_horizon":Color("#f0d3a4"),"ground_bottom":Color("#3b5c48"),"ground_horizon":Color("#98b691"),"sky_curve":0.11,"ground_curve":0.09,"sky_energy":0.95,"ground_energy":0.85,"sun_angle":16.0,"sun_curve":0.08,"ambient":Color("#e3edff"),"ambient_energy":0.31,"fog":true,"fog_color":Color("#dce2e6"),"fog_energy":0.76,"fog_density":0.0038,"fog_sky":0.05,"sun_scatter":0.18,"aerial":0.20,"sun_rot":Vector3(-50,-32,0),"sun_color":Color("#ffe8bf"),"sun_energy":1.02,"sun_specular":0.95,"rim_rot":Vector3(30,144,0),"rim_color":Color("#9bc1ff"),"rim_high":0.42,"rim_low":0.30,"shadow_distance":46.0,"brightness":0.96,"contrast_high":1.12,"contrast_med":1.06,"sat_high":1.20,"sat_med":1.10}
+		"pan":
+			return {"bg":Color("#a9cbdb"),"sky_top":Color("#7898bc"),"sky_horizon":Color("#ffdfb2"),"ground_bottom":Color("#3e3531"),"ground_horizon":Color("#c9a47a"),"sky_curve":0.10,"ground_curve":0.10,"sky_energy":0.90,"ground_energy":0.85,"sun_angle":16.0,"sun_curve":0.10,"ambient":Color("#ffe4c6"),"ambient_energy":0.36,"fog":false,"sun_rot":Vector3(-58,-28,0),"sun_color":Color("#ffedd4"),"sun_energy":0.95,"sun_specular":0.9,"rim_rot":Vector3(30,150,0),"rim_color":Color("#ffc68c"),"rim_high":0.34,"rim_low":0.26,"shadow_distance":22.0,"brightness":0.95,"contrast_high":1.12,"contrast_med":1.06,"sat_high":1.18,"sat_med":1.09}
+		"tower":
+			return {"bg":Color("#a9cbdb"),"sky_top":Color("#1f6ac0"),"sky_horizon":Color("#b6d8f8"),"ground_bottom":Color("#355c47"),"ground_horizon":Color("#8bb896"),"sky_curve":0.12,"ground_curve":0.09,"sky_energy":0.95,"ground_energy":0.85,"sun_angle":16.0,"sun_curve":0.08,"ambient":Color("#dfeeff"),"ambient_energy":0.31,"fog":true,"fog_color":Color("#b9d6e8"),"fog_energy":0.75,"fog_density":0.0038,"fog_sky":0.05,"sun_scatter":0.14,"aerial":0.18,"sun_rot":Vector3(-54,-36,0),"sun_color":Color("#fff0d4"),"sun_energy":1.04,"sun_specular":1.0,"rim_rot":Vector3(28,140,0),"rim_color":Color("#93c9ff"),"rim_high":0.42,"rim_low":0.30,"shadow_distance":40.0,"brightness":0.96,"contrast_high":1.12,"contrast_med":1.06,"sat_high":1.24,"sat_med":1.11}
+		"surf":
+			return {"bg":Color("#a9cbdb"),"sky_top":Color("#0e5fb8"),"sky_horizon":Color("#a8e2fb"),"ground_bottom":Color("#145d8c"),"ground_horizon":Color("#6cc4e0"),"sky_curve":0.11,"ground_curve":0.08,"sky_energy":1.0,"ground_energy":0.95,"sun_angle":17.0,"sun_curve":0.08,"ambient":Color("#dcf2ff"),"ambient_energy":0.33,"fog":true,"fog_color":Color("#b4e2f5"),"fog_energy":0.78,"fog_density":0.0030,"fog_sky":0.05,"sun_scatter":0.22,"aerial":0.26,"sun_rot":Vector3(-46,-42,0),"sun_color":Color("#fff5d6"),"sun_energy":1.08,"sun_specular":1.0,"rim_rot":Vector3(26,138,0),"rim_color":Color("#64c8ff"),"rim_high":0.46,"rim_low":0.32,"shadow_distance":70.0,"brightness":0.98,"contrast_high":1.12,"contrast_med":1.06,"sat_high":1.22,"sat_med":1.10}
+		"ski":
+			return {"bg":Color("#a9cbdb"),"sky_top":Color("#1659ae"),"sky_horizon":Color("#b4d8fb"),"ground_bottom":Color("#4a6f92"),"ground_horizon":Color("#9fc2e2"),"sky_curve":0.11,"ground_curve":0.09,"sky_energy":1.0,"ground_energy":0.95,"sun_angle":16.0,"sun_curve":0.08,"ambient":Color("#dcecff"),"ambient_energy":0.30,"fog":true,"fog_color":Color("#c2def5"),"fog_energy":0.76,"fog_density":0.0032,"fog_sky":0.05,"sun_scatter":0.16,"aerial":0.18,"sun_rot":Vector3(-48,-40,0),"sun_color":Color("#fff8e6"),"sun_energy":0.98,"sun_specular":0.95,"rim_rot":Vector3(28,140,0),"rim_color":Color("#8fc0ff"),"rim_high":0.42,"rim_low":0.30,"shadow_distance":70.0,"brightness":0.95,"contrast_high":1.11,"contrast_med":1.05,"sat_high":1.20,"sat_med":1.09}
+		"bird":
+			return {"bg":Color("#a9cbdb"),"sky_top":Color("#1c5aa8"),"sky_horizon":Color("#ffc98a"),"ground_bottom":Color("#4a3a30"),"ground_horizon":Color("#c79f74"),"sky_curve":0.11,"ground_curve":0.10,"sky_energy":1.0,"ground_energy":0.90,"sun_angle":18.0,"sun_curve":0.09,"ambient":Color("#ffe7cc"),"ambient_energy":0.34,"fog":true,"fog_color":Color("#e2c6a4"),"fog_energy":0.78,"fog_density":0.0018,"fog_sky":0.06,"sun_scatter":0.26,"aerial":0.28,"sun_rot":Vector3(-44,-52,0),"sun_color":Color("#ffe4b4"),"sun_energy":1.06,"sun_specular":1.0,"rim_rot":Vector3(30,146,0),"rim_color":Color("#ffd196"),"rim_high":0.40,"rim_low":0.30,"shadow_distance":85.0,"brightness":0.98,"contrast_high":1.12,"contrast_med":1.06,"sat_high":1.20,"sat_med":1.10}
+		"space":
+			return {"bg":Color("#04060f"),"ambient":Color("#93adff"),"ambient_energy":0.32,"fog":false,"sun_rot":Vector3(-50,-30,0),"sun_color":Color("#eaf1ff"),"sun_energy":1.05,"sun_specular":0.9,"rim_rot":Vector3(28,150,0),"rim_color":Color("#6888ff"),"rim_high":0.42,"rim_low":0.32,"brightness":0.98,"contrast_high":1.14,"contrast_med":1.07,"sat_high":1.22,"sat_med":1.10}
+		"sky":
+			return {"bg":Color("#a9cbdb"),"sky_top":Color("#1259b8"),"sky_horizon":Color("#b0dbfb"),"ground_bottom":Color("#35678c"),"ground_horizon":Color("#93c4e2"),"sky_curve":0.11,"ground_curve":0.09,"sky_energy":1.02,"ground_energy":0.95,"sun_angle":17.0,"sun_curve":0.08,"ambient":Color("#dbeaff"),"ambient_energy":0.32,"fog":true,"fog_color":Color("#c6e2f8"),"fog_energy":0.76,"fog_density":0.00018,"fog_sky":0.03,"sun_scatter":0.18,"aerial":0.20,"sun_rot":Vector3(-46,-40,0),"sun_color":Color("#fffbe4"),"sun_energy":1.05,"sun_specular":1.0,"rim_rot":Vector3(28,140,0),"rim_color":Color("#a4d2ff"),"rim_high":0.44,"rim_low":0.32,"shadow_distance":160.0,"brightness":0.97,"contrast_high":1.11,"contrast_med":1.05,"sat_high":1.20,"sat_med":1.10}
+		_:
+			return {"bg":Color("#203b3e"),"sky_top":Color("#7da5c8"),"sky_horizon":Color("#dbe6e8"),"ground_bottom":Color("#1b2c38"),"ground_horizon":Color("#857a6c"),"sky_curve":0.12,"ground_curve":0.10,"sky_energy":0.95,"ground_energy":0.90,"sun_angle":16.0,"sun_curve":0.10,"ambient":Color("#efe3cf"),"ambient_energy":0.42,"fog":false,"sun_rot":Vector3(-52,-30,0),"sun_color":Color("#fff1dc"),"sun_energy":0.95,"sun_specular":1.0,"rim_rot":Vector3(30,144,0),"rim_color":Color("#c4daf2"),"rim_high":0.36,"rim_low":0.28,"shadow_distance":34.0,"brightness":0.95,"contrast_high":1.12,"contrast_med":1.06,"sat_high":1.10,"sat_med":1.05}
 
 func material(color: Color, rough: float = 0.7) -> StandardMaterial3D:
 	var key := str(color)+str(rough)

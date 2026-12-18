@@ -37,6 +37,8 @@ var last_visual_s:=0.0
 var pose_updates:=0
 var surface_updates:=0
 var active:=true
+var smoke: Array[Dictionary]=[]
+var smoke_clock:=0.0
 
 func setup(sim:Sim,p_quality:String,seed_value:int)->void:
 	kind=sim.kind
@@ -150,23 +152,39 @@ func build_ocean_scene()->void:
 		shape(self,"sphere",center,Vector3(15.5,6.0+i*1.4,10.0),rock)
 		shape(self,"sphere",center+Vector3(0,1.5,0),Vector3(12.0,4.0+i,8.5),green)
 		shape(self,"sphere",center+Vector3(-3.5,2.8+i*0.3,1.0),Vector3(6.5,3.0+i*0.4,6.0),mat("islandgreen_hi",Color("#5a9a6c"),0.94))
-		# Palms on the island top.
+		# Palms on the island top: ringed trunks with drooping fronds and coconuts.
 		for k in 3:
 			var px:float=center.x-4.0+float(k)*3.6
 			var py:float=center.y+3.6+i*0.6
 			shape(self,"cylinder",Vector3(px,py,-74-i*9),Vector3(0.24,2.6,0.24),mat("palm_trunk",Color("#8a6544"),0.9))
-			shape(self,"sphere",Vector3(px,py+1.5,-74-i*9),Vector3(2.3,0.7,2.3),mat("palm_leaf",Color("#3c8a5a"),0.85))
-	# A little sailboat and a windsurfer enliven the horizon.
-	for item in [[-16.0,-52.0,1.0],[7.5,-66.0,0.8]]:
+			for r in 3:
+				shape(self,"cylinder",Vector3(px,py+0.45+float(r)*0.7,-74-i*9),Vector3(0.28,0.10,0.28),mat("palm_ring",Color("#74533a"),0.9))
+			for a in 5:
+				var ang:=TAU*float(a)/5.0+float(k)
+				shape(self,"sphere",Vector3(px+cos(ang)*0.82,py+1.28-0.05*float(a)*sin(ang*3.0),-74-i*9+sin(ang)*0.82),Vector3(2.15,0.26,0.62),mat("palm_leaf",Color("#3c8a5a"),0.85),Vector3(0,-rad_to_deg(ang),-16.0*cos(ang)))
+			for q in 2:
+				shape(self,"sphere",Vector3(px+(0.22 if q==0 else -0.20),py+1.16,-74-i*9+0.08*q),Vector3(0.24,0.24,0.24),mat("coconut",Color("#5b4028"),0.85))
+	# A striped lighthouse with a warm lamp crowns the middle island.
+	var lx:float=19.0+12.0
+	var lz:float=-74.0-9.0
+	shape(self,"cylinder",Vector3(lx,3.6,lz),Vector3(1.05,4.4,1.05),mat("light_house",Color("#f4efe4"),0.6))
+	shape(self,"cylinder",Vector3(lx,4.4,lz),Vector3(1.12,0.55,1.12),mat("light_red",Color("#d9534f"),0.55))
+	shape(self,"cylinder",Vector3(lx,5.9,lz),Vector3(1.16,0.9,1.16),glow("light_lamp",Color("#ffe3a0"),1.25,0.4))
+	shape(self,"cone",Vector3(lx,6.6,lz),Vector3(1.5,0.85,1.5),mat("light_roof",Color("#c95b4e"),0.6))
+	# A second sail and a painted hull stripe make the little boats readable.
+	for item in [[-16.0,-52.0,1.0],[7.5,-66.0,0.8],[-4.0,-84.0,0.62]]:
 		var bx:float=item[0]
 		var bz:float=item[1]
 		var bs:float=item[2]
 		shape(self,"sphere",Vector3(bx,0.35,bz),Vector3(2.6,0.8,0.9)*bs,mat("boat_hull",Color("#f4efe4"),0.6))
+		shape(self,"box",Vector3(bx,0.44,bz),Vector3(2.35,0.09,0.86)*bs,mat("boat_stripe",Color("#c95b4e"),0.55))
 		shape(self,"cylinder",Vector3(bx,1.9,bz),Vector3(0.09,2.6,0.09)*bs,mat("boat_mast",Color("#c9b28a"),0.7))
 		shape(self,"cone",Vector3(bx+0.55,2.15,bz),Vector3(1.5,2.3,0.12)*bs,mat("boat_sail",Color("#ffffff"),0.75),Vector3(0,0,-18))
+		shape(self,"cone",Vector3(bx-0.42,1.65,bz),Vector3(0.95,1.55,0.10)*bs,mat("boat_sail2",Color("#ffd9a8"),0.75),Vector3(0,0,16))
 	# Small whitecaps above crest, placed from the same analytic surface.
 	for i in 16:
-		var f:=shape(self,"sphere",Vector3.ZERO,Vector3(0.52,0.08,2.0),mat("crestfoam",Color("#e6f8fa"),0.72))
+		var f:=shape(self,"sphere",Vector3.ZERO,Vector3(0.52,0.08,2.0),glow("crestfoam",Color("#f0fdff"),0.22,0.6))
+		f.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		boundary.append(f)
 
 func tree(parent:Node3D,scale_factor:float=1.0)->Node3D:
@@ -210,6 +228,29 @@ func build_alpine_scene()->void:
 		shape(self,"box",Vector3(wx,1.15,2.67),Vector3(0.62,0.62,0.06),glow("chalet_window",Color("#ffcf7e"),1.05,0.5))
 	shape(self,"box",Vector3(8.9,0.72,2.68),Vector3(0.56,1.15,0.06),mat("chalet_door",Color("#5e3f2b"),0.8,0.0,"wood"))
 	shape(self,"box",Vector3(10.6,1.0,1.2),Vector3(0.42,1.7,0.42),mat("chimney",Color("#8c8078"),0.9))
+	# Balcony, snow-laden roof lip, icicles and glowing window halos.
+	shape(self,"box",Vector3(8.9,0.98,2.86),Vector3(3.5,0.12,0.75),wood)
+	shape(self,"box",Vector3(8.9,1.28,3.18),Vector3(3.5,0.09,0.08),wood)
+	for bx2 in [7.2,8.05,8.9,9.75,10.6]:
+		shape(self,"box",Vector3(bx2,1.15,3.18),Vector3(0.07,0.32,0.07),wood)
+	for wx2 in [8.15,9.65]:
+		shape(self,"sphere",Vector3(wx2,1.15,2.72),Vector3(0.78,0.78,0.16),glow("chalet_halo",Color("#ffcf7e"),0.45,0.5))
+	for ic in 5:
+		var ixc:float=7.4+float(ic)*0.75
+		shape(self,"cone",Vector3(ixc,2.52,2.42),Vector3(0.10,0.36+0.10*float(ic%2),0.10),mat("icicle",Color("#dff4ff"),0.25,0.05),Vector3(180,0,0))
+	shape(self,"sphere",Vector3(8.9,2.34,1.2),Vector3(4.05,0.55,3.55),mat("chalet_roof",Color("#e9f2f8"),0.9))
+	# Chimney smoke wisps (soft, slow, fixed pool).
+	var smoke_mat:=StandardMaterial3D.new()
+	smoke_mat.albedo_color=Color(0.92,0.95,0.98,0.34)
+	smoke_mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	smoke_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	smoke_mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	smoke_mat.disable_receive_shadows=true
+	for si in (10 if quality=="high" else 6 if quality=="medium" else 3):
+		var sn:=shape(self,"sphere",Vector3(10.6,2.1,1.2),Vector3.ONE*0.1,smoke_mat)
+		sn.visible=false
+		sn.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		smoke.append({"node":sn,"life":0.0,"anchor":Vector3(10.6,2.0,1.2),"size":0.42,"drift":rng.randf_range(0.1,0.35)})
 	for side in [-1,1]:
 		for i in 12:
 			var t:=tree(self,0.82+float((i*13+side+2)%7)*0.095)
@@ -218,6 +259,7 @@ func build_alpine_scene()->void:
 			var g:=group(self)
 			shape(g,"cylinder",Vector3(0,0.40,0),Vector3(0.075,0.80,0.075),mat("piste_pole",Color("#ed7c43"),0.67))
 			shape(g,"sphere",Vector3(0,0.83,0),Vector3(0.16,0.15,0.16),mat("piste_top",Color("#ffc76a"),0.75))
+			shape(g,"box",Vector3(0.15,0.72,0),Vector3(0.26,0.16,0.025),mat("piste_flag",Color("#ffd166"),0.7))
 			boundary.append(g)
 
 func build_obstacles()->void:
@@ -250,6 +292,9 @@ func build_rider()->void:
 		# Elliptic rounded board with layered rails and individual fins.
 		shape(board,"sphere",Vector3(0,0,0),Vector3(0.91,0.13,2.45),rails)
 		shape(board,"sphere",Vector3(0,0.025,0),Vector3(0.86,0.10,2.38),deck)
+		shape(board,"box",Vector3(0,0.079,0),Vector3(0.085,0.012,1.75),mat("boardstripe",Color("#ffb469"),0.42))
+		shape(board,"box",Vector3(0.16,0.078,0.15),Vector3(0.035,0.012,1.15),mat("boardstripe2",Color("#f7f1e4"),0.42))
+		shape(board,"box",Vector3(-0.16,0.078,0.15),Vector3(0.035,0.012,1.15),mat("boardstripe2",Color("#f7f1e4"),0.42))
 		for side in [-1,0,1]:
 			shape(board,"cone",Vector3(side*0.23,-0.12,0.73),Vector3(0.10,0.29,0.20),mat("fin",Color("#225d69"),0.5),Vector3(180,0,0))
 	else:
@@ -257,6 +302,7 @@ func build_rider()->void:
 			var ski:=group(board,Vector3(side*0.25,0,0))
 			var top:=mat("skitop",Color.WHITE,0.44,0.05,"ski")
 			shape(ski,"box",Vector3(0,0.02,0),Vector3(0.17,0.066,1.79),top)
+			shape(ski,"box",Vector3(0,0.058,0.0),Vector3(0.05,0.012,1.62),mat("skistripe",Color("#e07a4a"),0.4))
 			shape(ski,"sphere",Vector3(0,0.075,-0.96),Vector3(0.178,0.12,0.44),top,Vector3(-14,0,0))
 			shape(ski,"box",Vector3(0,0.085,0.06),Vector3(0.195,0.11,0.36),mat("binding",Color("#273947"),0.6,0.16))
 			skis.append(ski)
@@ -268,21 +314,30 @@ func build_rider()->void:
 	var gear:=mat("helmet",Color("#263e4b"),0.49,0.08)
 	shape(torso,"sphere",Vector3(0,0.20,0),Vector3(0.53,0.64,0.32),suit)
 	shape(torso,"sphere",Vector3(0,-0.025,0),Vector3(0.43,0.31,0.32),trim)
+	# Collar, zipper and chest trim give the jacket tailored shading.
+	shape(torso,"sphere",Vector3(0,0.48,0),Vector3(0.32,0.14,0.28),mat("collar",Color("#f7efe0"),0.8))
+	shape(torso,"box",Vector3(0,0.21,0.165),Vector3(0.028,0.37,0.02),mat("zipper",Color("#2a3b4a"),0.45,0.4))
+	shape(torso,"box",Vector3(0.14,0.30,0.158),Vector3(0.09,0.06,0.018),mat("chest_patch",Color("#f7efe0"),0.7))
 	shape(torso,"cylinder",Vector3(0,0.54,0),Vector3(0.15,0.15,0.15),skin)
 	shape(torso,"sphere",Vector3(0,0.70,-0.02),Vector3(0.35,0.38,0.32),skin)
-	shape(torso,"sphere",Vector3(0,0.80,0.02),Vector3(0.37,0.27,0.35),gear)
+	shape(torso,"sphere",Vector3(0,0.80,0.02),Vector3(0.38,0.28,0.36),gear)
+	# Glossy helmet ridge and goggle strap.
+	shape(torso,"sphere",Vector3(0,0.865,0.03),Vector3(0.20,0.09,0.32),mat("helmet_hi",Color("#4c6b7c"),0.28,0.25))
+	shape(torso,"cylinder",Vector3(0,0.75,0),Vector3(0.375,0.05,0.355),mat("strap",Color("#1f2c37"),0.6))
 	if kind=="ski":
-		shape(torso,"sphere",Vector3(0,0.72,-0.16),Vector3(0.33,0.13,0.12),mat("goggles",Color("#2f8299"),0.17,0.55))
-		shape(torso,"box",Vector3(0,0.19,0.164),Vector3(0.32,0.08,0.026),mat("jacket_stripe",Color("#f7efe0"),0.68))
+		shape(torso,"sphere",Vector3(0,0.72,-0.16),Vector3(0.37,0.16,0.13),mat("goggle_frame",Color("#e8eef2"),0.35,0.25))
+		shape(torso,"sphere",Vector3(0,0.72,-0.20),Vector3(0.31,0.115,0.10),glow("goggles",Color("#2f9ab5"),0.28,0.12,0.55))
+		shape(torso,"box",Vector3(0,0.19,0.168),Vector3(0.32,0.085,0.026),mat("jacket_stripe",Color("#f7efe0"),0.68))
 	else:
 		shape(torso,"sphere",Vector3(0,0.64,-0.176),Vector3(0.06,0.067,0.063),skin)
+		shape(torso,"sphere",Vector3(0,0.90,-0.04),Vector3(0.28,0.11,0.24),mat("hair",Color("#3a2d25"),0.9))
 	for i in 2:
 		var leg_upper:=shape(rider,"cylinder",Vector3.ZERO,Vector3(0.20,1,0.20),trim)
 		var leg_lower:=shape(rider,"cylinder",Vector3.ZERO,Vector3(0.16,1,0.16),trim if kind=="ski" else skin)
 		var arm_upper:=shape(rider,"cylinder",Vector3.ZERO,Vector3(0.162,1,0.162),suit)
 		var arm_lower:=shape(rider,"cylinder",Vector3.ZERO,Vector3(0.129,1,0.129),trim if kind=="ski" else skin)
 		var boot:=shape(rider,"sphere",Vector3.ZERO,Vector3(0.20,0.15,0.36),gear if kind=="ski" else skin)
-		var hand:=shape(rider,"sphere",Vector3.ZERO,Vector3(0.13,0.17,0.13),gear if kind=="ski" else skin)
+		var hand:=shape(rider,"sphere",Vector3.ZERO,Vector3(0.15,0.18,0.14),mat("glove",Color("#243b50"),0.7))
 		var knee:=shape(rider,"sphere",Vector3.ZERO,Vector3(0.19,0.19,0.19),trim)
 		var elbow:=shape(rider,"sphere",Vector3.ZERO,Vector3(0.14,0.14,0.14),suit)
 		limbs.append({"lu":leg_upper,"ll":leg_lower,"au":arm_upper,"al":arm_lower,"boot":boot,"hand":hand,"knee":knee,"elbow":elbow})
@@ -332,13 +387,19 @@ func pose(sim:Sim)->void:
 		if kind=="surf": l.boot.rotation.y=PI*0.5
 
 func build_effects()->void:
-	var spray_m:=mat("spray",Color("#d6f5fa") if kind=="surf" else Color("#f0f8ff"),0.70)
+	var spray_m:=mat("spray",Color("#d6f5fa") if kind=="surf" else Color("#f0f8ff"),0.62)
+	spray_m.emission_enabled=true
+	spray_m.emission=Color("#9fe4f4") if kind=="surf" else Color("#cfe4ff")
+	spray_m.emission_energy_multiplier=0.18
 	var n:=40 if quality=="high" else 26 if quality=="medium" else 18
 	for i in n:
 		var node:=shape(self,"sphere",Vector3.ZERO,Vector3.ONE*0.08,spray_m)
 		node.visible=false
 		spray.append({"node":node,"p":Vector3.ZERO,"v":Vector3.ZERO,"life":0.0,"size":0.09})
-	var wake_m:=mat("wake",Color("#e2f7f8") if kind=="surf" else Color("#9cc0db"),0.88)
+	var wake_m:=mat("wake",Color("#e2f7f8") if kind=="surf" else Color("#9cc0db"),0.80)
+	wake_m.emission_enabled=true
+	wake_m.emission=Color("#bfeef5") if kind=="surf" else Color("#a9c9e6")
+	wake_m.emission_energy_multiplier=0.16
 	for i in 26:
 		var g:=group(self)
 		if kind=="surf":
@@ -381,6 +442,7 @@ func update_world(sim:Sim)->void:
 			var px:=sim.wave_crest(d,sim.elapsed)+0.16+0.12*sin(sim.elapsed*3.7+i)
 			boundary[i].position=Vector3(px,sim.height_at(px,d)-ref_y+0.06,sim.s-d)
 	else:
+		terrain_mat.set_shader_parameter("elapsed",sim.elapsed)
 		var base:=floori(sim.s/8.0)
 		for i in forest.size():
 			var side:float=-1 if i<12 else 1
@@ -445,6 +507,30 @@ func update(sim:Sim,dt:float)->void:
 			var strength:=0.55+absf(sim.bank)*1.5+sim.speed*0.018
 			burst(sim,2 if absf(sim.bank)<0.17 else 4,strength)
 			spray_clock=0.105
+		elif dt>0 and sim.air and spray_clock<=0 and sim.speed>5.0:
+			# Light snow powder trails under the skis during jumps.
+			if kind=="ski": burst(sim,1,0.8)
+			spray_clock=0.14
+	# Chalet chimney smoke drifts slowly upward (surf keeps the pool idle).
+	if kind=="ski" and not smoke.is_empty():
+		smoke_clock-=dt
+		if dt>0 and smoke_clock<=0:
+			smoke_clock=0.34
+			for sm in smoke:
+				if float(sm.life)>0: continue
+				sm.life=2.6
+				sm.node.visible=true
+				break
+		for sm in smoke:
+			if float(sm.life)<=0: continue
+			sm.life=maxf(0.0,float(sm.life)-dt)
+			var sn:Node3D=sm.node
+			sn.visible=float(sm.life)>0.0
+			if sn.visible:
+				var age:=1.0-float(sm.life)/2.6
+				var base:Vector3=sm.anchor
+				sn.position=Vector3(base.x+sin(age*4.0+float(sm.size)*7.0)*0.35+float(sm.drift)*age*2.4,base.y+age*3.4,base.z+0.15*age)
+				sn.scale=Vector3.ONE*float(sm.size)*(0.35+1.9*sin(PI*clampf(age,0.0,1.0)))
 	for t in trail:
 		var node:Node3D=t.node
 		t.life=maxf(0.0,float(t.life)-dt)

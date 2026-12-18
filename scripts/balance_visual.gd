@@ -43,6 +43,13 @@ var last_liquid_level := -1.0
 var last_surface := Vector2(999,999)
 var last_tower_count := 0
 var particle_clock := 0.0
+var fireflies: Array[Dictionary] = []
+var petals: Array[Dictionary] = []
+var steam: Array[Dictionary] = []
+var confetti: Array[Dictionary] = []
+var flame_mat: StandardMaterial3D
+var kitchen_lamp: OmniLight3D
+var ambient_clock := 0.0
 
 func setup(sim: Sim, p_quality: String, seed_value: int) -> void:
 	kind=sim.kind
@@ -58,6 +65,11 @@ func setup(sim: Sim, p_quality: String, seed_value: int) -> void:
 		var d:= primitive(self,"sphere",Vector3.ZERO,Vector3.ONE*0.07,mat("drop",Color("#a2e7f5"),0.19,0.10))
 		d.visible=false
 		particles.append({"node":d,"velocity":Vector3.ZERO,"life":0.0})
+	# Match each splash droplet with a soft glow bead look.
+	var drop_mat:StandardMaterial3D=mat("drop",Color("#a2e7f5"),0.19,0.10)
+	drop_mat.emission_enabled=true
+	drop_mat.emission=Color("#7fd8f0")
+	drop_mat.emission_energy_multiplier=0.35
 	update(sim,0.0)
 
 func mat(key: String, color: Color, roughness: float=0.7, metallic: float=0.0, texture_id: String="") -> StandardMaterial3D:
@@ -119,6 +131,69 @@ func emissive(key: String, color: Color, energy: float, rough: float=0.45) -> St
 		m.emission=color
 		m.emission_energy_multiplier=energy
 	return mat_cache[key]
+
+func soft_glow(key: String, color: Color, alpha: float, unshaded := true) -> StandardMaterial3D:
+	# Translucent glow sprite-like sphere for steam, petals and light haze.
+	if not mat_cache.has(key):
+		var m:=mat(key,Color(color.r,color.g,color.b,alpha),1.0)
+		m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode=BaseMaterial3D.CULL_DISABLED
+		m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED if unshaded else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		m.disable_receive_shadows=true
+	return mat_cache[key]
+
+func add_fireflies(count: int) -> void:
+	var glow:=emissive("firefly",Color("#ffe58a"),2.0,0.35)
+	for i in count:
+		var side:=1 if i%2==0 else -1
+		var node:=primitive(self,"sphere",Vector3.ZERO,Vector3.ONE*0.075,glow)
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fireflies.append({"node":node,"base":Vector3(side*(5.2+rng.randf_range(0.0,3.2)),rng.randf_range(0.45,1.55),rng.randf_range(-14.0,3.0)),"phase":rng.randf_range(0.0,TAU)})
+
+func add_petals(count: int) -> void:
+	var colors:=[Color("#ffb7cf"),Color("#ffe6f0"),Color("#ffd9a8"),Color("#f7c9d8")]
+	for i in count:
+		var col:Color=colors[i%colors.size()]
+		var node:=primitive(self,"sphere",Vector3.ZERO,Vector3(0.16,0.045,0.22),mat("petal"+str(i%4),col,0.72))
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		petals.append({"node":node,"x":rng.randf_range(-5.4,5.4),"y":rng.randf_range(0.45,3.2),"z":rng.randf_range(0.0,44.0),"phase":rng.randf_range(0.0,TAU)})
+
+func add_steam(count: int) -> void:
+	var m:=soft_glow("steam",Color("#f6fbff"),0.22)
+	for i in count:
+		var node:=primitive(self,"sphere",Vector3.ZERO,Vector3.ONE*0.2,m)
+		node.visible=false
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		steam.append({"node":node,"life":0.0,"pos":Vector3.ZERO,"vel":Vector3.ZERO,"size":0.2,"max":1.5})
+
+func add_confetti(count: int) -> void:
+	var colors:=[Color("#ff7a7a"),Color("#ffd166"),Color("#6fd6e8"),Color("#c79bff"),Color("#8ee6a8"),Color("#ffb07a")]
+	for i in count:
+		var col:Color=colors[i%colors.size()]
+		var node:=primitive(self,"box",Vector3.ZERO,Vector3(0.11,0.022,0.075),mat("confetti"+str(i%6),col,0.6))
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		confetti.append({"node":node,"x":rng.randf_range(-5.8,5.8),"y":rng.randf_range(2.4,7.2),"z":rng.randf_range(-6.0,1.5),"phase":rng.randf_range(0.0,TAU),"speed":rng.randf_range(0.35,0.9)})
+
+func tick_ambient(dt: float, elapsed: float) -> void:
+	ambient_clock+=dt
+	for f in fireflies:
+		var node:Node3D=f.node
+		var b:Vector3=f.base
+		var ph:float=float(f.phase)
+		node.position=b+Vector3(sin(elapsed*0.85+ph)*0.42,sin(elapsed*1.35+ph*1.7)*0.20,cos(elapsed*0.62+ph)*0.36)
+		node.scale=Vector3.ONE*(0.065+0.025*sin(elapsed*2.6+ph))
+	for p in petals:
+		var node:Node3D=p.node
+		var ph:float=float(p.phase)
+		var travel:float=fposmod(float(p.z)-elapsed*1.15,44.0)
+		node.position=Vector3(float(p.x)+sin(elapsed*0.9+ph)*0.55,float(p.y)+sin(elapsed*1.4+ph)*0.28,travel-39.0)
+		node.rotation=Vector3(sin(elapsed*1.1+ph)*0.8,elapsed*0.7+ph,cos(elapsed*0.9+ph)*0.6)
+	for c in confetti:
+		var node:Node3D=c.node
+		var ph:float=float(c.phase)
+		var fall:float=fposmod(1.6-elapsed*float(c.speed),4.9)
+		node.position=Vector3(float(c.x)+sin(elapsed*0.7+ph)*0.35,2.3+fall,float(c.z)+cos(elapsed*0.55+ph)*0.2)
+		node.rotation=Vector3(elapsed*1.6+ph,elapsed*1.1+ph*0.7,sin(elapsed+ph)*0.9)
 
 func sun_disc(at: Vector3, radius: float, color: Color) -> void:
 	var sun:=primitive(self,"sphere",at,Vector3.ONE*radius,emissive("sundisc"+str(color),color,1.4,0.5))
@@ -299,6 +374,14 @@ func build_log() -> void:
 	for i in 8:
 		var f:=primitive(self,"sphere",Vector3((1 if i%2==0 else -1)*1.05,-0.18,-3.3+i*0.92),Vector3(0.13,0.025,0.65),white)
 		foam.append(f)
+	# Warm fireflies drift above the reeds and lantern posts.
+	add_fireflies(12 if quality=="high" else 8 if quality=="medium" else 5)
+	# Mossy stones and drifting lilies give the banks one more layer of depth.
+	for i in (6 if quality!="low" else 3):
+		var side:float=-1.0 if i%2==0 else 1.0
+		var mz:=1.5-float(i)*3.4
+		primitive(self,"sphere",Vector3(side*(5.35+rng.randf_range(0.0,0.4)),0.04,mz),Vector3(0.85,0.42,0.72),mat("moss_stone",Color("#6c7d70"),0.92))
+		primitive(self,"sphere",Vector3(side*(5.38+rng.randf_range(0.0,0.3)),0.20,mz-0.05),Vector3(0.70,0.20,0.60),mat("moss_cap",Color("#4f8a52"),0.9))
 
 func build_glass(sim: Sim) -> void:
 	var floor_mat:=mat("path",Color("#cdbfa9"),0.66,0,"stone")
@@ -371,16 +454,32 @@ func build_glass(sim: Sim) -> void:
 	rim_glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	rim_glass.cull_mode=BaseMaterial3D.CULL_DISABLED
 	rim_glass.render_priority=3
+	# Glassy fresnel sheen makes the rounded vessel pop against the park.
+	glass_m.rim_enabled=true
+	glass_m.rim=0.65
+	glass_m.rim_tint=0.25
+	rim_glass.rim_enabled=true
+	rim_glass.rim=0.5
+	rim_glass.rim_tint=0.2
 	var profile:Array[Vector2]=[Vector2(0.01,0.02),Vector2(0.36,0.02),Vector2(0.42,0.08),Vector2(0.48,1.23),Vector2(0.48,1.31),Vector2(0.44,1.31),Vector2(0.42,1.24),Vector2(0.40,0.11),Vector2(0.01,0.10)]
 	glass_shell=lathe(tray,profile,glass_m,"glass")
 	lathe(tray,[Vector2(0.45,1.27),Vector2(0.49,1.27),Vector2(0.49,1.32),Vector2(0.44,1.32),Vector2(0.44,1.27),Vector2(0.45,1.27)],rim_glass,"glassrim")
-	liquid_material=mat("liquid",Color(0.10,0.62,0.80,0.90),0.12,0.05)
+	liquid_material=mat("liquid",Color(0.05,0.56,0.78,0.94),0.08,0.08)
 	liquid_material.emission_enabled=true
-	liquid_material.emission=Color(0.05,0.42,0.58)
-	liquid_material.emission_energy_multiplier=0.35
+	liquid_material.emission=Color(0.04,0.38,0.54)
+	liquid_material.emission_energy_multiplier=0.30
 	liquid_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	liquid_material.cull_mode=BaseMaterial3D.CULL_DISABLED
 	liquid_material.render_priority=1
+	liquid_material.rim_enabled=true
+	liquid_material.rim=0.45
+	liquid_material.rim_tint=0.15
+	# Tray handles add a finished wooden silhouette.
+	var handle_m:=mat("trayrim",Color("#8a633f"),0.62,0,"wood")
+	for side in [-1,1]:
+		primitive(tray,"box",Vector3(side*1.46,0.01,0),Vector3(0.10,0.09,0.94),handle_m)
+		primitive(tray,"sphere",Vector3(side*1.50,0.02,0),Vector3(0.14,0.12,0.24),handle_m)
+	add_petals(20 if quality=="high" else 12 if quality=="medium" else 7)
 	liquid_mesh=ArrayMesh.new()
 	liquid=MeshInstance3D.new()
 	liquid.mesh=liquid_mesh
@@ -420,8 +519,9 @@ func rebuild_liquid(sim: Sim) -> void:
 
 func build_pan() -> void:
 	primitive(self,"box",Vector3(0,-0.22,4.5),Vector3(17,0.44,18),mat("counter",Color("#cfa27e"),0.6,0,"wood"))
-	var iron:=mat("iron",Color.WHITE,0.38,0.56,"iron")
-	var outer:=mat("outer",Color("#303d43"),0.34,0.62)
+	var iron:=mat("iron",Color(0.94,0.95,0.96),0.30,0.68,"iron")
+	iron.normal_scale=1.05
+	var outer:=mat("outer",Color("#343f46"),0.28,0.66)
 	# Warm kitchen counter and a tiled backsplash.
 	primitive(self,"box",Vector3(0,1.0,-4.2),Vector3(17,3.0,0.27),mat("backsplash",Color("#eadfc9"),0.62))
 	for x in range(-5,6):
@@ -447,6 +547,7 @@ func build_pan() -> void:
 	primitive(self,"box",Vector3(0,0.735,-0.1),Vector3(5.0,0.035,3.8),mat("cooktop",Color("#1e262c"),0.22,0.45))
 	primitive(self,"cylinder",Vector3(0,0.755,0),Vector3(2.9,0.02,2.9),mat("burner_ring",Color("#4a3a30"),0.4,0.4))
 	primitive(self,"cylinder",Vector3(0,0.762,0),Vector3(1.55,0.012,1.55),emissive("burner",Color("#ff8a3c"),0.30,0.6))
+	flame_mat=emissive("burner",Color("#ff8a3c"),0.30,0.6)
 	for i in 4:
 		primitive(self,"cylinder",Vector3(1.85+float(i)*0.38,0.50,1.62),Vector3(0.2,0.07,0.2),mat("knob",Color("#d8dde1"),0.4,0.3))
 	# A copper kettle resting on the back burner.
@@ -459,22 +560,46 @@ func build_pan() -> void:
 	pan=group(self,Vector3(0,0.86,0))
 	var profile:Array[Vector2]=[Vector2(0.01,-0.10),Vector2(1.08,-0.10),Vector2(1.30,-0.04),Vector2(1.48,0.12),Vector2(1.53,0.22),Vector2(1.48,0.25),Vector2(1.42,0.17),Vector2(1.27,0.03),Vector2(1.04,0.0),Vector2(0.01,0.0)]
 	lathe(pan,profile,iron,"pan")
+	# Polished rim highlight around the rolled iron lip.
+	lathe(pan,[Vector2(1.49,0.225),Vector2(1.535,0.248),Vector2(1.55,0.23),Vector2(1.505,0.20)],mat("pan_lip",Color("#7d8d95"),0.20,0.78),"pan_lip")
 	primitive(pan,"box",Vector3(0,0.04,1.77),Vector3(0.28,0.15,0.65),outer)
 	primitive(pan,"sphere",Vector3(0,0.045,2.43),Vector3(0.39,0.24,1.05),mat("handle",Color("#222c30"),0.59))
 	for z in [1.40,1.58]: primitive(pan,"sphere",Vector3(0,0.15,z),Vector3(0.12,0.05,0.12),mat("rivets",Color("#a6b1b5"),0.26,0.75))
 	food=group(self,Vector3(0,0.97,0))
-	var edge:=mat("cake_edge",Color("#c98236"),0.62)
-	var cake_top:=mat("cake_top",Color("#ffe3b0"),0.66,0,"pancake")
-	var cake_back:=mat("cake_back",Color("#ffe9c2"),0.68,0,"toast")
-	# Rounded pancake edges with individually toasted face materials.
-	var side_profile:Array[Vector2]=[Vector2(0.57,-0.067),Vector2(0.65,-0.035),Vector2(0.67,0.0),Vector2(0.64,0.04),Vector2(0.57,0.069)]
+	var edge:=mat("cake_edge",Color("#c98236"),0.58)
+	var cake_top:=mat("cake_top",Color("#f2c98f"),0.72,0,"pancake")
+	cake_top.normal_scale=1.15
+	var cake_back:=mat("cake_back",Color("#f4d3a4"),0.70,0,"toast")
+	# Rounded, fluffy pancake: curved golden edge, domed toasted faces and a
+	# crisp toasted ring around the circumference.
+	var side_profile:Array[Vector2]=[Vector2(0.55,-0.075),Vector2(0.63,-0.05),Vector2(0.665,-0.01),Vector2(0.665,0.02),Vector2(0.63,0.055),Vector2(0.55,0.075)]
 	lathe(food,side_profile,edge,"cake_edge")
-	primitive(food,"cylinder",Vector3(0,0.06,0),Vector3(1.18,0.035,1.18),cake_top)
-	primitive(food,"cylinder",Vector3(0,-0.06,0),Vector3(1.18,0.035,1.18),cake_back)
-	# Butter pat and berries make the stack look appetizing.
-	primitive(food,"box",Vector3(0.12,0.125,0.06),Vector3(0.2,0.07,0.2),mat("butter",Color("#ffe27a"),0.42,0.0))
-	primitive(food,"sphere",Vector3(-0.26,0.105,0.14),Vector3(0.13,0.1,0.13),mat("berry",Color("#c23852"),0.35,0.05))
-	primitive(food,"sphere",Vector3(-0.12,0.10,0.26),Vector3(0.11,0.09,0.11),mat("berry2",Color("#8e2f5c"),0.35,0.05))
+	lathe(food,[Vector2(0.555,-0.068),Vector2(0.60,-0.050),Vector2(0.60,0.050),Vector2(0.555,0.068)],mat("cake_toast",Color("#b5692c"),0.55),"cake_toast")
+	primitive(food,"sphere",Vector3(0,0.03,0),Vector3(1.18,0.115,1.18),cake_top)
+	primitive(food,"sphere",Vector3(0,-0.045,0),Vector3(1.16,0.095,1.16),cake_back)
+	# Glossy syrup pool with a warm amber sheen.
+	var syrup:=mat("syrup",Color("#c9791f"),0.18,0.05)
+	syrup.emission_enabled=true
+	syrup.emission=Color("#7a3d08")
+	syrup.emission_energy_multiplier=0.25
+	primitive(food,"sphere",Vector3(0.02,0.095,0.02),Vector3(0.78,0.045,0.78),syrup)
+	# Butter pat with melting drips and juicy berries with tiny highlights.
+	var butter:=mat("butter",Color("#ffe27a"),0.32,0.0)
+	primitive(food,"box",Vector3(0.12,0.155,0.06),Vector3(0.21,0.075,0.21),butter)
+	primitive(food,"sphere",Vector3(0.12,0.20,0.06),Vector3(0.15,0.04,0.15),butter)
+	for d in [[0.25,0.10,0.14,0.07],[0.02,0.10,-0.03,0.06],[0.18,0.10,0.17,0.055]]:
+		primitive(food,"sphere",Vector3(d[0],d[1],d[2]),Vector3(d[3],d[3]*0.6,d[3]),butter)
+	var berry:=mat("berry",Color("#c23852"),0.28,0.05)
+	var berry2:=mat("berry2",Color("#8e2f5c"),0.30,0.05)
+	var berry3:=mat("berry3",Color("#3d4fa8"),0.26,0.05)
+	primitive(food,"sphere",Vector3(-0.26,0.125,0.14),Vector3(0.15,0.12,0.15),berry)
+	primitive(food,"sphere",Vector3(-0.12,0.12,0.26),Vector3(0.13,0.105,0.13),berry2)
+	primitive(food,"sphere",Vector3(-0.33,0.11,0.30),Vector3(0.11,0.09,0.11),berry3)
+	primitive(food,"sphere",Vector3(-0.27,0.175,0.165),Vector3(0.035,0.025,0.035),mat("berry_shine",Color("#ffd9e2"),0.15,0.0))
+	primitive(food,"sphere",Vector3(-0.13,0.165,0.28),Vector3(0.03,0.02,0.03),mat("berry_shine",Color("#ffd9e2"),0.15,0.0))
+	primitive(food,"sphere",Vector3(-0.10,0.115,0.18),Vector3(0.16,0.03,0.10),mat("mint_leaf",Color("#4a9a5c"),0.6))
+	# Rising steam wisps from the hot pancake.
+	add_steam(12 if quality=="high" else 7 if quality=="medium" else 4)
 	# Kitchen details kept away from play area.
 	for x in [-3.5,3.5]:
 		primitive(self,"box",Vector3(x,0.04,-2.5),Vector3(1.4,0.18,0.95),mat("board",Color("#ad8258"),0.82,0,"wood"))
@@ -488,7 +613,7 @@ func build_pan() -> void:
 	primitive(self,"cylinder",Vector3(-1.75,0.08,-1.5),Vector3(1.25,0.16,1.25),mat("bowl",Color("#e8ddd0"),0.4,0.02))
 	primitive(self,"box",Vector3(-2.9,0.62,-4.01),Vector3(0.72,0.95,0.05),mat("towel",Color("#e07a6a"),0.9,0,"cloth"))
 	primitive(self,"box",Vector3(-2.9,0.78,-3.985),Vector3(0.72,0.12,0.04),mat("towel_stripe",Color("#fbe9dd"),0.9))
-	# Warm overhead kitchen light.
+	# Warm overhead kitchen light with a hanging pendant shade.
 	var lamp:=OmniLight3D.new()
 	lamp.position=Vector3(0,2.9,1.6)
 	lamp.light_color=Color("#ffd9ab")
@@ -496,6 +621,17 @@ func build_pan() -> void:
 	lamp.omni_range=9.5
 	lamp.omni_attenuation=1.1
 	add_child(lamp)
+	kitchen_lamp=lamp
+	primitive(self,"cylinder",Vector3(-1.55,4.15,0.3),Vector3(0.03,0.9,0.03),mat("pendant_cord",Color("#2a3036"),0.7))
+	primitive(self,"cone",Vector3(-1.55,3.62,0.3),Vector3(0.78,0.40,0.78),mat("pendant",Color("#c9683f"),0.36,0.45))
+	primitive(self,"sphere",Vector3(-1.55,3.44,0.3),Vector3(0.18,0.20,0.18),emissive("pendant_bulb",Color("#ffe3b0"),1.6,0.4))
+	# Open shelves with colourful jars complete the warm kitchen backdrop.
+	for side in [-1,1]:
+		primitive(self,"box",Vector3(side*4.45,1.95,-4.02),Vector3(2.2,0.10,0.42),mat("shelf",Color("#a4754d"),0.66,0.0,"wood"))
+		for j in 3:
+			var jc:Color=["#e9a15a","#8fc4a8","#e4c368"][j]
+			primitive(self,"cylinder",Vector3(side*(3.6+float(j)*0.72),2.18,-4.02),Vector3(0.34,0.40,0.34),mat("jar"+str(j)+str(side),jc,0.32,0.05))
+			primitive(self,"cylinder",Vector3(side*(3.6+float(j)*0.72),2.40,-4.02),Vector3(0.36,0.06,0.36),mat("jar_lid",Color("#6b5a48"),0.4,0.4))
 
 func build_tower(sim: Sim) -> void:
 	primitive(self,"box",Vector3(0,-0.35,-8),Vector3(42,0.68,48),mat("court",Color("#5f9b74"),0.9))
@@ -558,6 +694,13 @@ func build_tower(sim: Sim) -> void:
 		primitive(self,"cylinder",Vector3(bx,by-0.95,-10.5-float(i%2)*1.6),Vector3(0.02,1.0,0.02),mat("balloon_string",Color("#f4f7f8"),0.8))
 	for i in sim.tower_count: append_rig(i)
 	last_tower_count=sim.tower_count
+	# Slow-drifting festive confetti above the arena plus a bunting garland.
+	add_confetti(28 if quality=="high" else 16 if quality=="medium" else 9)
+	for i in 12:
+		var fx:float=-4.6+float(i)*0.84
+		var sag:float=-0.22*sin(PI*float(i)/11.0)
+		var fc:Color=flag_colors[i%4]
+		primitive(self,"sphere",Vector3(fx,3.28+sag,-3.2),Vector3(0.26,0.34,0.04),mat("bunting"+str(i%4),fc,0.75))
 
 func limb(parent: Node3D, material: Material, thickness: float) -> MeshInstance3D:
 	return primitive(parent,"cylinder",Vector3.ZERO,Vector3(thickness,1.0,thickness),material)
@@ -573,18 +716,36 @@ func make_rig(parent: Node3D, at: Vector3, shirt_color: Color) -> Dictionary:
 	var shirt:=mat("shirt"+str(shirt_color),shirt_color,0.89,0,"cloth")
 	var pants:=mat("pants",Color("#273c50"),0.87,0,"cloth")
 	var hair:=mat("hair",Color("#302c29"),0.94)
-	var shoe:=mat("shoe",Color("#e3e7e8"),0.7)
+	var shoe:=mat("shoe",Color("#eef2f3"),0.62)
+	var sole:=mat("sole",Color("#27323a"),0.85)
+	var pupil:=mat("pupil",Color("#1c1a1a"),0.35)
+	var eye_white:=mat("eye_white",Color("#f8fbfc"),0.5)
+	var trim:=mat("trim"+str(shirt_color),shirt_color.lightened(0.32),0.8)
+	var band:=mat("band"+str(shirt_color),shirt_color.darkened(0.28),0.8)
 	var upper:=group(g)
 	primitive(upper,"sphere",Vector3(0,1.04,0),Vector3(0.52,0.67,0.29),shirt)
+	primitive(upper,"sphere",Vector3(0,1.24,0),Vector3(0.64,0.22,0.30),shirt)
+	# Sporty collar, chest stripe and belt give the shirt real shading layers.
+	primitive(upper,"sphere",Vector3(0,1.32,0),Vector3(0.34,0.14,0.27),trim)
+	primitive(upper,"box",Vector3(0,1.08,0.131),Vector3(0.34,0.045,0.02),trim)
+	primitive(upper,"box",Vector3(0.145,1.13,0.128),Vector3(0.075,0.09,0.02),band)
+	primitive(upper,"sphere",Vector3(0,0.80,0),Vector3(0.43,0.09,0.315),band)
+	primitive(upper,"box",Vector3(0,0.80,0.150),Vector3(0.075,0.075,0.025),mat("buckle",Color("#e6c36a"),0.3,0.65))
 	primitive(upper,"sphere",Vector3(0,0.78,0),Vector3(0.40,0.27,0.30),pants)
 	primitive(upper,"cylinder",Vector3(0,1.36,0),Vector3(0.16,0.18,0.16),skin)
 	primitive(upper,"sphere",Vector3(0,1.58,0),Vector3(0.34,0.40,0.32),skin)
 	primitive(upper,"sphere",Vector3(0,1.69,-0.025),Vector3(0.35,0.25,0.33),hair)
 	primitive(upper,"sphere",Vector3(0,1.56,0.158),Vector3(0.052,0.065,0.052),skin)
-	primitive(upper,"sphere",Vector3(0,1.50,0.151),Vector3(0.065,0.018,0.022),mat("mouth",Color("#875b4e"),0.85))
+	primitive(upper,"sphere",Vector3(0,1.48,0.155),Vector3(0.07,0.018,0.022),mat("mouth",Color("#875b4e"),0.85))
+	# Friendly eyes with whites, pupils and eyebrows.
 	for side in [-1,1]:
+		primitive(upper,"sphere",Vector3(side*0.068,1.60,0.150),Vector3(0.062,0.062,0.035),eye_white)
+		primitive(upper,"sphere",Vector3(side*0.068,1.60,0.166),Vector3(0.032,0.036,0.028),pupil)
+		primitive(upper,"sphere",Vector3(side*0.072,1.648,0.150),Vector3(0.062,0.016,0.022),hair)
 		primitive(upper,"sphere",Vector3(side*0.17,1.58,0),Vector3(0.065,0.11,0.075),skin)
-		primitive(upper,"sphere",Vector3(side*0.065,1.60,0.147),Vector3(0.035,0.033,0.02),hair)
+		primitive(upper,"sphere",Vector3(side*0.24,1.24,0),Vector3(0.20,0.20,0.20),shirt)
+	# Sporty headband.
+	primitive(upper,"cylinder",Vector3(0,1.665,0),Vector3(0.352,0.045,0.335),band)
 	var arms:Array=[]
 	var legs:Array=[]
 	var hands:Array=[]
@@ -592,8 +753,12 @@ func make_rig(parent: Node3D, at: Vector3, shirt_color: Color) -> Dictionary:
 	for side in [-1,1]:
 		arms.append([limb(g,shirt,0.17),limb(g,skin,0.135)])
 		legs.append([limb(g,pants,0.21),limb(g,pants,0.17)])
-		hands.append(primitive(g,"sphere",Vector3.ZERO,Vector3(0.14,0.17,0.13),skin))
+		hands.append(primitive(g,"sphere",Vector3.ZERO,Vector3(0.15,0.18,0.14),skin))
+		# Socks, plimsolls and dark soles ground the character.
+		primitive(g,"cylinder",Vector3(side*0.27,0.15,0.045),Vector3(0.15,0.10,0.15),mat("sock",Color("#f4f6f7"),0.82))
 		shoes.append(primitive(g,"sphere",Vector3(side*0.27,0.085,0.065),Vector3(0.22,0.15,0.40),shoe))
+		primitive(g,"box",Vector3(side*0.27,0.022,0.065),Vector3(0.225,0.036,0.40),sole)
+		primitive(g,"box",Vector3(side*0.27,0.105,0.145),Vector3(0.19,0.025,0.05),trim)
 	var rig:Dictionary={"root":g,"upper":upper,"arms":arms,"legs":legs,"hands":hands,"shoes":shoes}
 	pose_rig(rig,Vector2.ZERO,0.0,0.0)
 	return rig
@@ -706,6 +871,14 @@ func update(sim: Sim, dt: float) -> void:
 			for i in foam.size():
 				foam[i].position.z=fposmod(float(i)*0.92+sim.elapsed*1.7,7.1)-3.55
 				foam[i].position.x=(1 if i%2==0 else -1)*(1.05+0.16*sin(sim.elapsed*3+i))
+				foam[i].scale=Vector3(0.14+0.05*sin(sim.elapsed*4.2+i),0.025,0.55+0.22*sin(sim.elapsed*2.8+i))
+			# Fine water spray lifts off the passing river surface.
+			particle_clock-=dt
+			if dt>0 and particle_clock<=0.0:
+				particle_clock=0.14
+				var spray_at:=rotor.position+Vector3(rng.randf_range(-1.15,1.15),-0.02,rng.randf_range(-1.7,1.3))
+				spawn_particles(spray_at,1,0.52,Color("#d6f5fb"))
+			tick_ambient(dt,sim.elapsed)
 		"glass":
 			tray.position.x=sim.player.x
 			tray.rotation=Vector3(sim.tray_angle.y,0,sim.tray_angle.x)
@@ -722,6 +895,7 @@ func update(sim: Sim, dt: float) -> void:
 				var direction:=sim.slosh.normalized() if sim.slosh.length()>0.01 else Vector2.RIGHT
 				var at:=tray.to_global(Vector3(direction.x*0.44,Sim.GLASS_RIM,direction.y*0.44))
 				spawn_particles(to_local(at),2,0.85,Color("#7bd3ec"))
+			tick_ambient(dt,sim.elapsed)
 		"pan":
 			pan.position=Vector3(sim.pan_offset.x,0.86,sim.pan_offset.y)
 			pan.rotation=Vector3(-sim.pan_angle.y,0,-sim.pan_angle.x)
@@ -731,6 +905,24 @@ func update(sim: Sim, dt: float) -> void:
 			if terminal_started: 
 				food.position.y=maxf(0.12,food.position.y-end_clock*end_clock*2.0)
 				food.rotation.x+=end_clock*2.0
+			# Warm flame flicker and lamp breathing (slow, no flashing).
+			if is_instance_valid(flame_mat): flame_mat.emission_energy_multiplier=0.30+0.07*sin(sim.elapsed*7.5)
+			if is_instance_valid(kitchen_lamp): kitchen_lamp.light_energy=1.15+0.05*sin(sim.elapsed*4.2)
+			# Gentle steam rises off the hot pancake.
+			particle_clock-=dt
+			if dt>0 and particle_clock<=0.0 and not steam.is_empty():
+				particle_clock=0.15
+				for s in steam:
+					if float(s.life)>0: continue
+					var sn:Node3D=s.node
+					sn.visible=true
+					s.pos=food.position+Vector3(rng.randf_range(-0.28,0.28),0.14,rng.randf_range(-0.28,0.28))
+					s.vel=Vector3(rng.randf_range(-0.10,0.10),rng.randf_range(0.32,0.58),rng.randf_range(-0.06,0.06))
+					s.life=1.7
+					s.size=rng.randf_range(0.24,0.40)
+					s.max=1.7
+					break
+			tick_ambient(dt,sim.elapsed)
 		"tower":
 			if not terminal_started:
 				while rigs.size()<sim.tower_count: append_rig(rigs.size())
@@ -744,4 +936,20 @@ func update(sim: Sim, dt: float) -> void:
 					pose_rig(rig,d*0.45,sim.elapsed+i*0.33,sim.danger*0.45,i<rigs.size()-1)
 					offset+=d
 				last_tower_count=sim.tower_count
+			tick_ambient(dt,sim.elapsed)
+	# Steam wisps expand, drift and fade using scale.
+	for s in steam:
+		if float(s.life)<=0.0: continue
+		s.life=maxf(0.0,float(s.life)-dt)
+		var sn:Node3D=s.node
+		sn.visible=float(s.life)>0.0
+		if sn.visible:
+			var sv:Vector3=s.vel
+			sv.x+=sin(float(s.life)*3.1+float(s.size)*20.0)*0.12*dt
+			s.vel=sv
+			s.pos=Vector3(s.pos)+sv*dt
+			sn.position=s.pos
+			var age:=1.0-float(s.life)/maxf(0.01,float(s.max))
+			var k:=sin(PI*clampf(age,0.0,1.0))
+			sn.scale=Vector3.ONE*float(s.size)*(0.30+1.25*k)+Vector3(0.05,0.05,0.05)*k
 	tick_particles(dt)

@@ -29,6 +29,8 @@ var impact_bursts:=0
 var last_hit_strength:=0.0
 var ball_mesh:MeshInstance3D
 var backdrop:MeshInstance3D
+var goal_sparkles:Array[Dictionary]=[]
+var goal_pos:=Vector3.ZERO
 const CLEAR_DURATION:=0.85
 
 func setup(seed_value:int,q:String)->void:
@@ -118,12 +120,13 @@ func build_board()->void:
 	bd.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(bd)
 	backdrop=bd
-	var floor_wood:=wood("floor",Color("#a47a4a"),Color("#77532c"),1.35,0.66)
+	var floor_wood:=wood("floor",Color("#a87b49"),Color("#62401f"),1.30,0.68)
 	var edge_wood:=wood("frame",Color("#4c321b"),Color("#22130c"),1.0,0.46)
-	var walnut:=wood("walls",Color("#5e3718"),Color("#2c1509"),1.4,0.48)
-	var copper:=material("frame_brass",Color("#d0a862"),0.3,0.62,0.14)
-	var cap_finish:=material("walnut_caps",Color("#3d2718"),0.44,0.16)
-	var base:=material("base",Color("#182731"),0.7,0.08)
+	var walnut:=wood("walls",Color("#6b3f1c"),Color("#2a1408"),1.40,0.50)
+	var copper:=material("frame_brass",Color("#dcb468"),0.24,0.72,0.16)
+	var brass:=material("brass_inlay",Color("#e8c477"),0.18,0.86,0.20)
+	var cap_finish:=material("walnut_caps",Color("#3f2a1a"),0.36,0.30,0.05)
+	var base:=material("base",Color("#16242d"),0.7,0.08)
 	shape(self,"box",Vector3(0,-0.49,0),Vector3(Layout.WIDTH+0.88,0.26,Layout.DEPTH+0.88),base)
 	shape(self,"box",Vector3(0,-0.34,0),Vector3(Layout.WIDTH+0.74,0.25,Layout.DEPTH+0.74),edge_wood)
 	shape(self,"box",Vector3(0,-0.12,0),Vector3(Layout.WIDTH+0.48,0.24,Layout.DEPTH+0.48),floor_wood)
@@ -139,8 +142,26 @@ func build_board()->void:
 	for x in [-1,1]:
 		for z in [-1,1]:
 			var cp:=Vector3(x*(Layout.WIDTH*0.5+0.28),0.012,z*(Layout.DEPTH*0.5+0.28))
-			shape(self,"cylinder",cp,Vector3(0.26,0.05,0.26),copper)
-			shape(self,"sphere",cp+Vector3(0,0.035,0),Vector3(0.16,0.09,0.16),trim)
+			shape(self,"cylinder",cp,Vector3(0.30,0.06,0.30),copper)
+			shape(self,"sphere",cp+Vector3(0,0.04,0),Vector3(0.18,0.10,0.18),brass)
+	# Thin brass inlay strips frame the whole board on the wood ledge.
+	var ins:float=Layout.WIDTH*0.5+0.115
+	var inz:float=Layout.DEPTH*0.5+0.115
+	for side in [-1,1]:
+		shape(self,"box",Vector3(side*ins,0.008,0),Vector3(0.052,0.022,Layout.DEPTH+0.20),brass)
+		shape(self,"box",Vector3(0,0.008,side*inz),Vector3(Layout.WIDTH+0.20,0.022,0.052),brass)
+		# Second hairline inlay just inside the first for a jewellery-like edge.
+		shape(self,"box",Vector3(side*(ins-0.075),0.006,0),Vector3(0.018,0.014,Layout.DEPTH+0.10),copper)
+		shape(self,"box",Vector3(0,0.006,side*(inz-0.075)),Vector3(Layout.WIDTH+0.10,0.014,0.018),copper)
+	# Brass corner brackets with rivets anchor the four corners.
+	for x in [-1,1]:
+		for z in [-1,1]:
+			var cx:float=x*ins
+			var cz:float=z*inz
+			shape(self,"box",Vector3(cx,0.022,cz-z*0.14),Vector3(0.11,0.036,0.34),brass)
+			shape(self,"box",Vector3(cx-x*0.14,0.022,cz),Vector3(0.34,0.036,0.11),brass)
+			for rv in [Vector3(cx-x*0.10,0.045,cz),Vector3(cx,0.045,cz-z*0.10),Vector3(cx-x*0.24,0.045,cz),Vector3(cx,0.045,cz-z*0.24)]:
+				shape(self,"sphere",rv,Vector3(0.055,0.03,0.055),copper)
 	floor_body=StaticBody3D.new();floor_body.add_to_group("maze_floor");add_child(floor_body)
 	var fpm:=PhysicsMaterial.new();fpm.friction=0.82;fpm.bounce=0.03;floor_body.physics_material_override=fpm
 	collision(floor_body,Vector3(0,-0.12,0),Vector3(Layout.WIDTH+0.48,0.24,Layout.DEPTH+0.48))
@@ -161,19 +182,34 @@ func build_board()->void:
 func build_markers()->void:
 	var start:=layout.center(Layout.START);start.y=0.012
 	var goal:=layout.center(Layout.GOAL);goal.y=0.012
+	goal_pos=goal
 	var base:=material("mark_dark",Color("#334c46"),0.73,0.12)
 	var start_mat:=material("start",Color("#69a7a4"),0.5,0.15)
 	shape(self,"cylinder",start,Vector3(1.03,0.024,1.03),base)
 	ring(self,0.48,0.065,start+Vector3(0,0.022,0),start_mat)
-	goal_material=material("goal",Color("#72e5bd"),0.28,0.25,0.65)
+	goal_material=material("goal",Color("#1fe096"),0.22,0.28,0.62)
 	shape(self,"cylinder",goal,Vector3(1.15,0.022,1.15),base)
 	goal_ring=Node3D.new();goal_ring.position=goal+Vector3(0,0.025,0);add_child(goal_ring)
 	ring(goal_ring,0.52,0.085,Vector3.ZERO,goal_material)
 	ring(goal_ring,0.31,0.035,Vector3.ZERO,goal_material)
 	shape(goal_ring,"cylinder",Vector3(0,0.005,0),Vector3(0.22,0.025,0.22),goal_material)
+	# Emerald gem studs and a faceted centre jewel catch the studio light.
+	var gem:=material("goal_gem",Color("#5cffbe"),0.15,0.35,0.95)
+	for q in 4:
+		var a:=TAU*float(q)/4.0
+		shape(goal_ring,"sphere",Vector3(cos(a)*0.52,0.05,sin(a)*0.52),Vector3(0.13,0.11,0.13),gem)
+		shape(goal_ring,"sphere",Vector3(cos(a)*0.31,0.025,sin(a)*0.31),Vector3(0.075,0.06,0.075),gem)
+	shape(goal_ring,"sphere",Vector3(0,0.06,0),Vector3(0.15,0.10,0.15),gem)
+	# Slow orbiting sparkles above the goal (fixed pool, no flashing).
+	for q in 10:
+		var node:=shape(self,"sphere",Vector3.ZERO,Vector3.ONE*0.05,gem)
+		node.visible=quality!="low"
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		goal_sparkles.append({"node":node,"phase":TAU*float(q)/10.0,"radius":0.36+0.12*float(q%3)})
 	# Soft static halo around the goal; the bright pulse ring animates only on clear.
-	var halo_mat:=material("goal_halo",Color("#8ff5d6"),0.4,0.1,0.5)
-	ring(self,0.74,0.03,goal+Vector3(0,0.02,0),halo_mat)
+	var halo_mat:=material("goal_halo",Color("#7cf0c2"),0.4,0.1,0.55)
+	ring(self,0.74,0.045,goal+Vector3(0,0.02,0),halo_mat)
+	ring(self,0.86,0.02,goal+Vector3(0,0.018,0),halo_mat)
 	# Goal pulse ring animates only on a real clear.
 	clear_ring=Node3D.new();clear_ring.position=goal+Vector3(0,0.035,0);add_child(clear_ring)
 	ring(clear_ring,0.64,0.085,Vector3.ZERO,material("clear",Color("#e6f5b1"),0.4,0.1,1.3))
@@ -235,7 +271,15 @@ func update(dt:float)->void:
 	motion_time+=dt
 	pose_updates+=1
 	update_shadow()
-	goal_material.emission_energy_multiplier=0.60+0.16*sin(motion_time*3.2)
+	goal_material.emission_energy_multiplier=0.56+0.10*sin(motion_time*2.6)
+	# Sparkles orbit and bob gently above the emerald goal.
+	for sp in goal_sparkles:
+		var node:Node3D=sp.node
+		if not node.visible: continue
+		var ang:float=float(sp.phase)+motion_time*0.9
+		var rad:float=float(sp.radius)
+		node.position=Vector3(goal_pos.x+cos(ang)*rad,0.30+0.14*sin(motion_time*1.7+ang*1.3),goal_pos.z+sin(ang)*rad)
+		node.scale=Vector3.ONE*(0.045+0.015*sin(motion_time*2.1+ang*2.0))
 	update_fx(dt)
 
 func start_clear()->void:
