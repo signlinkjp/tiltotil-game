@@ -805,7 +805,47 @@ func start_game() -> void:
 		bottom.alignment = BoxContainer.ALIGNMENT_CENTER
 		layout.add_child(bottom)
 		bottom.add_child(guide)
+	# v4: always-available stop/pause button, top-right, clear of HUD and live coach.
+	top.add_child(make_pause_button(accent))
 	update_hud()
+
+func make_pause_button(accent: Color) -> Button:
+	# Opens the pause screen (resume / restart / home) instead of quitting at
+	# once, so a single stray tap can never throw away a run.
+	var b := Button.new()
+	b.name = "PauseButton"
+	b.text = tr2("一時停止","Pause")
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.custom_minimum_size = Vector2(106, 54) if settings.values.language=="ja" else Vector2(92, 54)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", 20)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.05, 0.11, 0.16, 0.92)
+	st.border_color = Color(accent.r, accent.g, accent.b, 0.95)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(18)
+	st.content_margin_left = 12
+	st.content_margin_right = 12
+	st.content_margin_top = 6
+	st.content_margin_bottom = 6
+	st.shadow_color = Color(0.0, 0.02, 0.05, 0.5)
+	st.shadow_size = 8
+	st.shadow_offset = Vector2(0, 3)
+	b.add_theme_stylebox_override("normal", st)
+	var hv := st.duplicate()
+	hv.bg_color = Color(0.10, 0.23, 0.29, 0.97)
+	hv.border_color = accent.lightened(0.25)
+	b.add_theme_stylebox_override("hover", hv)
+	var pr := st.duplicate()
+	pr.bg_color = Color(0.12, 0.36, 0.34, 0.98)
+	pr.border_color = Color("#9af5e6")
+	b.add_theme_stylebox_override("pressed", pr)
+	var empty := StyleBoxEmpty.new()
+	b.add_theme_stylebox_override("focus", empty)
+	b.add_theme_stylebox_override("disabled", st)
+	b.pressed.connect(pause_game)
+	return b
 
 func _hud_style(accent: Color) -> StyleBoxFlat:
 	var st := StyleBoxFlat.new()
@@ -846,6 +886,7 @@ func update_hud() -> void:
 		"air_edge": detail=tr2("飛行範囲注意","Flight boundary")
 		"chute": detail=tr2("パラシュート","Parachute")
 		"maze_clear": detail=tr2("クリア！","Complete!")
+		"maze_fall": detail=tr2("落下！","Falling!")
 		"failed": detail=tr2("終了","Run ended")
 	var extra:=""
 	if stage.glide_sim!=null:
@@ -885,7 +926,8 @@ func pause_game() -> void:
 	var v := column()
 	label(v,tr2("一時停止","Paused"),36)
 	label(v,tr2("再開時は基準位置をもう一度調整します。","Recalibrate before resuming."),22,true)
-	button(v,tr2("タップして再開","Tap to resume"),open_calibration.bind(true))
+	button(v,tr2("再開する","Resume"),open_calibration.bind(true))
+	button(v,tr2("リスタート","Restart"),open_calibration.bind(false))
 	button(v,tr2("ゲーム選択へ","Game selection"),home)
 
 func update_focus() -> void:

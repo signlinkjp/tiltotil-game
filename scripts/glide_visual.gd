@@ -39,6 +39,18 @@ var surface_updates:=0
 var active:=true
 var smoke: Array[Dictionary]=[]
 var smoke_clock:=0.0
+# v4 gimmicks: ski ramps + wild animals, surf shark + shadow-to-turtle.
+var ramp_nodes: Array[Node3D]=[]
+var wild_rigs: Array[Dictionary]=[]
+var shark_rig: Node3D
+var turtle_rig: Node3D
+var shadow_disc: MeshInstance3D
+var shadow_blobs: Array[MeshInstance3D]=[]
+var shadow_mat: StandardMaterial3D
+var was_air:=false
+var last_turtle_phase:="none"
+var surf_hazard_updates:=0
+var wild_updates:=0
 
 func setup(sim:Sim,p_quality:String,seed_value:int)->void:
 	kind=sim.kind
@@ -51,6 +63,7 @@ func setup(sim:Sim,p_quality:String,seed_value:int)->void:
 	build_obstacles()
 	build_rider()
 	build_effects()
+	build_v4(sim)
 	update(sim,0.0)
 
 func mat(key:String,color:Color,rough:float=0.7,metallic:float=0.0,tex:String="")->StandardMaterial3D:
@@ -429,6 +442,288 @@ func burst(sim:Sim,n:int,strength:float)->void:
 		q.size=rng.randf_range(0.045,0.12)*strength
 		made+=1
 
+func build_v4(sim:Sim)->void:
+	if kind=="ski":
+		build_ramps(sim)
+		build_wild_animals()
+	elif kind=="surf":
+		build_surf_hazards()
+
+func build_ramps(sim:Sim)->void:
+	# v4 ski jump ramps: bright snow deck with amber rails and glowing chevrons.
+	var snow_m:=mat("ramp_snow",Color("#f7fcff"),0.82)
+	var ice_m:=mat("ramp_ice",Color("#bfe6fa"),0.30,0.05)
+	ice_m.emission_enabled=true
+	ice_m.emission=Color("#7fc9f0")
+	ice_m.emission_energy_multiplier=0.25
+	var rail_m:=glow("ramp_rail",Color("#ffb347"),0.85,0.45)
+	var chev_m:=glow("ramp_chev",Color("#ffe066"),1.05,0.4)
+	for r in sim.ramps:
+		var g:=group(self)
+		var half:=float(r.half)
+		var length:=float(r.len)
+		var deck:=shape(g,"box",Vector3(0,0.30,0),Vector3(half*2.0,0.16,length),snow_m)
+		deck.rotation_degrees=Vector3(16,0,0)
+		shape(g,"box",Vector3(0,0.10,0.10),Vector3(half*2.02,0.26,length*0.84),ice_m)
+		for side in [-1,1]:
+			var rail:=shape(g,"box",Vector3(side*half,0.34,0),Vector3(0.12,0.14,length),rail_m)
+			rail.rotation_degrees=Vector3(16,0,0)
+			shape(g,"cylinder",Vector3(side*half,0.86,-length*0.48),Vector3(0.08,0.9,0.08),mat("ramp_post",Color("#e8eef2"),0.5,0.25))
+			shape(g,"sphere",Vector3(side*half,1.33,-length*0.48),Vector3(0.20,0.20,0.20),rail_m)
+		for k in 3:
+			var cz:=0.75-float(k)*0.75
+			var cy:=0.44-0.287*cz
+			var ch:=shape(g,"cone",Vector3(0,cy,cz),Vector3(0.52,0.46,0.14),chev_m,Vector3(-90,0,0))
+			ch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.visible=false
+		ramp_nodes.append(g)
+
+func build_wild_animals()->void:
+	# v4 alpine animals that dash across the piste from the side.
+	for kind_name in ["fox","rabbit","deer"]:
+		wild_rigs.append(make_wild_animal(kind_name))
+
+func make_wild_animal(kind_name:String)->Dictionary:
+	var root:=group(self)
+	root.visible=false
+	var fur_col:=Color("#e0762e")
+	var belly_col:=Color("#fff4e4")
+	match kind_name:
+		"fox":
+			fur_col=Color("#e0762e"); belly_col=Color("#fff4e4")
+		"rabbit":
+			fur_col=Color("#eef0f2"); belly_col=Color("#ffffff")
+		_:
+			fur_col=Color("#9a6a44"); belly_col=Color("#f2e2c4")
+	var fur:=mat("wild_"+kind_name,fur_col,0.9)
+	var belly:=mat("wild_belly",belly_col,0.9)
+	var dark:=mat("wild_eye",Color("#1d1a18"),0.32)
+	var body:=group(root)
+	match kind_name:
+		"fox":
+			shape(body,"sphere",Vector3(0,0.50,0),Vector3(0.42,0.38,0.92),fur)
+			shape(body,"sphere",Vector3(0,0.44,0.10),Vector3(0.32,0.28,0.62),belly)
+			shape(body,"sphere",Vector3(0,0.68,0.44),Vector3(0.36,0.32,0.36),fur)
+			shape(body,"cone",Vector3(0,0.63,0.68),Vector3(0.20,0.28,0.18),fur,Vector3(78,0,0))
+			shape(body,"sphere",Vector3(0,0.61,0.80),Vector3(0.07,0.06,0.06),dark)
+			for side in [-1,1]:
+				shape(body,"cone",Vector3(side*0.13,0.90,0.38),Vector3(0.14,0.24,0.09),fur,Vector3(0,0,side*-10))
+				shape(body,"sphere",Vector3(side*0.13,0.92,0.415),Vector3(0.07,0.14,0.05),dark,Vector3(0,0,side*-10))
+				shape(body,"sphere",Vector3(side*0.09,0.74,0.585),Vector3(0.06,0.07,0.04),dark)
+			shape(body,"sphere",Vector3(0,0.50,-0.60),Vector3(0.28,0.28,0.72),fur,Vector3(18,0,0))
+			shape(body,"sphere",Vector3(0,0.44,-0.94),Vector3(0.20,0.20,0.24),belly,Vector3(18,0,0))
+			for sx in [-1,1]:
+				for sz in [-0.30,0.30]:
+					shape(body,"cylinder",Vector3(sx*0.15,0.20,sz),Vector3(0.09,0.42,0.09),dark if sz>0 else fur)
+		"rabbit":
+			shape(body,"sphere",Vector3(0,0.42,0),Vector3(0.40,0.44,0.56),fur)
+			shape(body,"sphere",Vector3(0,0.36,0.12),Vector3(0.28,0.30,0.34),belly)
+			shape(body,"sphere",Vector3(0,0.70,0.20),Vector3(0.32,0.30,0.32),fur)
+			shape(body,"sphere",Vector3(0,0.66,0.34),Vector3(0.14,0.11,0.12),belly)
+			for side in [-1,1]:
+				shape(body,"sphere",Vector3(side*0.09,1.02,0.16),Vector3(0.09,0.38,0.07),fur,Vector3(-8,0,side*8))
+				shape(body,"sphere",Vector3(side*0.09,1.02,0.185),Vector3(0.05,0.27,0.04),mat("wild_pink",Color("#f08ca0"),0.65),Vector3(-8,0,side*8))
+				shape(body,"sphere",Vector3(side*0.095,0.72,0.33),Vector3(0.06,0.07,0.04),dark)
+			shape(body,"sphere",Vector3(0,0.50,-0.30),Vector3(0.17,0.17,0.15),belly)
+			for sx in [-1,1]:
+				shape(body,"sphere",Vector3(sx*0.16,0.10,0.20),Vector3(0.14,0.18,0.30),fur)
+				shape(body,"sphere",Vector3(sx*0.16,0.11,-0.16),Vector3(0.14,0.18,0.26),fur)
+		_:
+			shape(body,"sphere",Vector3(0,0.78,0),Vector3(0.44,0.42,1.02),fur)
+			shape(body,"sphere",Vector3(0,0.70,0.14),Vector3(0.34,0.28,0.66),belly)
+			shape(body,"cylinder",Vector3(0,0.98,0.42),Vector3(0.20,0.52,0.20),fur,Vector3(-24,0,0))
+			shape(body,"sphere",Vector3(0,1.18,0.54),Vector3(0.32,0.30,0.40),fur)
+			shape(body,"sphere",Vector3(0,1.12,0.74),Vector3(0.16,0.13,0.16),belly)
+			shape(body,"sphere",Vector3(0,1.13,0.83),Vector3(0.06,0.05,0.05),dark)
+			for side in [-1,1]:
+				shape(body,"sphere",Vector3(side*0.20,1.26,0.56),Vector3(0.16,0.09,0.07),fur,Vector3(0,0,side*18))
+				shape(body,"sphere",Vector3(side*0.10,1.22,0.735),Vector3(0.055,0.06,0.04),dark)
+				shape(body,"cylinder",Vector3(side*0.10,1.52,0.50),Vector3(0.04,0.46,0.04),mat("wild_antler",Color("#d9c39c"),0.8),Vector3(-8,0,side*20))
+				shape(body,"cylinder",Vector3(side*0.20,1.60,0.48),Vector3(0.035,0.26,0.035),mat("wild_antler",Color("#d9c39c"),0.8),Vector3(0,0,side*58))
+				shape(body,"sphere",Vector3(side*0.16,0.06,0.36),Vector3(0.11,0.12,0.13),mat("wild_hoof",Color("#3a2c22"),0.7))
+				shape(body,"sphere",Vector3(side*0.16,0.06,-0.36),Vector3(0.11,0.12,0.13),mat("wild_hoof",Color("#3a2c22"),0.7))
+			for sx in [-1,1]:
+				for sz in [-1,1]:
+					shape(body,"cylinder",Vector3(sx*0.16,0.40,sz*0.36),Vector3(0.09,0.72,0.09),fur)
+			shape(body,"sphere",Vector3(0,0.90,-0.54),Vector3(0.15,0.18,0.14),belly)
+	return {"root":root,"body":body,"kind":kind_name}
+
+func build_surf_hazards()->void:
+	# v4 shark rig.
+	shark_rig=group(self)
+	shark_rig.visible=false
+	var grey:=mat("shark_grey",Color("#6b7f8c"),0.55,0.05)
+	var dark_grey:=mat("shark_dark",Color("#3e4f5b"),0.5,0.05)
+	var white:=mat("shark_white",Color("#f1f5f7"),0.6)
+	var eye:=mat("shark_eye",Color("#141414"),0.3)
+	shape(shark_rig,"sphere",Vector3(0,0.05,0),Vector3(0.72,0.62,2.0),grey)
+	shape(shark_rig,"sphere",Vector3(0,-0.10,0.05),Vector3(0.58,0.34,1.62),white)
+	shape(shark_rig,"cone",Vector3(0,0.56,-0.10),Vector3(0.56,0.95,0.16),dark_grey,Vector3(0,0,0))
+	shape(shark_rig,"cone",Vector3(0,0.05,-1.08),Vector3(0.74,0.86,0.15),dark_grey,Vector3(90,0,0))
+	shape(shark_rig,"cone",Vector3(0,0.14,-1.05),Vector3(0.48,0.6,0.13),dark_grey,Vector3(-62,0,0))
+	for side in [-1,1]:
+		shape(shark_rig,"sphere",Vector3(side*0.52,0.0,0.22),Vector3(0.62,0.07,0.46),dark_grey,Vector3(0,0,side*-24))
+		shape(shark_rig,"sphere",Vector3(side*0.20,0.14,0.82),Vector3(0.075,0.075,0.05),eye)
+		shape(shark_rig,"sphere",Vector3(side*0.24,0.12,0.80),Vector3(0.12,0.10,0.05),white)
+	# v4 turtle rig.
+	turtle_rig=group(self)
+	turtle_rig.visible=false
+	var shell:=mat("turtle_shell",Color("#6fa05c"),0.55)
+	var shell_hi:=mat("turtle_shell_hi",Color("#9cc06f"),0.5)
+	var shell_dark:=mat("turtle_shell_dark",Color("#4a7050"),0.6)
+	var skin:=mat("turtle_skin",Color("#a9cc93"),0.65)
+	shell.emission_enabled=true; shell.emission=Color("#3c6a3a"); shell.emission_energy_multiplier=0.22
+	shell_hi.emission_enabled=true; shell_hi.emission=Color("#5c8a4a"); shell_hi.emission_energy_multiplier=0.20
+	skin.emission_enabled=true; skin.emission=Color("#527a48"); skin.emission_energy_multiplier=0.16
+	var t_eye:=mat("turtle_eye",Color("#181512"),0.3)
+	shape(turtle_rig,"sphere",Vector3(0,0.10,0),Vector3(1.10,0.60,1.22),shell)
+	shape(turtle_rig,"sphere",Vector3(0,0.00,0),Vector3(1.34,0.22,1.46),shell_dark)
+	for px in [-0.28,0.28]:
+		for pz in [-0.34,0.0,0.34]:
+			shape(turtle_rig,"sphere",Vector3(px,0.36-absf(px)*0.25, pz),Vector3(0.40,0.14,0.40),shell_hi)
+	shape(turtle_rig,"sphere",Vector3(0,0.24,0.70),Vector3(0.36,0.32,0.40),skin)
+	shape(turtle_rig,"sphere",Vector3(0,0.20,0.90),Vector3(0.20,0.15,0.16),skin)
+	for side in [-1,1]:
+		shape(turtle_rig,"sphere",Vector3(side*0.13,0.30,0.885),Vector3(0.07,0.075,0.05),t_eye)
+		shape(turtle_rig,"sphere",Vector3(side*0.62,0.04,0.40),Vector3(0.52,0.09,0.30),skin,Vector3(0,side*-32,side*-14))
+		shape(turtle_rig,"sphere",Vector3(side*0.56,0.04,-0.44),Vector3(0.40,0.08,0.26),skin,Vector3(0,side*26,side*-10))
+	shape(turtle_rig,"sphere",Vector3(0,0.04,-0.72),Vector3(0.22,0.10,0.24),skin)
+	turtle_rig.scale=Vector3.ONE*1.32
+	shark_rig.scale=Vector3.ONE*1.22
+	# v4 deep round shadow laid on the wave surface.
+	shadow_mat=StandardMaterial3D.new()
+	shadow_mat.albedo_color=Color(0.01,0.05,0.10,0.0)
+	shadow_mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	shadow_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	shadow_mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	shadow_mat.disable_receive_shadows=true
+	shadow_mat.render_priority=1
+	# The shadow is a cluster of soft dark blobs that each hug the local wave
+	# surface (so steep wave faces never cut a flat disc into a rectangle).
+	shadow_disc=shape(self,"cylinder",Vector3.ZERO,Vector3(2,0.02,2),shadow_mat)
+	shadow_disc.visible=false
+	shadow_disc.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shadow_blobs.append(shadow_disc)
+	for k in 10:
+		var blob:=shape(self,"cylinder",Vector3.ZERO,Vector3(1.2,0.02,1.2),shadow_mat)
+		blob.visible=false
+		blob.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shadow_blobs.append(blob)
+
+func set_shadow(shown:bool,alpha:float)->void:
+	shadow_mat.albedo_color=Color(0.01,0.05,0.10,alpha)
+	for b in shadow_blobs:
+		b.visible=shown and alpha>0.01
+
+func burst_at(sim:Sim,wx:float,rel_y:float,ws:float,n:int,strength:float)->void:
+	var made:=0
+	for q in spray:
+		if made>=n: break
+		if float(q.life)>0: continue
+		q.p=Vector3(wx+rng.randf_range(-0.75,0.75),rel_y,ws+rng.randf_range(-0.75,0.75))
+		q.v=Vector3(rng.randf_range(-1.4,1.4)*strength,rng.randf_range(0.9,2.7)*strength,rng.randf_range(-1.0,1.0)*strength)
+		q.life=rng.randf_range(0.35,0.72)
+		q.size=rng.randf_range(0.07,0.16)*strength
+		made+=1
+
+func update_v4(sim:Sim,dt:float)->void:
+	if kind=="ski":
+		for i in ramp_nodes.size():
+			var r:Dictionary=sim.ramps[i]
+			var g:Node3D=ramp_nodes[i]
+			var z:=sim.s-float(r.s)
+			g.visible=z<10.0 and z>-98.0
+			if g.visible:
+				g.position=Vector3(float(r.x),sim.height_at(float(r.x),float(r.s))-ref_y,z)
+		for rig in wild_rigs:
+			var node:Node3D=rig.root
+			var found:Dictionary={}
+			for c in sim.crossings:
+				if int(c.state)==1 and String(c.kind)==String(rig.kind):
+					found=c
+					break
+			if found.is_empty():
+				node.visible=false
+				continue
+			var cx:=float(found.x)
+			var cs:=float(found.s)
+			var hop:=absf(sin(float(found.t)*9.0))*0.17
+			node.visible=true
+			node.position=Vector3(cx,sim.height_at(cx,cs)-ref_y+hop,sim.s-cs)
+			node.rotation.y=-float(found.side)*PI*0.5
+			node.rotation.x=sin(float(found.t)*18.0)*0.06
+		wild_updates+=1
+	elif kind=="surf":
+		if is_instance_valid(shark_rig):
+			var shark_z:=sim.s-sim.shark_s
+			var show_shark:=sim.shark_active and shark_z>-44.0 and shark_z<9.0
+			shark_rig.visible=show_shark
+			if show_shark:
+				var wave_y:=sim.height_at(sim.shark_x,sim.shark_s,sim.elapsed)
+				shark_rig.position=Vector3(sim.shark_x,wave_y-ref_y-0.12+0.10*sin(sim.elapsed*5.0),sim.s-sim.shark_s)
+				shark_rig.rotation.y=sin(sim.elapsed*3.4+sim.phase*3.0)*0.28
+				shark_rig.rotation.z=sin(sim.elapsed*4.1)*0.14
+		var tphase:=sim.turtle_phase
+		var turtle_z:=sim.s-sim.turtle_s
+		if tphase!="none" and turtle_z>-48.0 and turtle_z<9.0:
+			var tx:=sim.turtle_x
+			var ts:=sim.turtle_s
+			var surf_y:=sim.height_at(tx,ts,sim.elapsed)-ref_y
+			var n:=sim.normal_at(tx,ts,sim.elapsed)
+			var rad:=0.5
+			var alpha:=0.0
+			match tphase:
+				"shadow":
+					var k:=clampf(sim.turtle_t/1.15,0.0,1.0)
+					rad=lerpf(0.50,1.55,sqrt(k))
+					alpha=lerpf(0.12,0.64,k)
+				"up":
+					rad=1.68+0.10*sin(sim.elapsed*6.0)
+					alpha=0.60
+				_:
+					var k2:=clampf(sim.turtle_t/0.55,0.0,1.0)
+					rad=lerpf(1.68,0.7,k2)
+					alpha=lerpf(0.60,0.0,k2)
+			set_shadow(tphase!="none",alpha)
+			# Centre blob (shadow_disc) + six ring blobs conforming to the wave face.
+			var centre_normal:=sim.normal_at(tx,ts,sim.elapsed)
+			shadow_disc.position=Vector3(tx,surf_y+0.07,sim.s-ts)
+			shadow_disc.quaternion=Quaternion(Vector3.UP,centre_normal)
+			shadow_disc.scale=Vector3(rad*1.75,0.02,rad*1.75)
+			for bi in range(1,shadow_blobs.size()):
+				var a2:=TAU*float(bi-1)/float(shadow_blobs.size()-1)+0.25
+				var ox:=cos(a2)*rad*0.52
+				var oz:=sin(a2)*rad*0.52
+				var wx:=tx+ox
+				var ws:=ts+oz
+				var blob:MeshInstance3D=shadow_blobs[bi]
+				blob.position=Vector3(wx,sim.height_at(wx,ws,sim.elapsed)-ref_y+0.075,sim.s-ws)
+				blob.quaternion=Quaternion(Vector3.UP,sim.normal_at(wx,ws,sim.elapsed))
+				blob.scale=Vector3(rad*1.12,0.02,rad*1.12)
+			var show_t:=tphase=="up" or tphase=="dive"
+			turtle_rig.visible=show_t
+			if show_t:
+				var rise:=1.0
+				if tphase=="up":
+					rise=clampf(sim.turtle_t/0.30,0.0,1.0)
+				else:
+					rise=1.0-clampf(sim.turtle_t/0.55,0.0,1.0)
+				var ease:=rise*rise*(3.0-2.0*rise)
+				turtle_rig.position=Vector3(tx,surf_y+lerpf(-1.6,0.02,ease)+0.05*sin(sim.elapsed*4.0),sim.s-ts)
+				turtle_rig.rotation.y=0.35*sin(sim.elapsed*1.6+sim.phase*5.0)
+				turtle_rig.rotation.z=sin(sim.elapsed*2.4)*0.10
+			if tphase=="up" and last_turtle_phase=="shadow" and dt>0.0:
+				burst_at(sim,tx,surf_y+0.15,ts,18,1.9)
+		else:
+			set_shadow(false,0.0)
+			turtle_rig.visible=false
+		last_turtle_phase=tphase
+		surf_hazard_updates+=1
+	if dt>0.0 and was_air and not sim.air:
+		# v4: snowy landing burst after crest hops and ramp jumps.
+		burst(sim,16,1.75)
+	was_air=sim.air
+
 func update_world(sim:Sim)->void:
 	ref_y=sim.height_at(sim.x,sim.s)
 	terrain_mat.set_shader_parameter("progress",sim.s)
@@ -486,6 +781,7 @@ func surface_basis(sim:Sim)->Basis:
 func update(sim:Sim,dt:float)->void:
 	if not active and dt>0:return
 	update_world(sim)
+	update_v4(sim,dt)
 	frame_node.basis=surface_basis(sim)
 	frame_node.position=Vector3(sim.x,sim.y-ref_y,0)
 	pose(sim)

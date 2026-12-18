@@ -67,7 +67,8 @@ func run()->void:
 						if opened!=l.is_open(next,(d+2)%4):reciprocal=false
 					elif opened:edges_closed=false
 					var mid:=l.center(cell)+Vector3(Layout.DIRS[d].x,0,Layout.DIRS[d].y)*(Layout.CELL*0.5)
-					if covered(l,mid)==opened:geometry_exact=false
+					# v4 no-wall boundary zones have no collision hull; every other edge follows the openings.
+					if (covered(l,mid)==opened)!=l.boundary_zone_for(cell,d):geometry_exact=false
 		for i in range(1,l.path.size()):
 			var delta:=l.path[i]-l.path[i-1]
 			var dir:=Layout.DIRS.find(delta)

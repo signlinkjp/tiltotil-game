@@ -29,6 +29,8 @@ static func steer(key:String,ja:String,en:String,desired:Vector2,priority:=0,pha
 	return cue(key,ja,en,axis,priority,phase)
 
 static func evaluate(st)->Dictionary:
+	if st.maze_visual!=null and st.maze_visual.falling:
+		return cue("maze_fall","落下！","Falling!",Vector2.ZERO,2,"end")
 	if st.done or (st.balance_sim!=null and st.balance_sim.terminal) or (st.glide_sim!=null and st.glide_sim.terminal) or (st.flight_sim!=null and st.flight_sim.terminal):
 		var won:bool=st.success if st.done else st.balance_sim.won if st.balance_sim!=null else st.glide_sim.won if st.glide_sim!=null else st.flight_sim.won
 		return cue("end","クリア！" if won else "チャレンジ終了","Complete!" if won else "Run ended",Vector2.ZERO,2,"end")

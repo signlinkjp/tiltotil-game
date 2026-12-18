@@ -321,8 +321,21 @@ func advance_maze(dt:float,tilt:Vector2)->void:
 	var hit:=maze_visual.ball.take_impact()
 	if not hit.is_empty():
 		maze_visual.impact(hit.position,float(hit.strength))
-		stage_events.append("maze_hit" if float(hit.strength)>=1.35 else "maze_tap")
+		stage_events.append("maze_hit" if float(hit.strength)>=0.85 else "maze_tap")
 	maze_visual.update(dt)
+	if not maze_visual.falling:
+		var bp:=ball.position
+		if bp.is_finite() and maze_visual.in_hole(bp):
+			maze_visual.start_fall("hole")
+			stage_events.append("maze_fall")
+		elif bp.is_finite() and maze_visual.out_of_bounds(bp):
+			maze_visual.start_fall("edge")
+			stage_events.append("maze_fall")
+	if maze_visual.falling:
+		# Drop animation plays out before the failure result appears.
+		if maze_visual.fall_elapsed>=maze_visual.FALL_DURATION:
+			finish(false)
+		return
 	if Vector2(ball.position.x-goal.x,ball.position.z-goal.z).length()<MAZE_GOAL_RADIUS and absf(ball.position.y-goal.y)<0.28:
 		score=maxf(1.0,1000.0-time*12.0)
 		maze_visual.start_clear()
@@ -397,6 +410,7 @@ func drain_events() -> Array[String]:
 func feedback_key() -> String:
 	if maze_visual!=null:
 		if done:return "maze_clear" if success else "failed"
+		if maze_visual.falling:return "maze_fall"
 		return ""
 	if flight_sim!=null:
 		if flight_sim.terminal and not flight_sim.won:return "failed"
@@ -426,8 +440,8 @@ func update_camera(dt: float) -> void:
 			target = Vector3(0,0.85,-0.25)
 			desired = Vector3(0,5.6,9.2)
 		"pan":
-			target = Vector3(0,0.85,0.0)
-			desired = Vector3(0,6.4,6.8)
+			target = Vector3(0,1.12,0.0)
+			desired = Vector3(0,6.7,6.9)
 		"tower":
 			target.y = (float(maxi(0,count-1))*BalanceSim.PERSON_H+1.75)*0.5
 			desired = Vector3(0,target.y+1.8,5.8+float(count)*1.1)

@@ -32,12 +32,20 @@ var backdrop:MeshInstance3D
 var goal_sparkles:Array[Dictionary]=[]
 var goal_pos:=Vector3.ZERO
 const CLEAR_DURATION:=0.85
+# v4 hazards: holes and wall-less edges.
+const FALL_DURATION:=0.9
+var falling:=false
+var fall_kind:=""
+var fall_elapsed:=0.0
+var hole_nodes:Array[Node3D]=[]
+var zone_nodes:Array[Node3D]=[]
 
 func setup(seed_value:int,q:String)->void:
 	quality=q;rng.seed=seed_value+611
 	layout=Layout.new();layout.setup(seed_value)
 	build_board()
 	build_markers()
+	build_hazards()
 	build_ball()
 	build_fx()
 
@@ -215,6 +223,79 @@ func build_markers()->void:
 	ring(clear_ring,0.64,0.085,Vector3.ZERO,material("clear",Color("#e6f5b1"),0.4,0.1,1.3))
 	clear_ring.visible=false
 
+func build_hazards()->void:
+	# v4: dark falling holes with a glowing rim, and glowing hazard bands along
+	# the wall-less outer boundary zones. Static, fixed node count.
+	var pit:=material("hole_pit",Color("#05080b"),0.98,0.0)
+	var deep:=material("hole_deep",Color("#000000"),1.0,0.0)
+	var rim:=material("hole_rim",Color("#ff6a1a"),0.35,0.12,0.42)
+	var stripe:=material("zone_stripe",Color("#d92b14"),0.42,0.12,0.42)
+	var post:=material("zone_post",Color("#ffb020"),0.4,0.15,0.35)
+	for h in layout.holes:
+		var hp:Vector3=h.pos
+		var hr:float=h.radius
+		var well:=shape(self,"cylinder",Vector3(hp.x,0.004,hp.z),Vector3(hr*2.0,0.008,hr*2.0),pit)
+		well.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var shaft:=shape(self,"cylinder",Vector3(hp.x,0.006,hp.z),Vector3(hr*1.15,0.008,hr*1.15),deep)
+		shaft.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var rg:=ring(self,hr+0.035,0.075,Vector3(hp.x,0.012,hp.z),rim)
+		rg.name="HoleRim"
+		hole_nodes.append(well)
+	for z in layout.no_wall_zones:
+		var zone:=Node3D.new()
+		add_child(zone)
+		var side:String=z.side
+		var a:=int(z.from)
+		var b:=int(z.to)
+		if side in ["left","right"]:
+			var x:float=-Layout.WIDTH*0.5 if side=="left" else Layout.WIDTH*0.5
+			var za:float=float(a)*Layout.CELL-Layout.DEPTH*0.5
+			var zb:float=float(b+1)*Layout.CELL-Layout.DEPTH*0.5
+			var zc:float=(za+zb)*0.5
+			var zl:float=zb-za
+			shape(zone,"box",Vector3(x-signf(x)*0.22,0.016,zc),Vector3(0.26,0.024,zl-0.04),stripe)
+			for k in 3:
+				var cz:float=lerpf(za+0.3,zb-0.3,float(k)*0.5) if zl>0.6 else zc
+				var cn:=shape(zone,"cone",Vector3(x-signf(x)*0.46,0.07,cz),Vector3(0.46,0.56,0.14),stripe)
+				cn.rotation_degrees=Vector3(0,0,-signf(x)*90)
+			for zz in [za,zb]:
+				shape(zone,"cylinder",Vector3(x-signf(x)*0.16,0.26,zz),Vector3(0.14,0.52,0.14),post)
+				shape(zone,"sphere",Vector3(x-signf(x)*0.16,0.56,zz),Vector3(0.20,0.20,0.20),rim)
+		else:
+			var zn:float=-Layout.DEPTH*0.5 if side=="top" else Layout.DEPTH*0.5
+			var xa:float=float(a)*Layout.CELL-Layout.WIDTH*0.5
+			var xb:float=float(b+1)*Layout.CELL-Layout.WIDTH*0.5
+			var xc:float=(xa+xb)*0.5
+			var xl:float=xb-xa
+			shape(zone,"box",Vector3(xc,0.016,zn-signf(zn)*0.22),Vector3(xl-0.04,0.024,0.26),stripe)
+			for k in 3:
+				var cx:float=lerpf(xa+0.3,xb-0.3,float(k)*0.5) if xl>0.6 else xc
+				var cn2:=shape(zone,"cone",Vector3(cx,0.07,zn-signf(zn)*0.46),Vector3(0.46,0.56,0.14),stripe)
+				cn2.rotation_degrees=Vector3(signf(zn)*90,0,0)
+			for xx in [xa,xb]:
+				shape(zone,"cylinder",Vector3(xx,0.26,zn-signf(zn)*0.16),Vector3(0.14,0.52,0.14),post)
+				shape(zone,"sphere",Vector3(xx,0.56,zn-signf(zn)*0.16),Vector3(0.20,0.20,0.20),rim)
+		zone_nodes.append(zone)
+
+func in_hole(p:Vector3)->bool:
+	for h in layout.holes:
+		var hp:Vector3=h.pos
+		if Vector2(p.x-hp.x,p.z-hp.z).length()<Layout.HOLE_TRIGGER:
+			return true
+	return false
+
+func out_of_bounds(p:Vector3)->bool:
+	return absf(p.x)>Layout.WIDTH*0.5+0.02 or absf(p.z)>Layout.DEPTH*0.5+0.02
+
+func start_fall(kind_name:String)->void:
+	if falling:return
+	falling=true
+	fall_kind=kind_name
+	fall_elapsed=0.0
+	ball.start_fall()
+	floor_body.set_deferred("collision_layer",0)
+	walls_body.set_deferred("collision_layer",0)
+
 func build_ball()->void:
 	ball=Ball.new()
 	add_child(ball);ball.position=layout.center(Layout.START);ball.configure(Layout.RADIUS)
@@ -254,7 +335,8 @@ func impact(at:Vector3,strength:float)->void:
 		spawn(Vector3(at.x,clampf(at.y,0.12,0.7),at.z),8 if quality=="high" else 4,clampf(strength*0.65,0.6,2.4),false)
 
 func update_shadow()->void:
-	shadow.position=Vector3(ball.position.x+0.06,0.006,ball.position.z+0.04)
+	shadow.position=Vector3(ball.position.x+0.06,0.006+minf(0.0,ball.position.y-0.32),ball.position.z+0.04)
+	shadow.visible=ball.position.y>-0.05
 
 func update_fx(dt:float)->void:
 	for q in beads:
@@ -271,7 +353,10 @@ func update(dt:float)->void:
 	motion_time+=dt
 	pose_updates+=1
 	update_shadow()
+	if falling: fall_elapsed+=dt
 	goal_material.emission_energy_multiplier=0.56+0.10*sin(motion_time*2.6)
+	if materials.has("hole_rim"): materials.hole_rim.emission_energy_multiplier=0.42+0.20*sin(motion_time*5.2)
+	if materials.has("zone_stripe"): materials.zone_stripe.emission_energy_multiplier=0.44+0.24*sin(motion_time*4.4+1.2)
 	# Sparkles orbit and bob gently above the emerald goal.
 	for sp in goal_sparkles:
 		var node:Node3D=sp.node

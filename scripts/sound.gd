@@ -15,9 +15,9 @@ var haptic_count:=0
 const GAME_CUES={
  "log":["bump","splash","success"], "glass":["impact","bump","spill","success"],
  "pan":["flip","catch","bump","impact","success"], "tower":["stack","collapse","success"],
- "surf":["surf_carve","near_miss","wipeout","success"], "ski":["ski_air","ski_land","impact","ski_carve","near_miss","ski_fall","success"],
+ "surf":["surf_carve","near_miss","wipeout","success","shark","turtle_up"], "ski":["ski_air","ski_land","impact","ski_carve","near_miss","ski_fall","success","ski_jump","ramp_land","animal_spawn"],
  "bird":["wingbeat","air_ring","ring_miss","flight_crash","success"], "space":["thruster","near_miss","space_hit","success"],
- "sky":["chute","air_ring","ring_miss","flight_crash","landing","success"], "maze":["maze_hit","maze_tap","maze_clear"]
+ "sky":["chute","air_ring","ring_miss","flight_crash","landing","success"], "maze":["maze_hit","maze_tap","maze_clear","maze_fall"]
 }
 func _ready() -> void:
 	bgm = AudioStreamPlayer.new()
@@ -381,11 +381,17 @@ func make_game_sound(key: String) -> AudioStreamWAV:
 		"maze_tap": base=540.0
 		"maze_hit": base=340.0
 		"maze_clear": base=660.0
+		"maze_fall": base=150.0
+		"ski_jump": base=520.0
+		"ramp_land": base=140.0
+		"animal_spawn": base=880.0
+		"shark": base=92.0
+		"turtle_up": base=190.0
 	for i in n:
 		var t:=float(i)/rate
 		var env:=minf(1.0,t*100.0)*exp(-14.0*t)
-		var hz:=base+(120.0*t/duration if key in ["catch","stack","flip","success","ski_air","near_miss","air_ring","landing"] else -55.0*t/duration)
-		var noise_amount:=0.72 if key in ["splash","spill","collapse","impact","surf_carve","ski_carve","ski_land","wipeout","ski_fall","wingbeat","thruster","chute","flight_crash","space_hit"] else 0.15
+		var hz:=base+(120.0*t/duration if key in ["catch","stack","flip","success","ski_air","near_miss","air_ring","landing","ski_jump","animal_spawn"] else -55.0*t/duration)
+		var noise_amount:=0.72 if key in ["splash","spill","collapse","impact","surf_carve","ski_carve","ski_land","wipeout","ski_fall","wingbeat","thruster","chute","flight_crash","space_hit","maze_fall","ramp_land","turtle_up","shark"] else 0.15
 		var sample:float=(sin(TAU*hz*t)*(1.0-noise_amount)+r.randf_range(-1,1)*noise_amount)*env*0.35
 		if key in ["maze_tap","maze_hit"]:
 			sample=(sin(TAU*base*t)*0.50+sin(TAU*base*2.56*t)*0.24+r.randf_range(-1,1)*0.26)*minf(1,t*380.0)*exp(-22.0*t)*(0.26 if key=="maze_hit" else 0.16)
@@ -398,8 +404,8 @@ func make_game_sound(key: String) -> AudioStreamWAV:
 	return wav
 
 func priority(key: String) -> int:
-	if key in ["success","maze_clear","collapse","wipeout","ski_fall","flight_crash","space_hit","landing","splash"]: return 3
-	if key in ["catch","stack","impact","ski_land","air_ring","chute","maze_hit","spill"]: return 2
+	if key in ["success","maze_clear","collapse","wipeout","ski_fall","flight_crash","space_hit","landing","splash","maze_fall"]: return 3
+	if key in ["catch","stack","impact","ski_land","air_ring","chute","maze_hit","spill","ramp_land","turtle_up","shark"]: return 2
 	return 1
 
 func known_cue(key: String) -> bool:
@@ -433,8 +439,8 @@ func game_cue(key: String,v: Dictionary) -> void:
 		last_key=key
 		last_priority=p
 		effect_count+=1
-	if key in ["catch","stack","impact","collapse","splash","surf_carve","ski_carve","ski_land","wipeout","ski_fall","air_ring","chute","landing","flight_crash","space_hit","maze_hit","maze_clear"]:
-		haptic(45 if key in ["catch","stack","surf_carve","ski_carve","ski_land","maze_hit"] else 80,v)
+	if key in ["catch","stack","impact","collapse","splash","surf_carve","ski_carve","ski_land","wipeout","ski_fall","air_ring","chute","landing","flight_crash","space_hit","maze_hit","maze_clear","ski_jump","ramp_land","turtle_up","shark","maze_fall","animal_spawn"]:
+		haptic(45 if key in ["catch","stack","surf_carve","ski_carve","ski_land","maze_hit","ramp_land","ski_jump"] else 80,v)
 
 # Seamless, original synthetic environmental loops. Cached only on demand.
 func make_flight_loop(id:String)->AudioStreamWAV:

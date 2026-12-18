@@ -3,15 +3,18 @@ extends RefCounted
 const Axis=preload("res://scripts/motion_axis.gd")
 const CALIBRATION_SECONDS = 0.75
 const DROPOUT_SECONDS = 0.35
-# Response tuning: a crisp, natural tilt without jitter or runaway spin.
-const TILT_LIMIT_DEG = 24.0
-const DEADZONE_ENTER = 0.035
-const DEADZONE_EXIT = 0.018
-const FILTER_RATE_STILL = 12.0
-const FILTER_RATE_MOVING = 30.0
-const GYRO_FULL_SCALE = 1.6
-const OUTPUT_RISE_RATE = 26.0
-const OUTPUT_FALL_RATE = 17.0
+# v4 response tuning: the sharpest, most direct tilt feel.
+# Full tilt at a shallow 16 deg (was 24), faster low-pass cutoff so the picture
+# reacts within a couple of frames, minimal deadzone (0.45 deg vs 0.84 deg)
+# and a snappy rise/fall output stage. Standard sensitivity = this sharp curve.
+const TILT_LIMIT_DEG = 16.0
+const DEADZONE_ENTER = 0.028
+const DEADZONE_EXIT = 0.012
+const FILTER_RATE_STILL = 24.0
+const FILTER_RATE_MOVING = 56.0
+const GYRO_FULL_SCALE = 1.1
+const OUTPUT_RISE_RATE = 46.0
+const OUTPUT_FALL_RATE = 34.0
 var calibrated := false
 var healthy := false
 var output := Vector2.ZERO

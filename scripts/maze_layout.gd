@@ -12,9 +12,15 @@ const RADIUS:=0.32
 const DIRS:=[Vector2i(0,-1),Vector2i(1,0),Vector2i(0,1),Vector2i(-1,0)]
 const START:=Vector2i(0,ROWS-1)
 const GOAL:=Vector2i(COLS-1,0)
+# v4 hazards: falling holes and outer wall-less zones (falling off the board ends the run).
+const HOLE_RADIUS:=0.36
+const HOLE_OFFSET:=0.62
+const HOLE_TRIGGER:=0.24
 var openings:=PackedInt32Array()
 var path:Array[Vector2i]=[]
 var wall_runs:Array[Dictionary]=[]
+var holes:Array[Dictionary]=[]
+var no_wall_zones:Array[Dictionary]=[]
 var rng:=RandomNumberGenerator.new()
 var seed_value:=0
 var extra_openings:=0
@@ -70,6 +76,7 @@ func setup(seed_id:int)->void:
 		open_edge(Vector2i(edge.x,edge.y),edge.z)
 		extra_openings+=1
 		path=shortest(START,GOAL)
+	build_hazards()
 	build_wall_runs()
 
 func shortest(start:Vector2i,target:Vector2i)->Array[Vector2i]:
@@ -94,10 +101,123 @@ func shortest(start:Vector2i,target:Vector2i)->Array[Vector2i]:
 	out.push_front(start)
 	return out
 
+func in_no_wall(side:String,idx:int)->bool:
+	for z in no_wall_zones:
+		if String(z.side)==side and idx>=int(z.from) and idx<=int(z.to): return true
+	return false
+
+# True when cell `cell` touches the outer boundary in direction d and that boundary
+# segment is a declared wall-less zone (physics has no wall there).
+func boundary_zone_for(cell:Vector2i,d:int)->bool:
+	if valid(cell+DIRS[d]): return false
+	match d:
+		0: return in_no_wall("top",cell.x)
+		2: return in_no_wall("bottom",cell.x)
+		3: return in_no_wall("left",cell.y)
+		1: return in_no_wall("right",cell.y)
+	return false
+
 func horizontal_wall(x:int,y:int)->bool:
-	return y==0 or y==ROWS or not is_open(Vector2i(x,y),0)
+	if y==0: return not in_no_wall("top",x)
+	if y==ROWS: return not in_no_wall("bottom",x)
+	return not is_open(Vector2i(x,y),0)
 func vertical_wall(x:int,y:int)->bool:
-	return x==0 or x==COLS or not is_open(Vector2i(x,y),3)
+	if x==0: return not in_no_wall("left",y)
+	if x==COLS: return not in_no_wall("right",y)
+	return not is_open(Vector2i(x,y),3)
+
+func build_hazards()->void:
+	no_wall_zones.clear()
+	holes.clear()
+	# Two outer wall-less zones: one on a side edge (rows 2..5, never the
+	# start/goal rows) and one on the top or bottom edge away from start/goal.
+	var side_name:="right" if rng.randi_range(0,1)==0 else "left"
+	var row:=rng.randi_range(2,ROWS-3)
+	var span:=1 if rng.randf_range(0.0,1.0)<0.45 else 0
+	no_wall_zones.append({"side":side_name,"from":row,"to":row+span})
+	if rng.randi_range(0,1)==0:
+		var bx:=rng.randi_range(1,COLS-1)
+		no_wall_zones.append({"side":"bottom","from":bx,"to":bx})
+	else:
+		var tx:=rng.randi_range(0,COLS-2)
+		no_wall_zones.append({"side":"top","from":tx,"to":tx})
+	# Holes: placed in straight-through path cells, pushed to a closed side so a
+	# clear lane always remains; fallback fills spare cells off the main path.
+	# Cells touching a wall-less zone are skipped so the two hazards stay readable.
+	var zone_cells:={}
+	for zz in no_wall_zones:
+		var zside:String=zz.side
+		for zi in range(int(zz.from),int(zz.to)+1):
+			match zside:
+				"left": zone_cells[Vector2i(0,zi)]=true
+				"right": zone_cells[Vector2i(COLS-1,zi)]=true
+				"top": zone_cells[Vector2i(zi,0)]=true
+				"bottom": zone_cells[Vector2i(zi,ROWS-1)]=true
+	var candidates:Array=[]
+	var on_path:={}
+	for i in path.size():
+		on_path[path[i]]=true
+	for i in range(2,path.size()-2):
+		var c:Vector2i=path[i]
+		if zone_cells.has(c): continue
+		var step_in:Vector2i=c-path[i-1]
+		var step_out:Vector2i=path[i+1]-c
+		if step_in!=step_out: continue
+		var perp:Array=[1,3] if step_in.x==0 else [0,2]
+		var closed:Array=[]
+		for d in perp:
+			if not is_open(c,d): closed.append(d)
+		if not closed.is_empty(): candidates.append(i)
+	var placed:Array[Vector2i]=[]
+	var want:=2
+	if not candidates.is_empty():
+		var pick_indices:Array=[]
+		pick_indices.append(candidates[candidates.size()/2])
+		for k in candidates.size():
+			var idx:int=candidates[k]
+			if absi(idx-int(pick_indices[0]))>=3 and pick_indices.size()<want:
+				pick_indices.append(idx)
+		# second preferred slot: end of candidate list near the goal half
+		for k in range(candidates.size()-1,-1,-1):
+			if pick_indices.size()>=want: break
+			var idx2:int=candidates[k]
+			var far:=true
+			for p in pick_indices:
+				if absi(idx2-p)<3: far=false
+			if far: pick_indices.append(idx2)
+		for pi in pick_indices:
+			var c2:Vector2i=path[pi]
+			var st:Vector2i=path[pi+1]-c2
+			var perp2:Array=[1,3] if st.x==0 else [0,2]
+			var closed2:Array=[]
+			for d in perp2:
+				if not is_open(c2,d): closed2.append(d)
+			var offd:int=closed2[rng.randi_range(0,closed2.size()-1)]
+			var off:=Vector2(DIRS[offd])*HOLE_OFFSET
+			var cen:=center(c2)
+			holes.append({"cell":c2,"pos":Vector3(cen.x+off.x,0.0,cen.z+off.y),"radius":HOLE_RADIUS})
+			placed.append(c2)
+	# Fallback / extra holes in spare cells that are not on the path.
+	while holes.size()<want:
+		var tries:=0
+		var done:=false
+		while tries<40 and not done:
+			tries+=1
+			var cx:=rng.randi_range(0,COLS-1)
+			var cy:=rng.randi_range(0,ROWS-1)
+			var cc:=Vector2i(cx,cy)
+			if cc==START or cc==GOAL or on_path.has(cc) or cc in placed or zone_cells.has(cc): continue
+			var closed3:Array=[]
+			for d in 4:
+				if not is_open(cc,d) and valid(cc+DIRS[d]): closed3.append(d)
+			if closed3.is_empty(): continue
+			var od:int=closed3[rng.randi_range(0,closed3.size()-1)]
+			var o2:=Vector2(DIRS[od])*HOLE_OFFSET
+			var c3:=center(cc)
+			holes.append({"cell":cc,"pos":Vector3(c3.x+o2.x,0.0,c3.z+o2.y),"radius":HOLE_RADIUS})
+			placed.append(cc)
+			done=true
+		if not done: break
 
 func build_wall_runs()->void:
 	wall_runs.clear()

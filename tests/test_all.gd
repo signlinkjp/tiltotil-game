@@ -26,6 +26,16 @@ func no_buttons(n: Node) -> bool:
 		if not no_buttons(c): return false
 	return true
 
+# v4: the only in-play control is the always-available pause/stop button.
+func only_pause_button(n: Node) -> bool:
+	var pause_count := 0
+	for b in n.find_children("*", "BaseButton", true, false):
+		if b is Button and b.name == "PauseButton" and not b.disabled: pause_count += 1
+		else: return false
+	if not n.find_children("*", "Slider", true, false).is_empty(): return false
+	if not n.find_children("*", "TouchScreenButton", true, false).is_empty(): return false
+	return pause_count == 1
+
 func run() -> void:
 	var neutral := Vector3(0,0,-9.8)
 	var tilted := Vector3(4.9,0,-8.49)
@@ -58,11 +68,11 @@ func run() -> void:
 	check(m.calibrated,"accelerometer fallback")
 	m.invert_x=false
 	m.sensitivity=0.6
-	feed_n(m,zero,tilted,zero,180)
+	feed_n(m,zero,Vector3(1.37,0,-9.7),zero,180)
 	var low: float=m.output.x
 	m.sensitivity=1.5
-	feed_n(m,zero,tilted,zero,120)
-	check(low>0.45 and m.output.x>low+0.15,"sensitivity levels")
+	feed_n(m,zero,Vector3(1.37,0,-9.7),zero,120)
+	check(low>0.22 and m.output.x>low+0.15,"sensitivity levels")
 	m.reset()
 	m.invert_y=false
 	feed_n(m,Vector3(0,-9.8,0),zero,zero,60)
@@ -92,13 +102,13 @@ func run() -> void:
 	check(drift<0.02 and m.output.length()<=1.0001,"steady tilt holds without jitter or overshoot")
 	m.reset()
 	feed_n(m,neutral,neutral,zero,55)
-	feed_n(m,Vector3(0.11,0,-9.8),zero,zero,60)
+	feed_n(m,Vector3(0.055,0,-9.8),zero,zero,60)
 	check(m.in_deadzone and m.output==Vector2.ZERO,"tiny hand tremor stays in deadzone")
 	m.reset()
 	feed_n(m,neutral,neutral,zero,55)
 	feed_n(m,Vector3(1.7,0,-9.65),zero,zero,60)
 	check(not m.in_deadzone and m.output.x>0.3,"clear tilt leaves deadzone")
-	feed_n(m,Vector3(0.14,0,-9.8),zero,zero,90)
+	feed_n(m,Vector3(0.06,0,-9.8),zero,zero,90)
 	check(not m.in_deadzone and m.output.length()>0.005,"hysteresis keeps gentle correction active")
 	feed_n(m,neutral,neutral,zero,120)
 	check(m.in_deadzone and m.output.length()<0.002,"returning to neutral re-enters deadzone")
@@ -188,7 +198,7 @@ func run() -> void:
 		feed_n(app.motion,neutral,neutral,zero,60)
 		app.set_ready(true)
 		app.start_game()
-		check(app.screen=="play" and no_buttons(app.root),data.id+" play has zero operation buttons")
+		check(app.screen=="play" and only_pause_button(app.root),data.id+" play has only the pause/stop button")
 		app.pause_game()
 		check(app.screen=="pause",data.id+" pause")
 		app.open_calibration(true)

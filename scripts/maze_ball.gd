@@ -2,9 +2,12 @@ extends RigidBody3D
 # Native RigidBody3D sphere. Gravity components represent a tilting plane
 # in board-local coordinates; native friction produces angular rolling.
 const G:=9.81
-const MAX_ANGLE:=0.64
-const MAX_SPEED:=5.4
-const ROLL_RESIST:=0.32
+# v4: much livelier ball — steeper tilt angle, higher speed cap, nearly free
+# rolling resistance and faster low damping so the ball answers immediately.
+const MAX_ANGLE:=0.76
+const MAX_SPEED:=7.4
+const ROLL_RESIST:=0.12
+const TILT_RESPONSE:=22.0
 var tilt:=Vector2.ZERO
 var requested_tilt:=Vector2.ZERO
 var drive:=Vector3.ZERO
@@ -16,12 +19,13 @@ var total_impacts:=0
 var physics_ticks:=0
 var rolling_speed:=0.0
 var active:=false
+var falling:=false
 
 func configure(radius:float)->void:
 	mass=0.82
 	gravity_scale=1.0
-	linear_damp=0.17
-	angular_damp=0.10
+	linear_damp=0.07
+	angular_damp=0.04
 	linear_damp_mode=RigidBody3D.DAMP_MODE_REPLACE
 	angular_damp_mode=RigidBody3D.DAMP_MODE_REPLACE
 	continuous_cd=true
@@ -30,7 +34,7 @@ func configure(radius:float)->void:
 	can_sleep=false
 	freeze=true
 	var pm:=PhysicsMaterial.new()
-	pm.friction=0.78;pm.bounce=0.16
+	pm.friction=0.96;pm.bounce=0.16
 	physics_material_override=pm
 	var c:=CollisionShape3D.new()
 	var sphere:=SphereShape3D.new();sphere.radius=radius;c.shape=sphere
@@ -39,8 +43,18 @@ func configure(radius:float)->void:
 func set_tilt(t:Vector2)->void:
 	requested_tilt=t.limit_length(1.0) if t.is_finite() else Vector2.ZERO
 
+func start_fall()->void:
+	# Holes / board edges: stop driving forces so native gravity drops the ball.
+	falling=true
+	active=true
+	freeze=false
+	tilt=Vector2.ZERO
+	requested_tilt=Vector2.ZERO
+	sleeping=false
+
 func set_running(value:bool)->void:
 	active=value
+	falling=false
 	freeze=not value
 	requested_tilt=Vector2.ZERO
 	tilt=Vector2.ZERO
@@ -49,10 +63,10 @@ func set_running(value:bool)->void:
 	if value:sleeping=false
 
 func _integrate_forces(state:PhysicsDirectBodyState3D)->void:
-	if not active:return
+	if not active or falling:return
 	var dt:=state.step
 	physics_ticks+=1
-	tilt=tilt.lerp(requested_tilt,1.0-exp(-13.0*dt))
+	tilt=tilt.lerp(requested_tilt,1.0-exp(-TILT_RESPONSE*dt))
 	var magnitude:=tilt.length()
 	var angle:=MAX_ANGLE*magnitude
 	var horizontal:=Vector2.ZERO

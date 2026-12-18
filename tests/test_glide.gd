@@ -6,6 +6,7 @@ const Sound=preload("res://scripts/sound.gd")
 const DT:=1.0/60.0
 var passed:=0
 var failed:=0
+var last_off:=0.0
 func _initialize()->void:call_deferred("run")
 func check(ok:bool,label:String)->void:
 	if ok:passed+=1;print("PASS ",label)
@@ -15,11 +16,72 @@ func make(id:String,seed:int=123)->Sim:
 func go(s:Sim,n:int,t:Vector2)->void:
 	for i in n:s.step(DT,t)
 func pilot(s:Sim)->Vector2:
-	var target:=s.course_center(s.s+7.0)
-	if s.course_index<s.course.size():
-		var o:=s.course[s.course_index]
-		if float(o.s)-s.s<20:
-			target+=-1.75 if float(o.x)-s.course_center(float(o.s))>=0 else 1.75
+	# Verification-only lane planner: stays near the course centre while picking a
+	# lateral offset (relative to the course centre line) that avoids static
+	# obstacles and the moving v4 hazards (shark, shadow-to-turtle, side-crossing
+	# alpine animals) at the moment the rider will reach them. Hazards further
+	# ahead carry a lighter penalty so the pilot commits to a free side early.
+	var now:=s.course_center(s.s)
+	var desired:=clampf(s.course_center(s.s+7.0)-now,-4.0,4.0)
+	var cur_off:=s.x-now
+	var best:=clampf(cur_off,-4.0,4.0)
+	var best_cost:=1.0e9
+	var speed_est:=maxf(8.0,s.speed)
+	var off:= -4.2
+	while off<=4.21:
+		var tx:float=now+off
+		# Strong hysteresis: once a free lane is chosen the pilot keeps it instead
+		# of dithering between two equally safe sides.
+		var cost:=0.4*absf(off-desired)+1.5*absf(off-cur_off)
+		if s.kind=="surf":
+			if tx<s.wave_crest(s.s+4.0,s.elapsed)+2.15 or tx>now+3.95: cost+=500.0
+			if s.course_index<s.course.size():
+				for k in range(s.course_index,mini(s.course.size(),s.course_index+3)):
+					var o:Dictionary=s.course[k]
+					var d:float=float(o.s)-s.s
+					if d<56.0 and d>-2.0:
+						var rel:float=float(o.x)-s.course_center(float(o.s))
+						if absf(off-rel)<float(o.radius)+1.05: cost+=500.0 if d<38.0 else 8.0
+			if s.shark_active and s.shark_s>s.s-5.0 and s.shark_s-s.s<40.0:
+				if absf(off-s.shark_lane)<2.1: cost+=500.0
+			if (s.turtle_phase=="shadow" or s.turtle_phase=="up") and s.turtle_s>s.s-1.0 and s.turtle_s-s.s<52.0:
+				var trel:float=s.turtle_x-s.course_center(s.turtle_s)
+				if absf(off-trel)<2.4: cost+=500.0
+		else:
+			if absf(off)>4.25: cost+=500.0
+			if s.course_index<s.course.size():
+				for k in range(s.course_index,mini(s.course.size(),s.course_index+3)):
+					var o:Dictionary=s.course[k]
+					var d:float=float(o.s)-s.s
+					if d<50.0 and d>-2.0:
+						var rel:float=float(o.x)-s.course_center(float(o.s))
+						if absf(off-rel)<float(o.radius)+1.05: cost+=500.0 if d<34.0 else 18.0
+			for c in s.crossings:
+				var cs:=float(c.s)
+				if cs-s.s>56.0 or cs-s.s<-2.0: continue
+				var state:=int(c.state)
+				if state==2: continue
+				var t_arr:float=0.0
+				if state==1:
+					t_arr=float(c.t)+maxf(0.0,(cs-s.s)/speed_est)
+				else:
+					if s.s>=cs-30.0: continue
+					# State 0 starts running when the rider reaches cs-30; forecast
+					# where it will be when the rider reaches cs.
+					t_arr=maxf(0.0,30.0/speed_est)
+				var rel_animal:float=float(c.side)*(7.2-float(c.speed)*t_arr)
+				# The animal sweeps toward -side; stay on the side it has already
+				# passed (behind it) so its motion never chases the rider down.
+				var hit:bool
+				if float(c.side)>0.0: hit=off<=rel_animal+2.0
+				else: hit=off>=rel_animal-2.0
+				if hit: cost+=500.0 if cs-s.s<34.0 else 18.0
+		if cost<best_cost:
+			best_cost=cost
+			best=off
+		off+=0.3
+	var target:=now+best
+	last_off=best
 	return Vector2(clampf((target-s.x)*0.42-s.heading*0.46,-0.80,0.80),0.12)
 func count_nodes(n:Node)->int:
 	var c:=1

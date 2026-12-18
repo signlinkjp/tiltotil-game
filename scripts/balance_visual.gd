@@ -50,6 +50,17 @@ var confetti: Array[Dictionary] = []
 var flame_mat: StandardMaterial3D
 var kitchen_lamp: OmniLight3D
 var ambient_clock := 0.0
+# v4 gimmicks: glass-carry critters, log 3D guide arrows.
+var critters: Array[Dictionary] = []
+var critter_clock := 1.2
+var critter_cursor := 0
+var guide_arrow: Node3D
+var guide_left: Node3D
+var guide_right: Node3D
+var guide_arrow_mat: StandardMaterial3D
+var arrow_shown := false
+var arrow_dir := 0
+var arrow_pop := 0.0
 
 func setup(sim: Sim, p_quality: String, seed_value: int) -> void:
 	kind=sim.kind
@@ -159,7 +170,7 @@ func add_petals(count: int) -> void:
 		petals.append({"node":node,"x":rng.randf_range(-5.4,5.4),"y":rng.randf_range(0.45,3.2),"z":rng.randf_range(0.0,44.0),"phase":rng.randf_range(0.0,TAU)})
 
 func add_steam(count: int) -> void:
-	var m:=soft_glow("steam",Color("#f6fbff"),0.22)
+	var m:=soft_glow("steam",Color("#f6fbff"),0.13)
 	for i in count:
 		var node:=primitive(self,"sphere",Vector3.ZERO,Vector3.ONE*0.2,m)
 		node.visible=false
@@ -382,6 +393,163 @@ func build_log() -> void:
 		var mz:=1.5-float(i)*3.4
 		primitive(self,"sphere",Vector3(side*(5.35+rng.randf_range(0.0,0.4)),0.04,mz),Vector3(0.85,0.42,0.72),mat("moss_stone",Color("#6c7d70"),0.92))
 		primitive(self,"sphere",Vector3(side*(5.38+rng.randf_range(0.0,0.3)),0.20,mz-0.05),Vector3(0.70,0.20,0.60),mat("moss_cap",Color("#4f8a52"),0.9))
+	build_log_arrows()
+
+func build_log_arrows() -> void:
+	# v4: huge glowing 3D arrow meshes that appear in the 3D world (above the log
+	# and at the river sides) and point to the tilt direction that saves the run.
+	guide_arrow_mat=emissive("log_arrow",Color("#5fe9d2"),2.3,0.32)
+	guide_arrow_mat.transparency=BaseMaterial3D.TRANSPARENCY_DISABLED
+	guide_arrow_mat.cull_mode=BaseMaterial3D.CULL_BACK
+	guide_arrow=make_3d_arrow(self,guide_arrow_mat,1.0)
+	guide_arrow.position=Vector3(0,3.15,0.15)
+	guide_left=make_3d_arrow(self,guide_arrow_mat,0.72)
+	guide_left.position=Vector3(-3.15,1.72,-0.6)
+	guide_right=make_3d_arrow(self,guide_arrow_mat,0.72)
+	guide_right.position=Vector3(3.15,1.72,-0.6)
+	guide_arrow.visible=false
+	guide_left.visible=false
+	guide_right.visible=false
+
+func make_3d_arrow(parent: Node3D, m: Material, s: float) -> Node3D:
+	# Arrow built pointing +X; scale s enlarges the whole mesh.
+	var a:=group(parent)
+	a.scale=Vector3(s,s,s)
+	var shaft:=primitive(a,"box",Vector3(0,0,0),Vector3(1.16,0.26,0.30),m)
+	var head:=primitive(a,"cone",Vector3(0.90,0,0),Vector3(1.0,0.86,1.0),m,Vector3(0,0,-90))
+	var tail:=primitive(a,"box",Vector3(-0.70,0,0),Vector3(0.20,0.16,0.52),m)
+	for n in [shaft,head,tail]:
+		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	a.visible=false
+	return a
+
+func build_critters() -> void:
+	# v4: cute 3D critters (rabbit, squirrel, puppy) that dash across the park
+	# path from the side. Fixed pool, purely presentational.
+	for kind_name in ["rabbit","squirrel","puppy"]:
+		critters.append(make_critter(kind_name))
+
+func make_critter(kind_name: String) -> Dictionary:
+	var root:=group(self)
+	root.visible=false
+	var body:=group(root)
+	var fur_col:=Color("#f2ece2")
+	var belly_col:=Color("#ffffff")
+	match kind_name:
+		"rabbit":
+			fur_col=Color("#f4efe6"); belly_col=Color("#ffffff")
+		"squirrel":
+			fur_col=Color("#cf7f3f"); belly_col=Color("#f6dfb8")
+		_:
+			fur_col=Color("#d9a468"); belly_col=Color("#f8ead0")
+	var fur:=mat("critter_"+kind_name,fur_col,0.9)
+	var belly:=mat("critter_belly",belly_col,0.9)
+	var dark:=mat("critter_eye",Color("#1e1a18"),0.32)
+	var pink:=mat("critter_nose",Color("#f08ca0"),0.6)
+	# Torso and soft chest fur.
+	primitive(body,"sphere",Vector3(0,0.34,0),Vector3(0.42,0.40,0.58),fur)
+	primitive(body,"sphere",Vector3(0,0.30,0.14),Vector3(0.30,0.29,0.32),belly)
+	# Head, muzzle, nose, bright eyes with highlights.
+	primitive(body,"sphere",Vector3(0,0.56,0.25),Vector3(0.36,0.33,0.36),fur)
+	primitive(body,"sphere",Vector3(0,0.51,0.41),Vector3(0.19,0.15,0.16),belly)
+	primitive(body,"sphere",Vector3(0,0.535,0.49),Vector3(0.065,0.05,0.05),pink)
+	for side in [-1,1]:
+		primitive(body,"sphere",Vector3(side*0.095,0.60,0.385),Vector3(0.075,0.085,0.05),dark)
+		primitive(body,"sphere",Vector3(side*0.095+0.015,0.625,0.408),Vector3(0.026,0.028,0.02),mat("critter_eye_hi",Color("#ffffff"),0.3))
+	match kind_name:
+		"rabbit":
+			for side in [-1,1]:
+				primitive(body,"sphere",Vector3(side*0.10,0.90,0.19),Vector3(0.095,0.40,0.07),fur,Vector3(-8,0,side*9))
+				primitive(body,"sphere",Vector3(side*0.10,0.90,0.215),Vector3(0.05,0.29,0.045),pink,Vector3(-8,0,side*9))
+			primitive(body,"sphere",Vector3(0,0.34,-0.315),Vector3(0.18,0.18,0.16),belly)
+		"squirrel":
+			for side in [-1,1]:
+				primitive(body,"sphere",Vector3(side*0.115,0.745,0.22),Vector3(0.095,0.15,0.07),fur,Vector3(0,0,side*10))
+			# Big bushy tail curling up behind.
+			primitive(body,"sphere",Vector3(0,0.52,-0.36),Vector3(0.24,0.58,0.26),fur,Vector3(-24,0,0))
+			primitive(body,"sphere",Vector3(0,0.80,-0.44),Vector3(0.20,0.24,0.19),mat("critter_tailtip",Color("#f1c38c"),0.9),Vector3(-24,0,0))
+		_:
+			for side in [-1,1]:
+				primitive(body,"sphere",Vector3(side*0.195,0.555,0.20),Vector3(0.11,0.26,0.09),mat("critter_floppy",Color("#9c6a3c"),0.9),Vector3(0,0,side*18))
+			primitive(body,"cylinder",Vector3(0,0.47,-0.32),Vector3(0.085,0.28,0.085),fur,Vector3(-40,0,0))
+	# Four little paws.
+	for sx in [-1,1]:
+		for sz in [0.19,-0.19]:
+			primitive(body,"sphere",Vector3(sx*0.155,0.10,sz),Vector3(0.125,0.20,0.13),belly if sz>0 else fur)
+	root.set_meta("kind",kind_name)
+	return {"root":root,"body":body,"kind":kind_name,"active":false,"t":0.0,"dir":1.0,"z":-9.0,"speed":4.8,"hop":2.6}
+
+func update_critters(dt: float, sim: Sim) -> void:
+	critter_clock-=dt
+	if dt>0.0 and critter_clock<=0.0 and not critters.is_empty():
+		critter_clock=3.6
+		var c:Dictionary=critters[critter_cursor%critters.size()]
+		critter_cursor+=1
+		if not bool(c.active):
+			c.active=true
+			c.t=0.0
+			c.dir=-float(c.dir)
+			c.z=-8.6-rng.randf_range(0.0,4.6)
+			c.speed=rng.randf_range(4.2,5.4)
+			c.hop=rng.randf_range(2.4,3.1)
+			var root:Node3D=c.root
+			root.visible=true
+	for c in critters:
+		if not bool(c.active): continue
+		c.t=float(c.t)+dt
+		var dir:float=float(c.dir)
+		var travel:=float(c.speed)*float(c.t)
+		var x:=dir*(6.6-travel)
+		var hop:=absf(sin(float(c.t)*float(c.hop)*PI*0.5))
+		var root:Node3D=c.root
+		var body:Node3D=c.body
+		root.position=Vector3(x,0.06+hop*0.44,float(c.z))
+		root.rotation.y=dir*PI*0.5+sin(float(c.t)*float(c.hop)*PI)*0.14*dir
+		var squash:=1.0-hop*0.12
+		body.scale=Vector3(1.0+hop*0.08,squash,1.0+hop*0.08)
+		body.rotation.x=-0.10+hop*0.22
+		if travel>13.4:
+			c.active=false
+			root.visible=false
+
+func update_log_arrows(dt: float, sim: Sim) -> void:
+	if not is_instance_valid(guide_arrow): return
+	# Same correction law as the live coach: where the tilt should go to save the log.
+	var desired_x:float=-sim.player.x*1.4-sim.player_vel.x*0.5-sim.log_roll*0.6
+	var dir:=1 if desired_x>0.10 else (-1 if desired_x<-0.10 else 0)
+	if dir==0:
+		arrow_shown=false
+		arrow_dir=0
+		guide_arrow.visible=false
+		guide_left.visible=false
+		guide_right.visible=false
+		return
+	if not arrow_shown or dir!=arrow_dir:
+		arrow_pop=1.0
+	arrow_shown=true
+	if dir!=arrow_dir:
+		arrow_dir=dir
+	arrow_pop=maxf(0.0,arrow_pop-dt*3.2)
+	var t:float=sim.elapsed
+	var danger:float=clampf(maxf(absf(sim.player.x)/0.86,absf(sim.player.y)/2.45),0.0,1.0)
+	var col:Color=Color("#22e0c4").lerp(Color("#ffd21f"),clampf(danger*1.6,0.0,1.0)).lerp(Color("#ff3b30"),clampf((danger-0.52)*3.2,0.0,1.0))
+	guide_arrow_mat.albedo_color=col
+	guide_arrow_mat.emission=col
+	var pulse:=1.0+0.09*sin(t*9.0)+0.30*arrow_pop
+	# Emission stays under 1.0 gain so the saturated cyan/yellow/red colour reads
+	# clearly instead of clipping to white.
+	guide_arrow_mat.emission_energy_multiplier=0.80+0.22*sin(t*9.0)+0.75*arrow_pop
+	var ry:=0.0 if dir>0 else PI
+	guide_arrow.visible=true
+	guide_arrow.rotation.y=ry+sin(t*5.0)*0.10*float(dir)
+	guide_arrow.position=Vector3(float(dir)*(0.30+0.10*sin(t*7.0)),2.62+0.12*sin(t*5.0),0.15)
+	guide_arrow.scale=Vector3.ONE*pulse*1.02
+	guide_left.visible=dir<0
+	guide_right.visible=dir>0
+	var side_node:Node3D=guide_left if dir<0 else guide_right
+	side_node.rotation.y=ry
+	side_node.position.y=1.72+0.12*sin(t*6.0)
+	side_node.scale=Vector3.ONE*(0.72+0.06*sin(t*9.0)+0.16*arrow_pop)
 
 func build_glass(sim: Sim) -> void:
 	var floor_mat:=mat("path",Color("#cdbfa9"),0.66,0,"stone")
@@ -480,6 +648,7 @@ func build_glass(sim: Sim) -> void:
 		primitive(tray,"box",Vector3(side*1.46,0.01,0),Vector3(0.10,0.09,0.94),handle_m)
 		primitive(tray,"sphere",Vector3(side*1.50,0.02,0),Vector3(0.14,0.12,0.24),handle_m)
 	add_petals(20 if quality=="high" else 12 if quality=="medium" else 7)
+	build_critters()
 	liquid_mesh=ArrayMesh.new()
 	liquid=MeshInstance3D.new()
 	liquid.mesh=liquid_mesh
@@ -517,9 +686,21 @@ func rebuild_liquid(sim: Sim) -> void:
 	liquid_mesh.clear_surfaces()
 	st.commit(liquid_mesh)
 
+const PAN_Y := 1.42
+
 func build_pan() -> void:
 	primitive(self,"box",Vector3(0,-0.22,4.5),Vector3(17,0.44,18),mat("counter",Color("#cfa27e"),0.6,0,"wood"))
 	var iron:=mat("iron",Color(0.94,0.95,0.96),0.30,0.68,"iron")
+	# v4 pan fix: the iron pan is a solid, fully opaque cast-iron mesh. Explicit
+	# depth/blend/cull settings guarantee it can never be alpha-blended, drawn
+	# without depth or show back faces through itself.
+	iron.transparency=BaseMaterial3D.TRANSPARENCY_DISABLED
+	iron.blend_mode=BaseMaterial3D.BLEND_MODE_MIX
+	iron.depth_draw_mode=BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+	iron.no_depth_test=false
+	iron.cull_mode=BaseMaterial3D.CULL_BACK
+	iron.render_priority=0
+	iron.disable_receive_shadows=false
 	iron.normal_scale=1.05
 	var outer:=mat("outer",Color("#343f46"),0.28,0.66)
 	# Warm kitchen counter and a tiled backsplash.
@@ -555,17 +736,27 @@ func build_pan() -> void:
 	primitive(self,"sphere",Vector3(-2.0,1.56,-2.1),Vector3(0.26,0.16,0.26),mat("kettle_knob",Color("#2a2f33"),0.4,0.3))
 	primitive(self,"cylinder",Vector3(-2.0,1.36,-2.1),Vector3(0.08,1.15,0.08),mat("kettle_handle",Color("#2a2f33"),0.45,0.3),Vector3(0,0,0))
 	primitive(self,"cone",Vector3(-1.35,1.18,-2.1),Vector3(0.32,0.5,0.32),mat("kettle_spout",Color("#c46a3e"),0.32,0.55),Vector3(0,0,70))
-	iron.cull_mode=BaseMaterial3D.CULL_DISABLED
 	# Concave revolved pan with shallow curved sides and rolled lip, open at the top.
-	pan=group(self,Vector3(0,0.86,0))
+	# v4: raised so even the hardest tilt clears the cooktop and counter completely
+	# (no surface can slice through the pan), and the centre is capped solid so
+	# the burner can never peek through a pinhole.
+	pan=group(self,Vector3(0,PAN_Y,0))
 	var profile:Array[Vector2]=[Vector2(0.01,-0.10),Vector2(1.08,-0.10),Vector2(1.30,-0.04),Vector2(1.48,0.12),Vector2(1.53,0.22),Vector2(1.48,0.25),Vector2(1.42,0.17),Vector2(1.27,0.03),Vector2(1.04,0.0),Vector2(0.01,0.0)]
 	lathe(pan,profile,iron,"pan")
+	var pan_cap:=disc(pan,0.16,iron)
+	pan_cap.rotation=Vector3(-PI*0.5,0,0)
+	pan_cap.position=Vector3(0,0.0012,0)
+	pan_cap.name="PanFloorCap"
+	var pan_cap_bottom:=disc(pan,0.16,iron)
+	pan_cap_bottom.rotation=Vector3(PI*0.5,0,0)
+	pan_cap_bottom.position=Vector3(0,-0.099,0)
+	pan_cap_bottom.name="PanBottomCap"
 	# Polished rim highlight around the rolled iron lip.
 	lathe(pan,[Vector2(1.49,0.225),Vector2(1.535,0.248),Vector2(1.55,0.23),Vector2(1.505,0.20)],mat("pan_lip",Color("#7d8d95"),0.20,0.78),"pan_lip")
 	primitive(pan,"box",Vector3(0,0.04,1.77),Vector3(0.28,0.15,0.65),outer)
 	primitive(pan,"sphere",Vector3(0,0.045,2.43),Vector3(0.39,0.24,1.05),mat("handle",Color("#222c30"),0.59))
 	for z in [1.40,1.58]: primitive(pan,"sphere",Vector3(0,0.15,z),Vector3(0.12,0.05,0.12),mat("rivets",Color("#a6b1b5"),0.26,0.75))
-	food=group(self,Vector3(0,0.97,0))
+	food=group(self,Vector3(0,PAN_Y+0.11,0))
 	var edge:=mat("cake_edge",Color("#c98236"),0.58)
 	var cake_top:=mat("cake_top",Color("#f2c98f"),0.72,0,"pancake")
 	cake_top.normal_scale=1.15
@@ -878,6 +1069,7 @@ func update(sim: Sim, dt: float) -> void:
 				particle_clock=0.14
 				var spray_at:=rotor.position+Vector3(rng.randf_range(-1.15,1.15),-0.02,rng.randf_range(-1.7,1.3))
 				spawn_particles(spray_at,1,0.52,Color("#d6f5fb"))
+			update_log_arrows(dt,sim)
 			tick_ambient(dt,sim.elapsed)
 		"glass":
 			tray.position.x=sim.player.x
@@ -894,12 +1086,13 @@ func update(sim: Sim, dt: float) -> void:
 				particle_clock=0.09
 				var direction:=sim.slosh.normalized() if sim.slosh.length()>0.01 else Vector2.RIGHT
 				var at:=tray.to_global(Vector3(direction.x*0.44,Sim.GLASS_RIM,direction.y*0.44))
-				spawn_particles(to_local(at),2,0.85,Color("#7bd3ec"))
+				spawn_particles(to_local(at),2+int(clampf(sim.spill*3.0,0.0,3.0)),0.85+sim.spill*0.4,Color("#7bd3ec"))
+			update_critters(dt,sim)
 			tick_ambient(dt,sim.elapsed)
 		"pan":
-			pan.position=Vector3(sim.pan_offset.x,0.86,sim.pan_offset.y)
+			pan.position=Vector3(sim.pan_offset.x,PAN_Y,sim.pan_offset.y)
 			pan.rotation=Vector3(-sim.pan_angle.y,0,-sim.pan_angle.x)
-			food.position=Vector3(sim.food.x,sim.food.y+0.86,sim.food.z)
+			food.position=Vector3(sim.food.x,PAN_Y+sim.food.y,sim.food.z)
 			food.rotation=Vector3(sim.food_angle,0,0)
 			if not sim.airborne: food.rotation+=Vector3(-sim.pan_angle.y,0,-sim.pan_angle.x)
 			if terminal_started: 

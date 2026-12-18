@@ -6,7 +6,7 @@ const G := 9.81
 const GLASS_RADIUS := 0.43
 const GLASS_BOTTOM := 0.10
 const GLASS_RIM := 1.30
-const GLASS_FULL_DEPTH := 0.88
+const GLASS_FULL_DEPTH := 0.96
 const PAN_RADIUS := 1.38
 const FOOD_RADIUS := 0.66
 const MAX_TOWER := 14
@@ -105,13 +105,13 @@ func tick_log(dt: float, tilt: Vector2) -> void:
 	# Floating cylinder: wave torque, displaced rider torque, restoring torque and angular drag.
 	var difficulty := 1.0+minf(elapsed/35.0,1.5)*0.8
 	var wave_torque := (sin(elapsed*1.85+wave_phase)*0.74+sin(elapsed*3.6)*0.32)*difficulty*LOG_WAVE_SCALE
-	log_omega += (wave_torque+player.x*1.5-log_roll*2.7-log_omega*1.65)*dt
+	log_omega += (wave_torque+player.x*1.5-log_roll*2.7-log_omega*1.40)*dt
 	log_roll = clampf(log_roll+log_omega*dt,-1.0,1.0)
 	log_heave = sin(elapsed*2.3+wave_phase)*0.13+sin(elapsed*4.2)*0.035
 	log_pitch = sin(elapsed*1.25)*0.07*difficulty
-	# Gravity along curved surface, lean control and foot friction. Independent longitudinal axis.
-	var accel := Vector2(tilt.x*6.0 + player.x*1.15 + sin(log_roll)*2.3,tilt.y*4.4+sin(log_pitch)*3.2)
-	player_vel += (accel-player_vel*3.7)*dt
+	# v4 sharper, slightly slippery footing: more direct tilt drive and lower foot drag.
+	var accel := Vector2(tilt.x*7.0 + player.x*1.15 + sin(log_roll)*2.3,tilt.y*5.0+sin(log_pitch)*3.2)
+	player_vel += (accel-player_vel*2.7)*dt
 	player += player_vel*dt
 	danger = clampf(maxf(absf(player.x)/0.86,absf(player.y)/2.45),0,1)
 	fall_timer = fall_timer+dt if absf(player.x)>0.86 or absf(player.y)>2.45 else maxf(0,fall_timer-dt*2.0)
@@ -128,8 +128,9 @@ func rim_excess() -> float:
 
 func tick_glass(dt: float, tilt: Vector2) -> void:
 	var before_vel := player_vel.x
-	var target_x := tilt.x*3.2
-	player_vel.x += (target_x-player_vel.x)*3.6*dt
+	var prev_tray := tray_angle
+	var target_x := tilt.x*3.6
+	player_vel.x += (target_x-player_vel.x)*4.6*dt
 	player.x += player_vel.x*dt
 	wall_cooldown=maxf(0,wall_cooldown-dt)
 	if absf(player.x)>2.90:
@@ -137,22 +138,24 @@ func tick_glass(dt: float, tilt: Vector2) -> void:
 		if wall_cooldown<=0.0 and absf(player_vel.x)>0.35:
 			wall_cooldown=0.75
 			water=maxf(0.0,water-3.0)
-			slosh_vel.x-=signf(player.x)*3.5
+			slosh_vel.x-=signf(player.x)*4.2
 			spill=maxf(spill,0.4)
 			events.append("bump")
 		player_vel.x*=0.2
 	var old_speed:=forward_speed
-	forward_speed=lerpf(forward_speed,clampf(5.1+tilt.y*1.25,3.5,6.5),1.0-exp(-2.8*dt))
+	forward_speed=lerpf(forward_speed,clampf(5.1+tilt.y*1.30,3.5,6.5),1.0-exp(-3.2*dt))
 	var longitudinal_accel:=(forward_speed-old_speed)/dt
 	prev_distance=distance
 	distance+=forward_speed*dt
-	tray_angle=tray_angle.lerp(Vector2(-tilt.x*0.28,tilt.y*0.26),1.0-exp(-6.5*dt))
-	# Effective gravity and damped liquid surface. Slope vector describes the plane in glass-local coordinates.
+	# v4: deeper tray tilt so bold input visibly sloshes the water, plus a
+	# rate-driven kick (angular velocity) when the phone is flicked or reversed.
+	tray_angle=tray_angle.lerp(Vector2(-tilt.x*0.40,tilt.y*0.34),1.0-exp(-9.0*dt))
+	var tray_rate := (tray_angle-prev_tray)/maxf(dt,0.0001)
 	var lateral_accel := (player_vel.x-before_vel)/dt
-	var target_slope := Vector2(-tan(tray_angle.x)-lateral_accel/G,tan(tray_angle.y)+longitudinal_accel/G)
-	slosh_vel += ((target_slope-slosh)*35.0-slosh_vel*3.6)*dt
+	var target_slope := Vector2(-tan(tray_angle.x)-lateral_accel/G-clampf(tray_rate.x,-9.0,9.0)*0.095, tan(tray_angle.y)+longitudinal_accel/G+clampf(tray_rate.y,-9.0,9.0)*0.095)
+	slosh_vel += ((target_slope-slosh)*46.0-slosh_vel*2.3)*dt
 	slosh += slosh_vel*dt
-	slosh=slosh.limit_length(2.5)
+	slosh=slosh.limit_length(2.6)
 	while course_index<course.size() and distance>=float(course[course_index].distance):
 		var o := course[course_index]
 		if absf(player.x-float(o.x)) < float(o.width)*0.5+0.62:
@@ -179,18 +182,19 @@ func tick_glass(dt: float, tilt: Vector2) -> void:
 func tick_pan(dt: float, tilt: Vector2) -> void:
 	cooldown=maxf(0,cooldown-dt)
 	prev_pan_angle=pan_angle
-	pan_angle=pan_angle.lerp(Vector2(-tilt.x*0.30,tilt.y*0.33),1.0-exp(-12.0*dt))
-	pan_offset=pan_offset.lerp(Vector2(tilt.x,tilt.y)*0.50,1.0-exp(-7.0*dt))
+	# v4: snappier pan, steeper tilt response and a much slicker non-stick surface.
+	pan_angle=pan_angle.lerp(Vector2(-tilt.x*0.36,tilt.y*0.40),1.0-exp(-16.0*dt))
+	pan_offset=pan_offset.lerp(Vector2(tilt.x,tilt.y)*0.56,1.0-exp(-9.0*dt))
 	if tilt.y>-0.23 and not airborne: armed=true
 	var rel := Vector2(food.x-pan_offset.x,food.z-pan_offset.y)
 	# Food rests on the pan plane, with gravity-driven slide and kinetic friction.
 	var surface_y := 0.11+tan(pan_angle.y)*rel.y-tan(pan_angle.x)*rel.x
 	if not airborne:
-		var slide := Vector2(tan(pan_angle.x),-tan(pan_angle.y))*G
+		var slide := Vector2(tan(pan_angle.x),-tan(pan_angle.y))*G*1.30
 		var horizontal := Vector2(food_vel.x,food_vel.z)
-		if slide.length()>0.65:
+		if slide.length()>0.28:
 			horizontal += slide*dt
-		horizontal*=exp(-7.0*dt)
+		horizontal*=exp(-2.4*dt)
 		food_vel.x=horizontal.x
 		food_vel.z=horizontal.y
 		# Plate friction carries food toward the pan's centre as the pan moves.
@@ -246,10 +250,10 @@ func tick_tower(dt: float, tilt: Vector2) -> void:
 		var lower := tower_offsets[i-1] if i>0 else Vector2.ZERO
 		var upper := tower_offsets[i+1] if i<tower_count-1 else tower_offsets[i]
 		var local_wind := wind*(1.0+float(i)*0.075)
-		var control := tilt*(3.8/(1.0+float(i)*0.10))
+		var control := tilt*(4.5/(1.0+float(i)*0.10))
 		# Gravity destabilises, muscular restoring torque and coupling damp the chain.
-		var accel := tower_offsets[i]*(0.65+float(i)*0.11)-tower_offsets[i]*2.4+(lower+upper-2*tower_offsets[i])*4.0+local_wind+control
-		tower_vels[i]+=(accel-tower_vels[i]*2.7)*dt
+		var accel := tower_offsets[i]*(0.65+float(i)*0.11)-tower_offsets[i]*2.4+(lower+upper-2*tower_offsets[i])*4.4+local_wind+control
+		tower_vels[i]+=(accel-tower_vels[i]*2.3)*dt
 		tower_offsets[i]+=tower_vels[i]*dt
 		tower_offsets[i]=tower_offsets[i].limit_length(1.6)
 	var cumulative := Vector2.ZERO

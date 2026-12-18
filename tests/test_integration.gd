@@ -28,6 +28,14 @@ func no_buttons(n:Node)->bool:
 	for child in n.get_children():
 		if not no_buttons(child):return false
 	return true
+func only_pause_button(n:Node)->bool:
+	var pause_count:=0
+	for b in n.find_children("*","BaseButton",true,false):
+		if b is Button and b.name=="PauseButton" and not b.disabled: pause_count+=1
+		else: return false
+	if not n.find_children("*","Slider",true,false).is_empty(): return false
+	if not n.find_children("*","TouchScreenButton",true,false).is_empty(): return false
+	return pause_count==1
 func _capture_node_ids(n:Node)->int:
 	var count:=1
 	for child in n.get_children():count+=_capture_node_ids(child)
@@ -163,7 +171,7 @@ func run()->void:
 	v.bgm=false;v.vibration=true
 	var snd:=Sound.new();root.add_child(snd);snd.apply_values(v)
 	snd.prepare_game("maze",v)
-	check(snd.cues.size()==3 and snd.flight_loops.size()==1,"selected-game audio prewarmed")
+	check(snd.cues.size()==4 and snd.flight_loops.size()==1,"selected-game audio prewarmed")
 	snd.dispatch_events(["maze_tap","maze_clear","maze_hit"],v)
 	check(snd.last_key=="maze_clear" and snd.effect_count==1 and snd.haptic_count==1,"highest priority cue and single haptic")
 	snd.dispatch_events(["maze_clear","maze_hit"],v)
@@ -225,7 +233,7 @@ func run()->void:
 		feed(app.motion,NEUTRAL,NEUTRAL,ZERO,60);app.set_ready(true)
 		app.start_game()
 		var old=app.stage
-		check(app.screen=="play" and not root.disable_3d and old.visible and old.camera.current and no_buttons(app.root),game.id+" active 3D and no gameplay buttons")
+		check(app.screen=="play" and not root.disable_3d and old.visible and old.camera.current and only_pause_button(app.root),game.id+" active 3D and only the pause button")
 		for i in 30:old.advance(1.0/60.0,Vector2(0.15,-0.12))
 		var before:float=old.time
 		var score:float=old.score
@@ -347,7 +355,7 @@ func run()->void:
 		feed(app.motion,NEUTRAL,NEUTRAL,ZERO,60)
 		app.set_ready(true)
 		app.start_game()
-		check(app.screen=="play" and no_buttons(app.root),data.id+" play has no operation buttons after guide overlay")
+		check(app.screen=="play" and only_pause_button(app.root),data.id+" play has only the pause button after guide overlay")
 		check(is_instance_valid(app.guide) and app.guide.coach_mode and not app.guide.text_label.text.is_empty(),data.id+" in-play live coach shows an instruction")
 		check(_has_text(app.root,app.guide.text_label.text),data.id+" dynamic instruction present in play tree")
 		check(_glyphs_ok(font,app.root),data.id+" play glyphs renderable")

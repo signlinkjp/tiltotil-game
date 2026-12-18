@@ -28,6 +28,14 @@ func no_buttons(n:Node)->bool:
 	for c in n.get_children():
 		if not no_buttons(c):return false
 	return true
+func only_pause_button(n:Node)->bool:
+	var pause_count:=0
+	for b in n.find_children("*","BaseButton",true,false):
+		if b is Button and b.name=="PauseButton" and not b.disabled: pause_count+=1
+		else: return false
+	if not n.find_children("*","Slider",true,false).is_empty(): return false
+	if not n.find_children("*","TouchScreenButton",true,false).is_empty(): return false
+	return pause_count==1
 func feed(m,g:Vector3,n:int)->void:
 	for i in n:m.feed(g,g,ZERO,1.0/60.0)
 func run()->void:
@@ -148,7 +156,7 @@ func run()->void:
 		app.select_game(g)
 		check(app.motion.axis_mode==(6 if g.land else 0),g.id+" calibrated orientation profile")
 		feed(app.motion,NEUTRAL,60);app.set_ready(true);app.start_game()
-		check(app.screen=="play" and no_buttons(app.root),g.id+" QA still tilt only during gameplay")
+		check(app.screen=="play" and only_pause_button(app.root),g.id+" QA gameplay is tilt plus only the pause button")
 		for i in 610:app.qa.observe(1.0/60.0)
 		app.pause_game()
 		var before:int=app.qa.runs.size()
