@@ -30,9 +30,18 @@
   .btn.on{background:rgba(20,110,96,.9);border-color:#7ff0dc;color:#fff}
   .btn.primary{background:linear-gradient(180deg,#1aa58f,#0d6f63);border-color:#8df5e4;color:#fff;font-size:14px;padding:10px 14px}
   .btn:disabled{opacity:.45}
-  #panel{pointer-events:auto;background:rgba(6,15,25,.93);border:1px solid rgba(120,220,235,.3);border-radius:16px;
-    padding:8px 10px 10px;max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;touch-action:pan-y}
+  .btn.close{background:linear-gradient(180deg,#ffa13d,#e2541a);border-color:#ffd9a8;color:#fff;font-size:15px;font-weight:900;
+    padding:10px 16px;min-height:44px;box-shadow:0 3px 12px rgba(255,140,60,.45);letter-spacing:.02em}
+  .btn.close:active{transform:scale(.97)}
+  .btn.closeMode{background:linear-gradient(180deg,#ffa13d,#e2541a);border-color:#ffd9a8;color:#fff;
+    box-shadow:0 0 0 2px rgba(255,200,120,.35), 0 3px 12px rgba(255,140,60,.45)}
+  #panel{pointer-events:auto;background:rgba(6,15,25,.95);border:1px solid rgba(120,220,235,.3);border-radius:16px;
+    padding:0 10px 10px;max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;touch-action:pan-y}
   #panel.open{display:block}
+  #panelHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin:0 -10px 8px;padding:8px 10px;background:#060f19;border-bottom:1px solid rgba(120,220,235,.22);
+    border-radius:15px 15px 0 0}
+  #panelTitle{font-size:12px;font-weight:800;color:#9fe8dc;letter-spacing:.04em}
   #presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
   #presets .btn{min-height:36px;padding:6px 10px;font-size:12px}
   #presets .btn.on{background:rgba(160,110,20,.85);border-color:#ffd66a}
@@ -64,6 +73,10 @@
   </div>
   <div id="bottom">
     <div id="panel">
+      <div id="panelHead">
+        <span id="panelTitle">調整パラメータ</span>
+        <button class="btn close" id="btnPanelClose" type="button">✕ 閉じて試遊</button>
+      </div>
       <div id="presets"></div>
       <div id="sliders"></div>
       <p class="note">※ 数値は『TILTOTIL!!』の重力迷路と同じ変数名です。「📋 数値をコピー」で今の値をコピーしてチャットにそのまま送れます。</p>
@@ -74,7 +87,7 @@
       <button class="btn" id="btnRecal">基準リセット</button>
       <button class="btn" id="btnRestart">やり直し</button>
       <button class="btn" id="btnCopy">📋 数値をコピー</button>
-      <button class="btn" id="btnPanel">調整 ▾</button>
+      <button class="btn" id="btnPanel" type="button" aria-expanded="false">調整 ▾</button>
     </div>
   </div>
 </div>
@@ -578,6 +591,7 @@ async function enableGyro(){
 
 /* ------------------------- 入力：タッチ傾け ------------------------- */
 function touchStart(e){
+  if(isPanelOpen()){ setPanel(false); e.preventDefault(); return; }
   const t=e.changedTouches[0]; touch.active=true; touch.id=t.identifier; touch.sx=t.clientX; touch.sy=t.clientY; touch.x=t.clientX; touch.y=t.clientY;
   e.preventDefault();
 }
@@ -596,7 +610,7 @@ canvas.addEventListener("touchend",touchEnd,{passive:false});
 canvas.addEventListener("touchcancel",touchEnd,{passive:false});
 // マウス（PC確認用）
 let mouseDown=false;
-canvas.addEventListener("mousedown",e=>{ mouseDown=true; touch.active=true; touch.sx=e.clientX; touch.sy=e.clientY; touch.x=e.clientX; touch.y=e.clientY; });
+canvas.addEventListener("mousedown",e=>{ if(isPanelOpen()){ setPanel(false); return; } mouseDown=true; touch.active=true; touch.sx=e.clientX; touch.sy=e.clientY; touch.x=e.clientX; touch.y=e.clientY; });
 window.addEventListener("mousemove",e=>{ if(mouseDown){ touch.x=e.clientX; touch.y=e.clientY; } });
 window.addEventListener("mouseup",()=>{ mouseDown=false; touch.active=false; });
 
@@ -715,12 +729,28 @@ function updateInput(dt){
 
 /* ------------------------- レンダリング ------------------------- */
 let viewProj=mat4Identity(), camEye=[0,23.5,4.0];
+function hudInsets(){
+  const topEl=document.getElementById("top"), bottomEl=document.getElementById("bottom");
+  const tr=topEl.getBoundingClientRect(), br=bottomEl.getBoundingClientRect();
+  const ch=window.innerHeight||1;
+  return { top:Math.max(0, tr.bottom), bottom:Math.max(0, ch - br.top) };
+}
 function setupView(){
-  const w=canvas.width, h=canvas.height, aspect=w/Math.max(1,h);
-  const size=Math.max(DEPTH+3.8, (WIDTH+1.85)/aspect);
+  const w=canvas.width, h=canvas.height, cw=window.innerWidth, ch=window.innerHeight;
+  const aspect=w/Math.max(1,h);
+  // 上部HUD（ステータス行）と下部ボタンの間の空き領域に盤面がすっぽり収まるように合わせる
+  const ins=hudInsets();
+  const topInset=Math.max(0, Math.min(ins.top, ch*0.4));
+  const botInset=Math.max(0, Math.min(ins.bottom, ch*0.4));
+  const availH=Math.max(120, ch - topInset - botInset);
+  const needV=DEPTH+2.4, needH=WIDTH+2.2; // 壁なし崖の矢印（盤の外0.83）まで含めた実効サイズ＋余白
+  const pxPerUnit=Math.min(availH/needV, cw/needH);
+  const size=ch/pxPerUnit;
   const halfH=size*0.5, halfW=halfH*aspect;
-  const proj=mat4Ortho(-halfW,halfW,-halfH,halfH,0.1,140);
   const view=mat4LookAt([0,23.5,4.0],[0,0,-0.28],[0,1,0]);
+  // 空き領域の中央に盤面の中心が来るよう、射影の上下をずらす（CSS px のずれ→ワールド単位。view[13]=盤面中心の視線Y）
+  const shift=(topInset - botInset)*0.5/pxPerUnit + view[13];
+  const proj=mat4Ortho(-halfW,halfW,-halfH+shift,halfH+shift,0.1,140);
   viewProj=mat4Mul(proj,view); camEye=[0,23.5,4.0];
   gl.viewport(0,0,w,h);
 }
@@ -843,9 +873,21 @@ function bindButtons(){
   document.getElementById("btnRecal").onclick=recalibrateGyro;
   document.getElementById("btnRestart").onclick=()=>{ resetBall(); banner("",0); toast("やり直し"); };
   document.getElementById("btnCopy").onclick=copyParams;
-  const panel=document.getElementById("panel"), bp=document.getElementById("btnPanel");
-  bp.onclick=()=>{ const open=panel.classList.toggle("open"); bp.textContent=open?"調整 ▴":"調整 ▾"; };
+  const bp=document.getElementById("btnPanel");
+  document.getElementById("btnPanelClose").onclick=()=>setPanel(false);
+  bp.onclick=()=>setPanel(!isPanelOpen());
   document.getElementById("btnTouch").onclick=()=>{ toast("盤面をドラッグして傾けます（ジョイスティック）"); document.getElementById("btnTouch").classList.add("on"); };
+}
+
+/* ------------------------- 調整パネルの開閉 ------------------------- */
+function isPanelOpen(){ return document.getElementById("panel").classList.contains("open"); }
+function setPanel(open){
+  const panel=document.getElementById("panel"), bp=document.getElementById("btnPanel");
+  panel.classList.toggle("open", open);
+  bp.classList.toggle("closeMode", open);
+  bp.textContent = open ? "閉じる ✕" : "調整 ▾";
+  bp.setAttribute("aria-expanded", open ? "true" : "false");
+  if(open) panel.scrollTop=0;
 }
 
 /* ------------------------- 起動 ------------------------- */
@@ -856,6 +898,10 @@ function boot(){
   buildPanel(); bindButtons();
   newMaze(0);
   requestAnimationFrame(frame);
+  // フォント読込やレイアウト確定で HUD の高さが変わっても盤面の収まりがずれないよう合わせ直す
+  requestAnimationFrame(resize);
+  window.addEventListener("load", resize);
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(()=>resize()).catch(()=>{}); }
 }
 boot();
 </script>
