@@ -409,6 +409,10 @@ func advance(dt:float)->void:
 		has_angle=false
 	var he:=_layout()
 	var hh:=he.x
+	# A camera optical offset reframes a world (e.g. versus maze) without
+	# moving camera-child nodes. Compensate it for screen-fixed guide geometry.
+	var optical_x:=camera.h_offset if camera!=null else 0.0
+	var optical_y:=camera.v_offset if camera!=null else 0.0
 	if dir!=Vector2.ZERO:
 		var target:=atan2(-dir.x,dir.y)
 		if not has_angle:
@@ -429,7 +433,7 @@ func advance(dt:float)->void:
 	var sz_factor:float=1.0 if level==0 else 1.08 if level==1 else 1.20
 	var scale_px:float=hh*(0.24 if game_id=="maze" else 0.31)*sz_factor*(1.0+0.05*sin(time*(11.0 if level>=2 else 6.0)))*(1.0+0.12*pop)
 	base_scale=scale_px
-	arrow_root.position=Vector3(0.0,-hh*0.58+sin(time*4.6)*hh*0.024,-DIST)
+	arrow_root.position=Vector3(optical_x,optical_y-hh*0.58+sin(time*4.6)*hh*0.024,-DIST)
 	arrow_root.scale=Vector3.ONE*base_scale
 	# 3D pose: slight backward lean so thickness is visible, plus urgency motion.
 	var jitter:=0.0
@@ -459,7 +463,7 @@ func advance(dt:float)->void:
 		if text_node.text!=word: text_node.text=word
 		text_node.modulate=col
 		text_node.outline_modulate=OUTLINE
-		text_node.position=Vector3(0.0,-hh*0.58+hh*0.30+sin(time*4.6)*hh*0.024,-DIST+0.02)
+		text_node.position=Vector3(optical_x,optical_y-hh*0.58+hh*0.30+sin(time*4.6)*hh*0.024,-DIST+0.02)
 		text_node.visible=true
 	else:
 		if is_instance_valid(text_node) and text_node.visible:

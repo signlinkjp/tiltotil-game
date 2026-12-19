@@ -90,6 +90,9 @@ func run()->void:
 			var goal_pixel:Vector2=app.stage.camera.unproject_position(app.stage.goal)
 			print("MAZE GOAL ",goal_pixel," inset ",bounds)
 			if bounds.grow(8.0).has_point(goal_pixel):push_error("Maze goal covered by opponent HUD");quit(1);return
+			var arrow_center:Vector2=app.stage.camera.unproject_position(app.stage.guide3d.arrow_root.global_position)
+			print("MAZE GUIDE CENTER ",arrow_center)
+			if arrow_center.y>root.get_visible_rect().size.y*0.85:push_error("Maze guide center too low");quit(1);return
 		if not await capture("20-"+spec.id+"-opponent-3d"):quit(1);return
 		var inset_image:Image=app.opponent_view.viewport.get_texture().get_image()
 		if inset_image==null or inset_image.is_empty():push_error("Empty opponent target "+spec.id);quit(1);return
