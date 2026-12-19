@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   archive:
-    if: github.repository == 'signlinkjp/tiltotil-game' && github.event.before == '65c5a80d31e41a757cce0b554ed394ecc78aeb72' && github.event.head_commit.message == 'Release gate: TILTOTIL V11 internal QA build 16'
+    if: github.repository == 'signlinkjp/tiltotil-game' && github.event.before == '7024464f118627a133d7be83e5959ec60804e109' && github.event.head_commit.message == 'TILTOTIL V11 internal QA build 16 gate'
     runs-on: macos-26
     timeout-minutes: 75
     steps:
