@@ -10,6 +10,7 @@ const FlightVisual=preload("res://scripts/flight_visual.gd")
 const FLIGHT_IDS=["bird","space","sky"]
 const MazeVisual=preload("res://scripts/maze_visual.gd")
 const MazeLayout=preload("res://scripts/maze_layout.gd")
+const GuideArrow3D=preload("res://scripts/guide_arrow_3d.gd")
 var maze_visual:MazeVisual
 var flight_sim:FlightSim
 var flight_visual:FlightVisual
@@ -25,6 +26,7 @@ var id := ""
 var rng := RandomNumberGenerator.new()
 var quality := "auto"
 var camera: Camera3D
+var guide3d: GuideArrow3D
 var world: Node3D
 var actor: Node3D
 var platform: Node3D
@@ -133,6 +135,10 @@ func setup(data: Dictionary, p_quality: String, seed_value: int = 42) -> void:
 	camera.far = 1050 if id=="sky" else 650 if id=="space" else 370 if id in FLIGHT_IDS else 165 if id in GLIDE_IDS else 120
 	add_child(camera)
 	camera.current = true
+	# v5: frameless 3D tilt arrow floating in the play view (all 10 games).
+	guide3d=GuideArrow3D.new()
+	camera.add_child(guide3d)
+	guide3d.configure(camera,quality)
 	actor = Node3D.new()
 	world.add_child(actor)
 	platform = Node3D.new()
@@ -283,11 +289,15 @@ func resize_maze_camera()->void:
 	camera.size=maxf(MazeLayout.DEPTH+3.80,(MazeLayout.WIDTH+1.85)/aspect)
 
 func set_active(active: bool) -> void:
+	if is_instance_valid(guide3d): guide3d.set_active(active)
 	if is_instance_valid(maze_visual): maze_visual.set_active(active and not done)
 	elif is_instance_valid(ball): ball.freeze = not active
 	if is_instance_valid(balance_visual): balance_visual.set_active(active)
 	if is_instance_valid(glide_visual): glide_visual.set_active(active)
 	if is_instance_valid(flight_visual): flight_visual.set_active(active)
+
+func set_guide_state(cmd: Vector2, lv: int, tilt_vec: Vector2, cue_phase: String) -> void:
+	if is_instance_valid(guide3d): guide3d.set_state(cmd,lv,tilt_vec,cue_phase)
 
 func finish(won: bool) -> void:
 	if done:return
@@ -299,6 +309,7 @@ func result_ready()->bool:
 	return done and (maze_visual==null or not maze_visual.clearing or maze_visual.clear_elapsed>=MazeVisual.CLEAR_DURATION-0.000001)
 
 func advance(dt: float, tilt: Vector2) -> void:
+	if is_instance_valid(guide3d): guide3d.advance(dt)
 	if done:
 		if is_instance_valid(maze_visual) and maze_visual.clearing:maze_visual.animate_clear(dt)
 		return

@@ -356,8 +356,8 @@ func run()->void:
 		app.set_ready(true)
 		app.start_game()
 		check(app.screen=="play" and only_pause_button(app.root),data.id+" play has only the pause button after guide overlay")
-		check(is_instance_valid(app.guide) and app.guide.coach_mode and not app.guide.text_label.text.is_empty(),data.id+" in-play live coach shows an instruction")
-		check(_has_text(app.root,app.guide.text_label.text),data.id+" dynamic instruction present in play tree")
+		if is_instance_valid(app.stage.guide3d): app.stage.guide3d.advance(1.0/60.0)
+		check(app.guide==null and is_instance_valid(app.stage.guide3d) and app.stage.guide3d.visible,data.id+" v5 play guidance is the frameless 3D arrow (no coach card)")
 		check(_glyphs_ok(font,app.root),data.id+" play glyphs renderable")
 		var hud_pos:Vector2=app.hud_card.get_global_rect().position
 		var cam:Camera3D=app.stage.camera

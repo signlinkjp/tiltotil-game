@@ -2,12 +2,14 @@ extends RigidBody3D
 # Native RigidBody3D sphere. Gravity components represent a tilting plane
 # in board-local coordinates; native friction produces angular rolling.
 const G:=9.81
-# v4: much livelier ball — steeper tilt angle, higher speed cap, nearly free
-# rolling resistance and faster low damping so the ball answers immediately.
-const MAX_ANGLE:=0.76
-const MAX_SPEED:=7.4
-const ROLL_RESIST:=0.12
-const TILT_RESPONSE:=22.0
+# v5: user-confirmed Safari gravity-maze tuner values (2026-12-19):
+# TILT_LIMIT_DEG=30 / sensitivity=1.5 (see motion.gd maze profile),
+# MAX_ANGLE=1.3, MAX_SPEED=12, ROLL_RESIST=0.16, tilt_response=40,
+# linear_damp=0.12, angular_damp=0.085, friction=1.2, bounce=0.4.
+const MAX_ANGLE:=1.3
+const MAX_SPEED:=12.0
+const ROLL_RESIST:=0.16
+const TILT_RESPONSE:=40.0
 var tilt:=Vector2.ZERO
 var requested_tilt:=Vector2.ZERO
 var drive:=Vector3.ZERO
@@ -24,8 +26,8 @@ var falling:=false
 func configure(radius:float)->void:
 	mass=0.82
 	gravity_scale=1.0
-	linear_damp=0.07
-	angular_damp=0.04
+	linear_damp=0.12
+	angular_damp=0.085
 	linear_damp_mode=RigidBody3D.DAMP_MODE_REPLACE
 	angular_damp_mode=RigidBody3D.DAMP_MODE_REPLACE
 	continuous_cd=true
@@ -34,7 +36,7 @@ func configure(radius:float)->void:
 	can_sleep=false
 	freeze=true
 	var pm:=PhysicsMaterial.new()
-	pm.friction=0.96;pm.bounce=0.16
+	pm.friction=1.2;pm.bounce=0.4
 	physics_material_override=pm
 	var c:=CollisionShape3D.new()
 	var sphere:=SphereShape3D.new();sphere.radius=radius;c.shape=sphere

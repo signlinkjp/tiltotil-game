@@ -8,6 +8,11 @@ const DROPOUT_SECONDS = 0.35
 # reacts within a couple of frames, minimal deadzone (0.45 deg vs 0.84 deg)
 # and a snappy rise/fall output stage. Standard sensitivity = this sharp curve.
 const TILT_LIMIT_DEG = 16.0
+# v5 gravity maze only: user-confirmed Safari tuner values (TILT_LIMIT_DEG=30,
+# sensitivity=1.5). The other nine games keep TILT_LIMIT_DEG=16 and the
+# player's sensitivity setting, so the maze uses its own input profile.
+const MAZE_TILT_LIMIT_DEG = 30.0
+const MAZE_SENSITIVITY = 1.5
 const DEADZONE_ENTER = 0.028
 const DEADZONE_EXIT = 0.012
 const FILTER_RATE_STILL = 24.0
@@ -28,12 +33,18 @@ var missing_time := 0.0
 var calibration_sum := Vector3.ZERO
 var samples := 0
 var sensitivity := 1.0
+var tilt_limit_deg := TILT_LIMIT_DEG
+var sensitivity_override := -1.0
 var invert_x := false
 var invert_y := false
 var accel_est := Vector3.ZERO
 var source := "none"
 var axis_mode:=0
 var in_deadzone := true
+
+func set_maze_profile(enabled: bool) -> void:
+	tilt_limit_deg = MAZE_TILT_LIMIT_DEG if enabled else TILT_LIMIT_DEG
+	sensitivity_override = MAZE_SENSITIVITY if enabled else -1.0
 
 func reset() -> void:
 	calibrated = false
@@ -140,8 +151,9 @@ func feed(gravity: Vector3, accel: Vector3, gyro: Vector3, dt: float) -> Vector2
 	right = right.normalized()
 	down = neutral.cross(right).normalized()
 	var angles := Vector2(atan2(filtered.dot(right), maxf(0.08, filtered.dot(neutral))), atan2(filtered.dot(down),maxf(0.08,filtered.dot(neutral))))
-	var limit := deg_to_rad(TILT_LIMIT_DEG)
-	var gain := clampf(sensitivity,0.6,1.5) if is_finite(sensitivity) else 1.0
+	var limit := deg_to_rad(tilt_limit_deg)
+	var raw_gain: float = sensitivity_override if sensitivity_override > 0.0 else sensitivity
+	var gain := clampf(raw_gain,0.6,1.5) if is_finite(raw_gain) else 1.0
 	var norm := angles / limit
 	# Deadzone with hysteresis, measured in degrees before sensitivity gain so a
 	# high sensitivity setting never amplifies hand tremor.

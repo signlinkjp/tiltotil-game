@@ -493,6 +493,7 @@ func home() -> void:
 	pending_resume=false
 	clear_stage()
 	motion.reset()
+	motion.set_maze_profile(false)
 	home_land = device_landscape()
 	orient_page(home_land)
 	page(true, ACCENT_LANDSCAPE if home_land else ACCENT_PORTRAIT)
@@ -597,6 +598,7 @@ func open_calibration(resume: bool) -> void:
 	sound.prepare_game(selected.id,settings.values)
 	motion.reset()
 	motion.sensitivity=settings.values.sensitivity
+	motion.set_maze_profile(selected.id=="maze")
 	motion.invert_x=settings.values.invert_x
 	motion.invert_y=settings.values.invert_y
 	# Apply fitted axes only in the isolated device QA build. Product defaults remain unchanged.
@@ -790,22 +792,10 @@ func start_game() -> void:
 	spacer.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer)
-	guide = TiltGuide.new()
-	guide.max_width = 486.0 if not selected.land else 600.0
-	guide.setup(selected.guide_ja, selected.guide_en, settings.values.language=="en", selected.axes, accent.lightened(0.25), theme.default_font,true)
-	if selected.land:
-		top.add_child(guide)
-	else:
-		var fill := Control.new()
-		fill.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		layout.add_child(fill)
-		var bottom := HBoxContainer.new()
-		bottom.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		bottom.alignment = BoxContainer.ALIGNMENT_CENTER
-		layout.add_child(bottom)
-		bottom.add_child(guide)
-	# v4: always-available stop/pause button, top-right, clear of HUD and live coach.
+	# v5: the in-play guidance is only the frameless 3D arrow floating in the
+	# play view (stage.guide3d). The old framed "実況ガイド" card is gone.
+	guide = null
+	# v4: always-available stop/pause button, top-right, clear of HUD.
 	top.add_child(make_pause_button(accent))
 	update_hud()
 
@@ -901,11 +891,11 @@ func update_hud() -> void:
 	hud_detail.visible=not detail.is_empty()
 	if is_instance_valid(time_bar):
 		time_bar.value = clampf((stage.DURATION - stage.time) / stage.DURATION * 100.0, 0.0, 100.0)
-	if is_instance_valid(guide):
+	if is_instance_valid(stage) and is_instance_valid(stage.guide3d):
 		var cue:=live_coach.update(stage)
 		var physical:=LiveCoach.physical_command(cue.command,motion.invert_x,motion.invert_y)
-		guide.set_tilt(LiveCoach.physical_command(motion.output,motion.invert_x,motion.invert_y))
-		guide.set_commentary(LiveCoach.instruction(cue,settings.values.language=="en",motion.invert_x,motion.invert_y),cue,physical,settings.values.language=="en")
+		var tilt_vec:=LiveCoach.physical_command(motion.output,motion.invert_x,motion.invert_y)
+		stage.set_guide_state(physical,int(cue.get("level",0)),tilt_vec,String(cue.get("phase","run")))
 
 func hide_world() -> void:
 	if is_instance_valid(stage):
@@ -1251,6 +1241,7 @@ func reset_axis_qa()->void:
 	motion.reset()
 	motion.axis_mode=0
 	motion.sensitivity=1.0
+	motion.set_maze_profile(false)
 	motion.invert_x=false
 	motion.invert_y=false
 

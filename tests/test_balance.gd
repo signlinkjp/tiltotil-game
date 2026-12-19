@@ -96,7 +96,8 @@ func run()->void:
 	check(glass_wall.water<95 and absf(glass_wall.player.x)<=2.901,"glass edge cannot bypass course without penalty")
 	var glass_good:=sim("glass")
 	play_glass(glass_good,2100)
-	check(not glass_good.terminal and glass_good.water>=94 and glass_good.distance>=170,"glass lane steering completes course with high retention")
+	# v5: the glass spills far more easily; a smooth lane-steering run still finishes with most water.
+	check(not glass_good.terminal and glass_good.water>=85 and glass_good.distance>=170,"glass lane steering completes course with most water (v5 stricter spill)")
 	var glass_empty:=sim("glass")
 	glass_empty.water=0.01
 	glass_empty.slosh=Vector2(2.5,0)

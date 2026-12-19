@@ -141,20 +141,29 @@ func test_pause_button(app)->void:
 		check(_inside(br,full),data.id+" pause button inside screen")
 		check(br.size.x>=72.0 and br.size.y>=48.0,data.id+" pause button large touch target")
 		check(not br.intersects(app.hud_card.get_global_rect()),data.id+" pause button clear of HUD card")
-		check(app.guide!=null and not br.intersects(app.guide.get_global_rect()),data.id+" pause button clear of live coach")
+		# v5: the framed coach card is gone; play shows only the frameless 3D arrow.
+		app.stage.guide3d.advance(DT)
+		check(app.guide==null and app.stage.guide3d!=null and app.stage.guide3d.visible,data.id+" v5 play uses the frameless 3D arrow only")
 		check(_glyphs_ok(font,btn),data.id+" pause button glyphs")
-		# Danger-level live coach is the widest card: still no overlap.
+		# Danger state turns the 3D arrow red (no card to collide with HUD/pause).
 		if data.id in ["log","tower","glass","surf"]:
 			if app.stage.balance_sim!=null:
 				app.stage.balance_sim.danger=0.95
 				app.stage.balance_sim.spill=0.8
 				app.stage.balance_sim.player=Vector2(0.75,0)
+				if data.id=="tower":
+					app.stage.balance_sim.tower_com=Vector2(-0.8,0)
+					app.stage.balance_sim.tower_offsets[0]=Vector2(-0.5,0)
+					app.stage.balance_sim.tower_vels[0]=Vector2(-0.2,0)
 			elif app.stage.glide_sim!=null:
 				app.stage.glide_sim.danger=0.95
+				app.stage.glide_sim.x=app.stage.glide_sim.wave_crest(app.stage.glide_sim.s,app.stage.glide_sim.elapsed)+1.4
+			app.live_coach.reset()
 			app.live_coach.update(app.stage)
-			app.update_hud(); await process_frame; await process_frame
-			check(not app.guide.get_global_rect().intersects(br) and not app.guide.get_global_rect().intersects(app.hud_card.get_global_rect()),data.id+" widest coach still clear of HUD and pause button")
-			check(_inside(app.guide.get_global_rect(),full),data.id+" widest coach inside screen")
+			app.update_hud(); await process_frame
+			var g3=app.stage.guide3d
+			g3.advance(DT); g3.advance(DT)
+			check(g3.level==2 and g3.mat.albedo_color==g3.COL_RED and g3.visible,data.id+" danger state shows the red 3D arrow")
 		# Tapping the button pauses the run and shows resume / restart / home.
 		_tap(root,br.get_center(),tap_index); tap_index+=1
 		await process_frame; await process_frame
@@ -205,7 +214,7 @@ func test_glass()->void:
 			if float(o.distance)-good.distance<12: target=-2.0 if float(o.x)>=0 else 2.0
 		good.step(DT,Vector2(clampf((target-good.player.x)*0.4-good.player_vel.x*0.1,-0.65,0.65),0))
 		if good.terminal: break
-	check(not good.terminal and good.water>=94.0,"glass gentle lane steering still keeps water")
+	check(not good.terminal and good.water>=85.0,"glass gentle lane steering survives the stricter v5 spill")
 	# Reversal flings water: angular-rate kick adds slosh and loss.
 	var rev:=BalanceSim.new()
 	rev.setup("glass",123)
@@ -422,15 +431,23 @@ func test_maze()->void:
 	for seed_value in range(30):
 		var l:=MazeLayout.new(); l.setup(seed_value)
 		if l.holes.size()<1 or l.no_wall_zones.size()<2: layouts_ok=false
+		var center_holes:=0
 		for h in l.holes:
 			var c:Vector2i=h.cell
 			if c==MazeLayout.START or c==MazeLayout.GOAL: holes_ok=false
 			var hp:Vector3=h.pos
 			var cen:=l.center(c)
 			var offc:=Vector2(hp.x-cen.x,hp.z-cen.z).length()
-			# pushed to a side wall so the straight cell-centre line stays passable
-			if offc<0.5 or offc-MazeLayout.HOLE_TRIGGER<0.25: holes_ok=false
+			if bool(h.get("center",false)):
+				# v5: widened-room centre hole sits exactly at its cell centre
+				center_holes+=1
+				if offc>0.02 or l.room.is_empty() or c!=Vector2i(l.room.cell): holes_ok=false
+				if float(h.radius)<=MazeLayout.HOLE_RADIUS: holes_ok=false
+			else:
+				# pushed to a side wall so the straight cell-centre line stays passable
+				if offc<0.5 or offc-MazeLayout.HOLE_TRIGGER<0.25: holes_ok=false
 			if absf(hp.x)>MazeLayout.WIDTH*0.5 or absf(hp.z)>MazeLayout.DEPTH*0.5: holes_ok=false
+		if center_holes!=1 or l.room.is_empty(): layouts_ok=false
 		for z in l.no_wall_zones:
 			var side:String=z.side
 			if side in ["left","right"] and (int(z.from)<=0 or int(z.to)>=MazeLayout.ROWS-1): zones_ok=false
@@ -449,8 +466,8 @@ func test_maze()->void:
 						var rs:Vector3=run.size
 						if absf(mid.x-rc.x)<rs.x*0.5+0.001 and absf(mid.z-rc.z)<rs.z*0.5+0.001: has_wall=true
 					if l.boundary_zone_for(cell,d)==has_wall: wall_gap_ok=false
-	check(layouts_ok,"maze 30 seeds get holes and two wall-less zones")
-	check(holes_ok,"maze holes sit off-centre and never block the start/goal path cells")
+	check(layouts_ok,"maze 30 seeds get holes, a widened room and two wall-less zones")
+	check(holes_ok,"maze offset holes sit off-centre and the centre hole fills its widened room")
 	check(zones_ok,"maze wall-less zones avoid the start and goal edges")
 	check(wall_gap_ok,"maze wall hulls match the declared wall-less zones exactly")
 	# Ball speed: acceleration and top speed are far above the old 5.4 cap.
@@ -514,7 +531,9 @@ func test_maze()->void:
 	st3.setup(game_by_id("maze"),"high",123); st3.set_active(true)
 	var mv=st3.maze_visual
 	check(mv.hole_nodes.size()==mv.layout.holes.size() and mv.zone_nodes.size()==mv.layout.no_wall_zones.size(),"maze hole and zone visuals built")
-	check(mv.materials.has("hole_pit") and mv.materials.has("hole_rim") and mv.materials.has("zone_stripe"),"maze hazard materials present")
+	check(mv.materials.has("hole_pit") and mv.materials.has("hole_rim") and mv.materials.has("hole_center_ring"),"maze hole materials present")
+	check(mv.materials.has("cliff_abyss") and mv.materials.has("cliff_edge") and mv.materials.has("cliff_hazard_a") and mv.materials.has("cliff_arrow"),"maze cliff-zone materials present")
+	check(not mv.materials.has("zone_stripe") and not mv.materials.has("zone_post"),"maze red guardrail visuals removed")
 	var pilot:=MazePilot.new()
 	for i in 2100:
 		st3.advance(DT,pilot.input_for(st3.ball,st3.maze_visual.layout))

@@ -6,7 +6,21 @@ const G := 9.81
 const GLASS_RADIUS := 0.43
 const GLASS_BOTTOM := 0.10
 const GLASS_RIM := 1.30
-const GLASS_FULL_DEPTH := 0.96
+# v5: filled closer to the rim (was 0.96) so even modest sway starts to spill;
+# wild or abrupt tilts knock the glass over (see GLASS_TIP_* below).
+const GLASS_FULL_DEPTH := 1.06
+const GLASS_TRAY_X := 0.46
+const GLASS_TRAY_Y := 0.36
+const GLASS_TRAY_RATE := 9.0
+const GLASS_RATE_KICK := 0.13
+const GLASS_SPRING := 52.0
+const GLASS_SLOSH_DAMP := 2.1
+const GLASS_OVERFLOW_RATE := 95.0
+const GLASS_TIP_SLOSH := 1.10
+const GLASS_TIP_TILT := 0.90
+const GLASS_TIP_HOLD := 0.24
+const GLASS_TIP_DUMP := 130.0
+const GLASS_TIP_TIME := 0.32
 const PAN_RADIUS := 1.38
 const FOOD_RADIUS := 0.66
 const MAX_TOWER := 14
@@ -37,6 +51,12 @@ var course_index := 0
 var wall_cooldown := 0.0
 var forward_speed := 5.1
 var tray_angle := Vector2.ZERO
+# v5 glass tip-over: 0 upright .. 1 fully overturned. tip_dir uses tilt space
+# (x = right, y = back); the glass falls toward the wild tilt / slosh side.
+var glass_tipped := false
+var glass_tip := 0.0
+var glass_tip_dir := Vector2.ZERO
+var glass_tip_hold := 0.0
 var food := Vector3.ZERO
 var food_vel := Vector3.ZERO
 var food_angle := 0.0
@@ -149,11 +169,12 @@ func tick_glass(dt: float, tilt: Vector2) -> void:
 	distance+=forward_speed*dt
 	# v4: deeper tray tilt so bold input visibly sloshes the water, plus a
 	# rate-driven kick (angular velocity) when the phone is flicked or reversed.
-	tray_angle=tray_angle.lerp(Vector2(-tilt.x*0.40,tilt.y*0.34),1.0-exp(-9.0*dt))
+	# v5: stronger tilt/rate coupling, livelier slosh and a tighter rim margin.
+	tray_angle=tray_angle.lerp(Vector2(-tilt.x*GLASS_TRAY_X,tilt.y*GLASS_TRAY_Y),1.0-exp(-GLASS_TRAY_RATE*dt))
 	var tray_rate := (tray_angle-prev_tray)/maxf(dt,0.0001)
 	var lateral_accel := (player_vel.x-before_vel)/dt
-	var target_slope := Vector2(-tan(tray_angle.x)-lateral_accel/G-clampf(tray_rate.x,-9.0,9.0)*0.095, tan(tray_angle.y)+longitudinal_accel/G+clampf(tray_rate.y,-9.0,9.0)*0.095)
-	slosh_vel += ((target_slope-slosh)*46.0-slosh_vel*2.3)*dt
+	var target_slope := Vector2(-tan(tray_angle.x)-lateral_accel/G-clampf(tray_rate.x,-9.0,9.0)*GLASS_RATE_KICK, tan(tray_angle.y)+longitudinal_accel/G+clampf(tray_rate.y,-9.0,9.0)*GLASS_RATE_KICK)
+	slosh_vel += ((target_slope-slosh)*GLASS_SPRING-slosh_vel*GLASS_SLOSH_DAMP)*dt
 	slosh += slosh_vel*dt
 	slosh=slosh.limit_length(2.6)
 	while course_index<course.size() and distance>=float(course[course_index].distance):
@@ -168,14 +189,39 @@ func tick_glass(dt: float, tilt: Vector2) -> void:
 				slosh_vel.y+=5.2
 				events.append("bump")
 		course_index+=1
+	# v5: a wild or abrupt tilt (large sustained tilt or violent slosh) knocks
+	# the glass over. It flips upside down and the water gushes out in one go.
+	if glass_tipped:
+		glass_tip=minf(1.0,glass_tip+dt/GLASS_TIP_TIME)
+		water=maxf(0.0,water-GLASS_TIP_DUMP*dt)
+		spill=1.0
+		danger=1.0
+		score=water
+		if water<=0.0 and not terminal: end_run(false,"empty")
+		return
+	var tilt_mag:=tilt.length()
+	if tilt_mag>=GLASS_TIP_TILT: glass_tip_hold+=dt
+	else: glass_tip_hold=maxf(0.0,glass_tip_hold-dt*2.0)
+	if slosh.length()>=GLASS_TIP_SLOSH or glass_tip_hold>=GLASS_TIP_HOLD:
+		glass_tipped=true
+		glass_tip=0.0
+		glass_tip_hold=0.0
+		if tilt_mag>0.18: glass_tip_dir=tilt.normalized()
+		elif slosh.length()>0.01: glass_tip_dir=slosh.normalized()
+		else: glass_tip_dir=Vector2(1,0)
+		events.append("glass_flip")
+		spill=1.0
+		danger=1.0
+		score=water
+		return
 	var overflow := maxf(0,rim_excess())
 	if overflow>0 and water>0:
-		var rate := overflow*60.0
+		var rate := overflow*GLASS_OVERFLOW_RATE
 		water=maxf(0.0,water-rate*dt)
 		if spill<0.12: events.append("spill")
 		spill=maxf(spill,clampf(overflow*3.0,0.1,1.0))
 	spill=maxf(0,spill-dt*1.4)
-	danger=clampf((liquid_height()+GLASS_RADIUS*slosh.length()-1.04)/0.29,0,1)
+	danger=clampf(rim_excess()/0.26,0,1)
 	score=water
 	if water<=0.0: end_run(false,"empty")
 
