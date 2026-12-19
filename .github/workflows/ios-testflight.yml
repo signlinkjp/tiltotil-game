@@ -17,9 +17,6 @@
 #
 # Signing
 #   none        unsigned archive only; no credentials needed.
-#   automatic   Xcode cloud signing with the App Store Connect API key (default).
-#               Creates/reuses a cloud-managed Apple Distribution certificate; no
-#               development certificate and no .p12 in the repository.
 #   manual      an existing Apple Distribution certificate + the named App Store profile.
 #
 # Upload needs an App Store Connect app record for jp.signlink.Tiltotil
@@ -32,13 +29,18 @@ on:
       signing:
         description: Signing style
         type: choice
-        options: [none, automatic, manual]
-        default: automatic
+        options: [none, manual]
+        default: manual
       upload:
         description: Upload to TestFlight (internal)
         type: choice
         options: ["no", "yes"]
         default: "no"
+      device_qa:
+        description: Internal-only local device report
+        type: choice
+        options: ["no", "yes"]
+        default: "yes"
       bundle_id:
         description: Bundle ID (empty = jp.signlink.Tiltotil)
         required: false
@@ -46,8 +48,8 @@ on:
         description: Marketing version (empty = 1.0)
         required: false
       build_number:
-        description: Build number (empty = 8)
-        required: false
+        description: Explicit unused positive build number checked in App Store Connect
+        required: true
 
 permissions:
   contents: read
@@ -71,6 +73,7 @@ jobs:
         env:
           SIGNING: ${{ inputs.signing }}
           UPLOAD: ${{ inputs.upload }}
+          DEVICE_QA: ${{ inputs.device_qa }}
           BUNDLE_ID: ${{ inputs.bundle_id }}
           MARKETING_VERSION: ${{ inputs.marketing_version }}
           BUILD_NUMBER: ${{ inputs.build_number }}
@@ -88,7 +91,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: TILTOTIL-iOS-No001H
+          name: TILTOTIL-iOS-No002C
           path: ${{ runner.temp }}/artifacts/
           retention-days: 7
           if-no-files-found: warn

@@ -51,3 +51,11 @@ grep -qE '^RESULT [0-9]+ passed / 0 failed$' "$LOG"
 "$GODOT" --headless --fixed-fps 60 --path . --script tests/test_v8.gd 2>&1 | tee "$LOG"
 if grep -Eq 'SCRIPT ERROR|ERROR:|FAIL |WARNING:' "$LOG"; then exit 1; fi
 grep -qE '^RESULT [0-9]+ passed / 0 failed$' "$LOG"
+
+"$GODOT" --headless --fixed-fps 60 --path . --script tests/test_v10.gd 2>&1 | tee "$LOG"
+if grep -Eq 'SCRIPT ERROR|ERROR:|FAIL |WARNING:' "$LOG"; then exit 1; fi
+grep -qE '^RESULT [0-9]+ passed / 0 failed$' "$LOG"
+
+"$GODOT" --headless --fixed-fps 60 --path . --script tests/test_v11.gd 2>&1 | tee "$LOG"
+if grep -Eq 'SCRIPT ERROR|ERROR:|FAIL |WARNING:' "$LOG"; then exit 1; fi
+grep -qE '^RESULT [0-9]+ passed / 0 failed$' "$LOG"

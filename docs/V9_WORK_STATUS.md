@@ -1,0 +1,4 @@
+# V9 partial implementation
+Changed: depth direction text on active 3D arrows (UP toward, DOWN away per Pan Flip convention), removed fallback misleading arrows, log wave torque and angular velocity coupling, coach angular velocity correction, reduced glossy UI and refined shared panels.
+Not implemented: two-player 3D pose replication, shared course verification, maze guide (existing mode off), full localization of new strings, device validation. Existing versus protocol exchanges progress/results only. Do not advertise live two-avatar support yet.
+No Godot executable available in this environment; no runtime or regression tests executed. Validate direction mapping on devices and log sign/physics before release. Existing V8 tests may need updates for changed arrow behavior. No signing or TestFlight upload performed.

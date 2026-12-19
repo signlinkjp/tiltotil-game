@@ -12,6 +12,7 @@ parser.add_argument("--version", default="1.0", help="App Store version; confirm
 parser.add_argument("--build", default="8", help="Build number greater than existing uploads")
 parser.add_argument("--out", type=Path, help="New or empty output directory outside source")
 parser.add_argument("--godot", default=os.getenv("GODOT", "godot"))
+parser.add_argument("--device-qa", action="store_true", help="Enable the bounded local QA report for an internal-only build")
 parser.add_argument("--check-only", action="store_true", help="Validate local configuration, no export")
 args = parser.parse_args()
 def stop(message):
@@ -97,6 +98,8 @@ for key, value in (
     ("application/version", args.build),
 ):
     preset = set_option(preset, key, value)
+if args.device_qa:
+    preset = set_option(preset, "custom_features", "device_qa")
 out.mkdir(parents=True, exist_ok=True)
 def run(command, label):
     p = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -130,6 +133,7 @@ report = {
     "project": str(project_file.parent.relative_to(out)),
     "app_icon_catalogs": [str(p.relative_to(out)) for p in icons],
     "godot": version,
+    "internal_device_qa": args.device_qa,
 }
 (out / "export-result.json").write_text(json.dumps(report, indent=2) + "\n")
 print(json.dumps(report, indent=2))

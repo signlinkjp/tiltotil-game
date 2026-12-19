@@ -18,6 +18,8 @@ extends RefCounted
 #   result   {from, score, won, time}         both
 #   rematch  {from}                           both
 #   leave    {from}                           both
+const MazeLayout = preload("res://scripts/maze_layout.gd")
+const Pose = preload("res://scripts/versus_pose.gd")
 const Catalog = preload("res://scripts/catalog.gd")
 signal changed
 signal event(kind: String, data: Dictionary)
@@ -56,6 +58,51 @@ var hello_clock := 0.0
 var progress_clock := 0.0
 var result_wait := 0.0
 var round_number := 0
+var pose_clock := 0.0
+var pose_seq := 0
+var final_pose_sent := false
+var poses_published := 0
+var poses_received := 0
+var opp_pose_seq := -1
+var opp_pose: Dictionary = {}
+var opp_pose_age := 999.0
+
+func reset_pose() -> void:
+	pose_clock=0.0
+	pose_seq=0
+	final_pose_sent=false
+	poses_published=0
+	poses_received=0
+	opp_pose_seq=-1
+	opp_pose={}
+	opp_pose_age=999.0
+
+# Gate capture itself, not only transmission: avoids building a 3D snapshot every physics tick.
+func pose_send_due(force:bool=false)->bool:
+	return phase=="playing" and joined_ok and not final_pose_sent and (pose_clock<=0.000001 or force)
+
+func send_pose(d:Dictionary, force:bool=false)->bool:
+	if not pose_send_due(force) or not Pose.validate(game_id,d):return false
+	pose_seq+=1
+	var sent:=_send("pose",{"round":round_number,"seed":seed_value,"game":game_id,"seq":pose_seq,"data":d})
+	pose_clock=0.10
+	if sent:
+		poses_published+=1
+		if force:final_pose_sent=true
+	return sent
+
+func receive_pose(p:Dictionary)->void:
+	if phase not in ["playing","countdown"]:return
+	if not Pose.number(p.get("round"),1,100000) or float(p.round)!=round_number:return
+	if not Pose.number(p.get("seed"),0,2147483647) or float(p.seed)!=seed_value:return
+	if p.get("game")!=game_id:return
+	if not Pose.number(p.get("seq"),1,1000000) or float(p.seq)!=floorf(float(p.seq)) or int(p.seq)<=opp_pose_seq:return
+	if not Pose.validate(game_id,p.get("data")):return
+	opp_pose_seq=int(p.seq)
+	opp_pose=p.data.duplicate(true)
+	opp_pose_age=0.0
+	poses_received+=1
+
 var last_message := ""
 var message_count := 0
 var _rng := RandomNumberGenerator.new()
@@ -159,6 +206,8 @@ func _emit(kind: String, data: Dictionary = {}) -> void:
 	event.emit(kind, data)
 
 func _reset_pair() -> void:
+	reset_pose()
+	round_number=0
 	game_id = ""
 	seed_value = 0
 	self_ready = false
@@ -216,6 +265,9 @@ func _send(kind: String, payload: Dictionary = {}) -> bool:
 		return false
 	var body := payload.duplicate(true)
 	body["from"] = self_id
+	if kind in ["progress","result"]:
+		body["round"]=round_number
+		body["seed"]=seed_value
 	message_count += 1
 	return bool(transport.send(kind, body))
 
@@ -244,9 +296,12 @@ func _on_broadcast(kind: String, payload: Variant) -> void:
 	if not (payload is Dictionary):
 		return
 	var p: Dictionary = payload
+	if not p.get("from") is String:return
 	var from := String(p.get("from", ""))
 	if from == "" or from == self_id:
 		return
+	if kind not in ["hello","welcome"] and (opp_id.is_empty() or from!=opp_id):return
+	if kind in ["progress","result"] and p.has("round") and (p.get("round")!=round_number or p.get("seed")!=seed_value):return
 	last_message = kind
 	match kind:
 		"hello":
@@ -259,6 +314,8 @@ func _on_broadcast(kind: String, payload: Variant) -> void:
 			_on_ready(p, from)
 		"start":
 			_on_start(p, from)
+		"pose":
+			receive_pose(p)
 		"progress":
 			if phase in ["playing", "result", "countdown"]:
 				opp_progress = sanitize_progress(p)
@@ -271,7 +328,7 @@ func _on_broadcast(kind: String, payload: Variant) -> void:
 			_on_leave(p, from)
 
 func _on_hello(_p: Dictionary, from: String) -> void:
-	if role != "host":
+	if role != "host" or (not opp_id.is_empty() and from!=opp_id):
 		return
 	if phase == "waiting_host":
 		opp_id = from
@@ -288,7 +345,7 @@ func _on_hello(_p: Dictionary, from: String) -> void:
 			_send("select", {"game": game_id, "seed": seed_value})
 
 func _on_welcome(_p: Dictionary, from: String) -> void:
-	if role != "guest":
+	if role != "guest" or String(_p.get("to",""))!=self_id or (not opp_id.is_empty() and from!=opp_id):
 		return
 	opp_id = from
 	opp_present = true
@@ -338,16 +395,19 @@ func _start_countdown() -> void:
 	self_progress = {}
 	opp_progress = {}
 	round_number += 1
-	_send("start", {"game": game_id, "seed": seed_value, "countdown": COUNTDOWN_SECONDS})
+	reset_pose()
+	_send("start", {"game": game_id, "seed": seed_value, "countdown": COUNTDOWN_SECONDS,"round":round_number})
 	_emit("countdown", {"game": game_id, "seed": seed_value, "countdown": COUNTDOWN_SECONDS})
 	_emit_changed()
 
 func _on_start(p: Dictionary, _from: String) -> void:
-	if role != "guest":
+	if role != "guest" or phase not in ["ready","result"]:
 		return
 	var id := String(p.get("game", ""))
 	if not valid_game_id(id):
 		return
+	var incoming_round:Variant=p.get("round",round_number+1)
+	if not Pose.number(incoming_round,round_number+1,100000) or float(incoming_round)!=floorf(float(incoming_round)):return
 	game_id = id
 	seed_value = int(p.get("seed", 0))
 	countdown = clampf(float(p.get("countdown", COUNTDOWN_SECONDS)), 0.5, 10.0)
@@ -362,7 +422,8 @@ func _on_start(p: Dictionary, _from: String) -> void:
 	rematch_opp = false
 	result_wait = 0.0
 	phase = "countdown"
-	round_number += 1
+	round_number = int(incoming_round)
+	reset_pose()
 	_emit("countdown", {"game": game_id, "seed": seed_value, "countdown": countdown})
 	_emit_changed()
 
@@ -373,6 +434,7 @@ func select_game(id: String, p_seed: int = 0) -> bool:
 		return false
 	game_id = id
 	seed_value = p_seed if p_seed != 0 else (_rng.randi() & 0x7FFFFFFF)
+	if id=="maze" and seed_value not in MazeLayout.COURSE_SEEDS:seed_value=MazeLayout.COURSE_SEEDS[posmod(seed_value,MazeLayout.COURSE_SEEDS.size())]
 	self_ready = false
 	opp_ready = false
 	phase = "ready"
@@ -401,6 +463,7 @@ func set_self_progress(score: float, time: float, frac: float, done: bool, won: 
 func finish_self(result: Dictionary) -> void:
 	if phase != "playing":
 		return
+	result_wait=0.0
 	self_result = {
 		"score": float(result.get("score", 0.0)),
 		"won": bool(result.get("won", false)),
@@ -484,10 +547,12 @@ func _host_rematch() -> void:
 	outcome = ""
 	result_wait = 0.0
 	seed_value = (_rng.randi() & 0x7FFFFFFF)
+	if game_id=="maze":seed_value=MazeLayout.COURSE_SEEDS[posmod(seed_value,MazeLayout.COURSE_SEEDS.size())]
 	phase = "countdown"
 	countdown = COUNTDOWN_SECONDS
 	round_number += 1
-	_send("start", {"game": game_id, "seed": seed_value, "countdown": COUNTDOWN_SECONDS})
+	reset_pose()
+	_send("start", {"game": game_id, "seed": seed_value, "countdown": COUNTDOWN_SECONDS,"round":round_number})
 	_emit("countdown", {"game": game_id, "seed": seed_value, "countdown": COUNTDOWN_SECONDS})
 	_emit_changed()
 
@@ -530,6 +595,8 @@ func tick(dt: float) -> void:
 	if dt <= 0.0:
 		return
 	progress_clock = maxf(0.0, progress_clock - dt)
+	pose_clock=maxf(0.0,pose_clock-dt)
+	opp_pose_age=minf(999.0,opp_pose_age+dt)
 	if phase == "joining" or phase == "waiting_select":
 		hello_clock -= dt
 		if joined_ok and hello_clock <= 0.0:

@@ -7,7 +7,7 @@ class GlossOverlay extends Control:
 	var accent := Color("#4fd8ff")
 	var primary := false
 	var radius := 20.0
-	var gloss := 0.14
+	var gloss := 0.065
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -56,14 +56,14 @@ static func button_style(accent: Color, state: String = "normal", primary: bool 
 	var a := accent
 	match state:
 		"hover":
-			s.bg_color = a.darkened(0.18) if primary else Color("#1b4e6c").lerp(Color(a.r, a.g, a.b), 0.30)
+			s.bg_color = a.darkened(0.18) if primary else Color("#263b50").lerp(Color(a.r, a.g, a.b), 0.30)
 			s.border_color = a.lightened(0.45)
 			s.set_border_width_all(2)
 			s.shadow_color = Color(0.0, 0.01, 0.04, 0.55)
 			s.shadow_size = 13
 			s.shadow_offset = Vector2(0, 6)
 		"pressed":
-			s.bg_color = a.darkened(0.40) if primary else Color("#0d3650").lerp(Color(a.r, a.g, a.b), 0.34)
+			s.bg_color = a.darkened(0.40) if primary else Color("#101c2a").lerp(Color(a.r, a.g, a.b), 0.34)
 			s.border_color = a.lightened(0.65)
 			s.set_border_width_all(2)
 			s.shadow_color = Color(0, 0.01, 0.03, 0.45)
@@ -88,14 +88,14 @@ static func button_style(accent: Color, state: String = "normal", primary: bool 
 				s.set_border_width_all(2)
 				s.border_width_top = 3
 				s.shadow_color = Color(0.0, 0.02, 0.05, 0.60)
-				s.shadow_size = 15
+				s.shadow_size = 10
 				s.shadow_offset = Vector2(0, 7)
 			else:
-				s.bg_color = Color("#11324a").lerp(Color(a.r, a.g, a.b), 0.20)
-				s.border_color = Color(a.r, a.g, a.b, 0.78)
+				s.bg_color = Color("#142333").lerp(Color(a.r, a.g, a.b), 0.20)
+				s.border_color = Color(a.r, a.g, a.b, 0.48)
 				s.set_border_width_all(2)
 				s.border_width_top = 2
-				s.border_width_bottom = 3
+				s.border_width_bottom = 1
 				s.shadow_color = Color(0.0, 0.02, 0.05, 0.55)
 				s.shadow_size = 9
 				s.shadow_offset = Vector2(0, 5)
@@ -131,7 +131,7 @@ static func decorate_button(b: Button, accent: Color, primary: bool = false, rad
 	b.add_theme_stylebox_override("pressed", button_style(accent, "pressed", primary, radius))
 	b.add_theme_stylebox_override("focus", button_style(accent, "focus", primary, radius))
 	b.add_theme_stylebox_override("disabled", button_style(accent, "disabled", primary, radius))
-	add_gloss(b, accent, primary, radius, 0.15 if primary else 0.11)
+	add_gloss(b, accent, primary, radius, 0.06 if primary else 0.035)
 
 static func card_style(accent: Color, state: String = "normal", radius: int = 24) -> StyleBoxFlat:
 	var c := accent
@@ -159,7 +159,7 @@ static func card_style(accent: Color, state: String = "normal", radius: int = 24
 		s.shadow_size = 5
 		s.shadow_offset = Vector2(0, 2)
 	elif state == "hover":
-		s.shadow_size = 15
+		s.shadow_size = 10
 		s.shadow_offset = Vector2(0, 6)
 	else:
 		s.shadow_size = 12

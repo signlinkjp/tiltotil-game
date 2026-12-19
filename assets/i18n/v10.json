@@ -1,0 +1,98 @@
+{
+  "Tilt toward you!": [
+    "몸쪽으로 기울이세요!",
+    "向自己倾斜！",
+    "向自己傾斜！",
+    "¡Inclina hacia ti!",
+    "Incline vers toi !",
+    "Zu dir neigen!",
+    "Incline para você!",
+    "Nghiêng về phía bạn!",
+    "Miringkan ke arahmu!",
+    "เอียงเข้าหาตัว!"
+  ],
+  "Tilt away from you!": [
+    "앞으로 기울이세요!",
+    "向前倾斜！",
+    "向前傾斜！",
+    "¡Inclina hacia delante!",
+    "Incline vers l'avant !",
+    "Nach vorne neigen!",
+    "Incline para frente!",
+    "Nghiêng về phía trước!",
+    "Miringkan ke depan!",
+    "เอียงไปข้างหน้า!"
+  ],
+  "Opponent 3D": [
+    "상대 3D",
+    "对手3D",
+    "對手3D",
+    "Rival 3D",
+    "Adversaire 3D",
+    "Gegner 3D",
+    "Oponente 3D",
+    "Đối thủ 3D",
+    "Lawan 3D",
+    "คู่แข่ง 3D"
+  ],
+  "Signal lost": [
+    "신호 대기",
+    "信号中断",
+    "訊號中斷",
+    "Sin señal",
+    "Signal perdu",
+    "Signal weg",
+    "Sem sinal",
+    "Mất tín hiệu",
+    "Sinyal hilang",
+    "สัญญาณขาด"
+  ],
+  "Live": [
+    "동기화 중",
+    "实时",
+    "即時",
+    "En directo",
+    "En direct",
+    "Live",
+    "Ao vivo",
+    "Trực tiếp",
+    "Langsung",
+    "สด"
+  ],
+  "Show the 3D tilt-guide arrows and direction text during play. OFF hides them in every game.": [
+    "플레이 중 3D 화살표와 방향 안내를 표시합니다. 끄면 모든 게임에서 숨깁니다.",
+    "游戏中显示3D箭头和方向提示。关闭后全部隐藏。",
+    "遊戲中顯示3D箭頭和方向提示。關閉後全部隱藏。",
+    "Muestra flechas 3D e indicaciones. Desactiva para ocultarlas.",
+    "Affiche les flèches 3D et les indications. Désactive pour les masquer.",
+    "Zeigt 3D-Pfeile und Richtungen an. Aus blendet sie aus.",
+    "Mostra setas 3D e direções. Desative para ocultar.",
+    "Hiện mũi tên 3D và hướng nghiêng. Tắt để ẩn.",
+    "Tampilkan panah 3D dan arah. Nonaktifkan untuk menyembunyikan.",
+    "แสดงลูกศร 3D และคำแนะนำ ปิดเพื่อซ่อน"
+  ],
+  "Waiting": [
+    "대기 중",
+    "等待中",
+    "等待中",
+    "Esperando",
+    "En attente",
+    "Warten",
+    "Aguardando",
+    "Đang chờ",
+    "Menunggu",
+    "รออยู่"
+  ],
+  "Finished": [
+    "종료",
+    "结束",
+    "結束",
+    "Terminado",
+    "Terminé",
+    "Beendet",
+    "Concluído",
+    "Đã kết thúc",
+    "Selesai",
+    "จบแล้ว"
+  ]
+}

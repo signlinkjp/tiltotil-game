@@ -191,7 +191,7 @@ func test_guide_arrow()->void:
 			# v6: Gravity Maze never shows the guide arrow.
 			st.set_guide_state(Vector2.RIGHT,2,Vector2.ZERO,"run")
 			for i in 20: st.advance(DT,Vector2.ZERO)
-			check(not g3.visible and g3.mode=="off","maze never shows the 3D guide arrow even with a command")
+			check(g3.visible and g3.mode=="arrow","maze now shows contextual directional guide")
 			await free_stage(st)
 			continue
 		if g.id=="log":
@@ -239,10 +239,10 @@ func test_guide_arrow()->void:
 		for i in 10: st.advance(DT,Vector2.ZERO)
 		var a0:float=g3.arrow.rotation.z
 		for i in 20: st.advance(DT,Vector2.ZERO)
-		check(g3.visible and absf(angle_difference(g3.arrow.rotation.z,a0))>0.05,"%s steady green arrow slowly turns"%g.id)
+		check(not g3.visible,"%s neutral cue hides misleading arrow"%g.id)
 		st.set_guide_state(Vector2.ZERO,1,Vector2(1.0,0.0),"run")
 		for i in 25: st.advance(DT,Vector2.ZERO)
-		check(absf(angle_difference(g3.arrow.rotation.z,PI*0.5))<0.3,"%s warning without command points back against the current tilt"%g.id)
+		check(not g3.visible,"%s warning without explicit direction never fabricates an arrow"%g.id)
 		await free_stage(st)
 	# Default physical mapping: a real cue drives the arrow through main.update_hud (no card).
 	root.size=Vector2i(540,960)

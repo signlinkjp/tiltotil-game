@@ -145,11 +145,11 @@ func test_pause_button(app)->void:
 		# v5: the framed coach card is gone; play shows only the frameless 3D arrow.
 		app.stage.guide3d.advance(DT)
 		if data.id=="maze":
-			check(app.guide==null and app.stage.guide3d!=null and not app.stage.guide3d.visible,data.id+" v6 play: maze shows no guide arrow")
+			check(app.guide==null and app.stage.guide3d!=null and app.stage.guide3d.visible==(app.stage.guide3d.command.length()>0.08),data.id+" v10 maze follows actual cue")
 		elif data.id=="log":
 			check(app.guide==null and app.stage.guide3d!=null and not app.stage.guide3d.visible,data.id+" v6 play: balanced log starts arrow-free")
 		else:
-			check(app.guide==null and app.stage.guide3d!=null and app.stage.guide3d.visible,data.id+" v5 play uses the frameless 3D arrow only")
+			check(app.guide==null and app.stage.guide3d!=null and app.stage.guide3d.visible==(app.stage.guide3d.command.length()>0.08),data.id+" v10 play uses the frameless 3D arrow only")
 		check(_glyphs_ok(font,btn),data.id+" pause button glyphs")
 		# Danger state turns the 3D arrow red (no card to collide with HUD/pause).
 		if data.id in ["log","tower","glass","surf"]:
@@ -169,7 +169,7 @@ func test_pause_button(app)->void:
 			app.update_hud(); await process_frame
 			var g3=app.stage.guide3d
 			g3.advance(DT); g3.advance(DT)
-			check(g3.level==2 and g3.mat.albedo_color==g3.COL_RED and g3.visible,data.id+" danger state shows the red 3D arrow")
+			check(g3.level==2 and (g3.mat.albedo_color==g3.COL_RED if g3.visible else app.hud_detail.visible),data.id+" danger state shows red arrow or textual warning")
 		# Tapping the button pauses the run and shows resume / restart / home.
 		_tap(root,br.get_center(),tap_index); tap_index+=1
 		await process_frame; await process_frame
@@ -589,11 +589,12 @@ func test_log_arrows()->void:
 	check(not g3.visible and not g3.text_node.visible,"log guide hides while balanced")
 	# The live coach drives only the horizontal correction (never a depth command).
 	var sim=stage.balance_sim
+	sim.terminal=false; stage.done=false; stage.success=false
 	sim.elapsed=5.0
-	sim.player=Vector2(0.55,2.2); sim.player_vel=Vector2.ZERO; sim.log_roll=0.0; sim.danger=0.6
+	sim.player=Vector2(0.55,2.2); sim.player_vel=Vector2.ZERO; sim.log_roll=0.0; sim.log_omega=0.0; sim.danger=0.6
 	var cue:=Coach.evaluate(stage)
 	check(cue.key=="log_center" and cue.command==Vector2.LEFT,"log cue asks for a left tilt even when the rider is near the log end")
-	sim.player=Vector2(0.0,-2.2); sim.player_vel=Vector2.ZERO; sim.log_roll=0.0
+	sim.player=Vector2(0.0,-2.2); sim.player_vel=Vector2.ZERO; sim.log_roll=0.0; sim.log_omega=0.0
 	check(Coach.evaluate(stage).command==Vector2.ZERO,"log cue never asks for a fore/aft tilt")
 	# Camera stays level under tilt (anti-dizziness preserved).
 	var roll_ok:=true

@@ -1043,7 +1043,7 @@ func update(sim: Sim, dt: float) -> void:
 		"log":
 			river_material.set_shader_parameter("t",sim.elapsed+end_clock)
 			rotor.position.y=0.17+sim.log_heave
-			rotor.rotation=Vector3(sim.log_pitch,0,-sim.log_roll)
+			rotor.rotation=Vector3(sim.log_pitch,0,-sim.log_spin)
 			var g:Node3D=rider.root
 			var x:=clampf(sim.player.x,-0.85,0.85)
 			var y:=rotor.position.y+sqrt(maxf(0.02,0.87*0.87-x*x))
@@ -1053,7 +1053,7 @@ func update(sim: Sim, dt: float) -> void:
 				g.rotation.z=-signf(sim.player.x+0.001)*minf(end_clock*2.5,1.6)
 			else: g.rotation=Vector3.ZERO
 			g.position=at
-			pose_rig(rider,Vector2(-sim.log_roll*0.7-sim.player_vel.x*0.12,-sim.player_vel.y*0.15),sim.elapsed,sim.danger)
+			pose_rig(rider,Vector2(-sim.log_omega*0.28-sim.player_vel.x*0.12,-sim.player_vel.y*0.15),sim.elapsed,sim.danger)
 			for i in foam.size():
 				foam[i].position.z=fposmod(float(i)*0.92+sim.elapsed*1.7,7.1)-3.55
 				foam[i].position.x=(1 if i%2==0 else -1)*(1.05+0.16*sin(sim.elapsed*3+i))

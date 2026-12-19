@@ -15,9 +15,10 @@ set -euo pipefail
 
 SIGNING="${SIGNING:-manual}"
 UPLOAD="${UPLOAD:-no}"
+DEVICE_QA="${DEVICE_QA:-no}"
 BUNDLE_ID="${BUNDLE_ID:-jp.signlink.Tiltotil}"
 MARKETING_VERSION="${MARKETING_VERSION:-1.0}"
-BUILD_NUMBER="${BUILD_NUMBER:-8}"
+BUILD_NUMBER="${BUILD_NUMBER:-}"
 IOS_PROVISIONING_PROFILE_ID="${IOS_PROVISIONING_PROFILE_ID:-XGW47S33CA}"  # TILTOTIL App Store CI
 GODOT_VERSION="4.8-stable"
 GODOT_EXACT="4.8.stable.official.6b1d9928d"
@@ -33,6 +34,17 @@ if [ "$SIGNING" = "automatic" ]; then
   echo "the team's 10 development certificate slots. Use signing=manual, which signs" >&2
   echo "with the existing Apple Distribution certificate (9NQH4S4YRU)." >&2
   exit 2
+fi
+
+if [[ ! "$SIGNING" =~ ^(none|manual)$ || ! "$UPLOAD" =~ ^(no|yes)$ || ! "$DEVICE_QA" =~ ^(no|yes)$ ]]; then
+  echo "Invalid signing/upload option" >&2; exit 2
+fi
+if [[ "$UPLOAD" = yes && ( "$SIGNING" != manual || -z "$BUILD_NUMBER" || "$BUNDLE_ID" != jp.signlink.Tiltotil ) ]]; then
+  echo "Upload requires manual signing, explicit unused build number and production bundle ID" >&2; exit 2
+fi
+BUILD_NUMBER="${BUILD_NUMBER:-1}"
+if [[ ! "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+  echo "Build number must be a positive integer" >&2; exit 2
 fi
 
 step "Resolve inputs"
@@ -65,7 +77,9 @@ step "Preflight the source and export the Xcode project"
 python3 tools/prepare_testflight.py --check-only
 grep -qx 'textures/vram_compression/import_etc2_astc=true' project.godot
 OUT="$WORK/ios-export"
-python3 tools/prepare_testflight.py \
+QA_ARGS=()
+if [ "$DEVICE_QA" = yes ]; then QA_ARGS+=(--device-qa); fi
+python3 tools/prepare_testflight.py "${QA_ARGS[@]}" \
   --id "$BUNDLE_ID" --team "$IOS_TEAM_ID" \
   --version "$MARKETING_VERSION" --build "$BUILD_NUMBER" \
   --out "$OUT" --godot "$GODOT_PATH"

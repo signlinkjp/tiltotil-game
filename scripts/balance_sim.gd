@@ -36,6 +36,7 @@ var player := Vector2.ZERO
 var player_vel := Vector2.ZERO
 var log_roll := 0.0
 var log_omega := 0.0
+var log_spin := 0.0
 var log_heave := 0.0
 var log_pitch := 0.0
 var wave_phase := 0.0
@@ -122,15 +123,17 @@ func end_run(success: bool, reason: String) -> void:
 	events.append("success" if success else "collapse" if kind=="tower" else "splash" if kind=="log" else "impact")
 
 func tick_log(dt: float, tilt: Vector2) -> void:
-	# Floating cylinder: wave torque, displaced rider torque, restoring torque and angular drag.
-	var difficulty := 1.0+minf(elapsed/35.0,1.5)*0.8
-	var wave_torque := (sin(elapsed*1.85+wave_phase)*0.74+sin(elapsed*3.6)*0.32)*difficulty*LOG_WAVE_SCALE
-	log_omega += (wave_torque+player.x*1.5-log_roll*2.7-log_omega*1.40)*dt
-	log_roll = clampf(log_roll+log_omega*dt,-1.0,1.0)
+	# Driven rolling cylinder. The top surface moves right when omega > 0.
+	# Multiple seeded wave frequencies create long rolls and irregular reversals.
+	var difficulty := 1.0+minf(elapsed/35.0,1.0)*0.55
+	var target_omega := (sin(elapsed*0.82+wave_phase)*1.40+sin(elapsed*1.83+0.7)*0.65+sin(elapsed*3.2+wave_phase)*0.27)*difficulty
+	log_omega += (target_omega-log_omega)*2.1*dt
+	log_spin += log_omega*dt
+	log_roll = lerpf(log_roll,clampf(log_omega*0.30,-1.0,1.0),1.0-exp(-3.0*dt))
 	log_heave = sin(elapsed*2.3+wave_phase)*0.13+sin(elapsed*4.2)*0.035
 	log_pitch = sin(elapsed*1.25)*0.07*difficulty
 	# v4 sharper, slightly slippery footing: more direct tilt drive and lower foot drag.
-	var accel := Vector2(tilt.x*7.0 + player.x*1.15 + sin(log_roll)*2.3,tilt.y*5.0+sin(log_pitch)*3.2)
+	var accel := Vector2(tilt.x*7.0 + player.x*1.15 + log_omega*1.65,tilt.y*5.0+sin(log_pitch)*3.2)
 	player_vel += (accel-player_vel*2.7)*dt
 	player += player_vel*dt
 	danger = clampf(maxf(absf(player.x)/0.86,absf(player.y)/2.45),0,1)

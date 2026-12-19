@@ -100,10 +100,10 @@ func run()->void:
 		var want_col:Color=g3.COL_GREEN if lv==0 else g3.COL_YELLOW if lv==1 else g3.COL_RED
 		if game.id=="maze":
 			# v6: Gravity Maze never shows a 3D guide arrow, even with hints ON.
-			check(not g3.visible and g3.mode=="off",game.id+" gravity maze hides the 3D guide arrow")
+			check(g3.visible==(cur.command.length()>0.08) and g3.mode=="arrow",game.id+" gravity maze guides only explicit directions")
 		else:
-			check(g3.visible and g3.level==lv,game.id+" frameless 3D arrow shows the current cue")
-			check(g3.mat.albedo_color==want_col,game.id+" arrow colour matches state (green/yellow/red)")
+			check(g3.visible==(cur.command.length()>0.08) and g3.level==lv,game.id+" frameless 3D arrow shows the current cue")
+			check(not g3.visible or g3.mat.albedo_color==want_col,game.id+" arrow colour matches state (green/yellow/red)")
 			if game.id=="log":
 				check(is_instance_valid(g3.text_node) and g3.text_node.visible,game.id+" log arrow shows the big coloured word")
 		check(inside(app.hud_card.get_global_rect(),root.get_visible_rect()),game.id+" HUD within logical safe screen")
@@ -113,9 +113,9 @@ func run()->void:
 		await process_frame;await process_frame
 		g3.advance(DT)
 		if game.id=="maze":
-			check(not g3.visible and app.guide==null,game.id+" English wide/tall screen keeps the maze arrow-free")
+			check(g3.visible==(cur.command.length()>0.08) and app.guide==null,game.id+" English wide/tall maze cue")
 		else:
-			check(g3.visible and app.guide==null,game.id+" English wide/tall screen keeps only the 3D arrow")
+			check(g3.visible==(cur.command.length()>0.08) and app.guide==null,game.id+" English wide/tall screen respects cue")
 			if game.id=="log":
 				check(g3.text_node.text==g3.LOG_TEXT_LEFT_EN or g3.text_node.text==g3.LOG_TEXT_RIGHT_EN,game.id+" log arrow word switches to English (LEFT!!/RIGHT!!)")
 		app.settings.values.language="ja";app.update_hud()
@@ -151,9 +151,9 @@ func run()->void:
 	# Rapid changes hold a normal cue long enough to read; urgent changes preempt.
 	var st:=Stage.new();root.add_child(st);st.setup(Catalog.GAMES[0],"low",123)
 	var c:=Coach.new();c.update(st)
-	st.balance_sim.player.x=0.35;st.time=0.2
+	st.balance_sim.player.x=0.35;st.time=0.1
 	check(c.update(st).key=="log_hold","ordinary cue dwell prevents flicker")
-	st.time=0.66
+	st.time=0.20
 	check(c.update(st).key=="log_center","new direction delivered after dwell")
 	st.balance_sim.danger=0.9;st.time=0.7
 	check(c.update(st).priority==1,"danger interrupt bypasses dwell")

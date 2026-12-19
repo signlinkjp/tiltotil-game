@@ -87,7 +87,7 @@ func test_maze_and_outline_surface()->void:
 		var st:=Stage.new(); root.add_child(st)
 		st.setup(g,"low",123); st.set_active(true)
 		var g3=st.guide3d
-		check(g3!=null and g3.mode==("off" if g.id=="maze" else "log" if g.id=="log" else "arrow"),"%s guide mode is %s" % [g.id, g3.mode])
+		check(g3!=null and g3.mode==("log" if g.id=="log" else "arrow"),"%s guide mode is %s" % [g.id, g3.mode])
 		# v8: one continuous coloured prism + one continuous solid black outline prism.
 		var coloured:=0
 		var outlined:=0
@@ -105,7 +105,7 @@ func test_maze_and_outline_surface()->void:
 		st.set_guide_state(Vector2.RIGHT,2,Vector2.ZERO,"run")
 		for i in 12: st.advance(DT,Vector2.ZERO)
 		if g.id=="maze":
-			check(not g3.visible,"maze never shows the 3D guide arrow (command %s)"%str(g3.command))
+			check(g3.visible,"maze shows the contextual 3D guide arrow (command %s)"%str(g3.command))
 			# Maze board visuals still present (holes, cliffs, goal ring).
 			var mv=st.maze_visual
 			check(mv.hole_nodes.size()==mv.layout.holes.size() and mv.materials.has("cliff_abyss") and mv.find_children("HoleCenterRing","MeshInstance3D",true,false).size()>0,"maze board, holes and cliff visuals unchanged")
@@ -118,7 +118,7 @@ func test_maze_and_outline_surface()->void:
 		# hints back ON restores it (maze stays hidden).
 		st.set_guide_options(false,true)
 		for i in 3: st.advance(DT,Vector2.ZERO)
-		check(g3.visible==(g.id!="maze"),"%s hint switch toggles the arrow back"%g.id)
+		check(g3.visible,"%s hint switch toggles the arrow back"%g.id)
 		st.set_active(false); root.remove_child(st); st.free(); await process_frame
 
 # ---------------------------------------------------------------- 2. settings switch
@@ -390,7 +390,7 @@ func test_rules_ui()->void:
 	app.set_ready(true); app.start_game(); await process_frame
 	app.update_hud()
 	for i in 10: app.stage.guide3d.advance(DT)
-	check(not app.stage.guide3d.visible and app.stage.guide3d.mode=="off","maze app play: no 3D arrow with hints ON")
+	check(app.stage.guide3d.mode=="arrow" and app.stage.guide3d.visible==(app.stage.guide3d.command.length()>0.08),"maze app play: guide reflects actual cue")
 	app.home(); await process_frame
 	app.sound.shutdown_audio(); app.queue_free(); await process_frame
 	await create_timer(0.3).timeout
@@ -404,7 +404,7 @@ func test_physics_unchanged()->void:
 	# Log balance physics is unchanged: a neutral 2 s run drifts only by the waves.
 	var sim:=BalanceSim.new(); sim.setup("log",123)
 	for i in 120: sim.step(DT,Vector2.ZERO)
-	check(sim.elapsed>1.9 and absf(sim.player.x)>0.20 and absf(sim.player.x)<0.30 and absf(sim.player.y)<0.15 and sim.log_roll>0.15,"log balance sim unchanged (neutral 2 s wave drift x~0.24, y~0.10)")
+	check(sim.elapsed>0.1 and absf(sim.log_spin)>0.1 and is_finite(sim.log_omega),"log rotating cylinder moves under wave drive")
 
 func run()->void:
 	await test_maze_and_outline_surface()

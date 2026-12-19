@@ -29,6 +29,9 @@ var settings = Settings.new()
 var pro_store: RefCounted
 var versus: RefCounted
 var versus_active := false
+const VersusView=preload("res://scripts/versus_view.gd")
+const VersusPose=preload("res://scripts/versus_pose.gd")
+var opponent_view:PanelContainer
 var versus_bar: PanelContainer
 var versus_bar_label: Label
 var versus_bar_progress: ProgressBar
@@ -355,6 +358,7 @@ func page(opaque: bool = true, accent := ACCENT_PORTRAIT) -> void:
 	get_viewport().disable_3d=opaque
 	active_scroll=null
 	hud_card=null
+	opponent_view=null
 	last_share_notice=null
 	last_contact_notice=null
 	if is_instance_valid(root):
@@ -1143,6 +1147,7 @@ func _process(dt: float) -> void:
 		var interval:=float(now-frame_tick_us)/1000000.0 if frame_tick_us>0 and now>frame_tick_us else 0.0
 		frame_tick_us=now
 		if not desktop and interval>0:quality_policy.observe(interval)
+		if is_instance_valid(opponent_view):opponent_view.observe_frame(interval)
 		if is_instance_valid(qa):
 			qa.tick(now)
 			monitor_wait+=maxf(0.0,interval)
@@ -1193,6 +1198,10 @@ func _physics_process(dt: float) -> void:
 			pause_game()
 			return
 		stage.advance(dt,motion.output)
+		if versus_active and is_instance_valid(versus) and versus.session!=null:
+			if versus.session.pose_send_due(stage.result_ready()):
+				versus.session.send_pose(VersusPose.capture(stage),stage.result_ready())
+			if is_instance_valid(opponent_view):opponent_view.update_remote(versus.session,dt,tr2("接続待ち","Waiting"),tr2("通信待ち","Signal lost"),tr2("同期中","Live"),tr2("終了","Finished"))
 		sound.dispatch_events(stage.drain_events(),settings.values)
 		if stage.flight_sim!=null and not stage.flight_sim.terminal:
 			var f=stage.flight_sim
@@ -1222,6 +1231,8 @@ func start_game() -> void:
 		if String(selected.id)=="maze":
 			# v8: every run uses a vetted course; never the same course twice in a row.
 			seed_value = pending_maze_seed if (versus_active and pending_maze_seed>=0) else MazeLayout.next_course_seed()
+		if versus_active and is_instance_valid(versus) and versus.session!=null:
+			seed_value=versus.session.seed_value
 		stage.setup(selected,active_quality,seed_value)
 		stage.set_effects_enabled(bool(settings.values.get("effects", true)))
 		get_viewport().msaa_3d = Viewport.MSAA_4X if active_quality=="high" else Viewport.MSAA_2X if active_quality=="medium" else Viewport.MSAA_DISABLED
@@ -1249,15 +1260,21 @@ func start_game() -> void:
 	var hc := RichPanel.new()
 	hc.name = "HudCard"
 	hc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hc.configure(accent, "hud", 0.14, 15)
-	hc.custom_minimum_size.x = 284
+	hc.configure(accent, "hud", 0.05, 10)
+	hc.custom_minimum_size.x = 240
 	hud_card = hc
 	top.add_child(hc)
 	var stats:=VBoxContainer.new()
 	stats.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	stats.add_theme_constant_override("separation",4)
 	hc.add_child(stats)
-	hud=label(stats,"",25)
+	var player_prefix: String=""
+	if versus_active and is_instance_valid(versus) and versus.session!=null:
+		player_prefix=("P1" if versus.session.is_host() else "P2")+"  "+tr2("あなた","You")+"  ·  "
+	var game_title:=label(stats,player_prefix+Catalog.title(selected,lang()),16)
+	game_title.add_theme_color_override("font_color",accent.lightened(0.2))
+	game_title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	hud=label(stats,"",28)
 	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	hud_detail=label(stats,"",18,true)
 	hud_detail.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -1290,6 +1307,7 @@ func start_game() -> void:
 		vbar.add_child(vbox)
 		versus_bar_label = label(vbox, "", 18)
 		versus_bar_label.name = "VersusBarLabel"
+		versus_bar_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		versus_bar_label.add_theme_color_override("font_color", Color("#fff0c2"))
 		versus_bar_progress = ProgressBar.new()
 		versus_bar_progress.name = "VersusBarProgress"
@@ -1299,6 +1317,15 @@ func start_game() -> void:
 		versus_bar_progress.add_theme_stylebox_override("background", _mini_bar_style(Color(1, 1, 1, 0.14)))
 		versus_bar_progress.add_theme_stylebox_override("fill", _mini_bar_style(Color("#ffd166")))
 		vbox.add_child(versus_bar_progress)
+		var opponent_row:=HBoxContainer.new()
+		opponent_row.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		opponent_row.alignment=BoxContainer.ALIGNMENT_END
+		layout.add_child(opponent_row)
+		opponent_view=VersusView.new()
+		opponent_row.add_child(opponent_view)
+		opponent_view.setup(selected,versus.session.seed_value,bool(selected.land),("P2" if versus.session.is_host() else "P1")+"  "+tr2("相手の3D画面","Opponent 3D"))
+		# Own gameplay remains full-screen. Opponent is a separate, read-only inset.
+		opponent_view.update_remote(versus.session,0.1,tr2("接続待ち","Waiting"),tr2("通信待ち","Signal lost"),tr2("同期中","Live"),tr2("終了","Finished"))
 	update_hud()
 
 func make_pause_button(accent: Color) -> Button:
@@ -1372,6 +1399,12 @@ func update_hud() -> void:
 		time_bar.value = clampf((stage.DURATION - stage.time) / stage.DURATION * 100.0, 0.0, 100.0)
 	if is_instance_valid(stage) and is_instance_valid(stage.guide3d):
 		var cue:=live_coach.update(stage)
+		if bool(settings.values.hints) and cue.command==Vector2.ZERO and String(cue.phase)!="end":
+			var coach_text:=tr2(String(cue.ja),String(cue.en))
+			hud_detail.text=coach_text
+			hud_detail.visible=true
+			hud_detail.add_theme_color_override("font_color",Color("#ffb76b") if int(cue.get("level",0))>0 else Color("#e5eef5"))
+		else:hud_detail.remove_theme_color_override("font_color")
 		var physical:=LiveCoach.physical_command(cue.command,motion.invert_x,motion.invert_y)
 		var tilt_vec:=LiveCoach.physical_command(motion.output,motion.invert_x,motion.invert_y)
 		# v6: hint switch (Settings) and arrow language follow the saved settings.
@@ -1818,7 +1851,7 @@ func settings_control(parent: Node, accent: Color) -> void:
 	toggle(control_box,"vibration",tr2("振動","Vibration"))
 	# v6: hint switch for the in-play 3D tilt-guide arrows (default ON).
 	toggle(control_box,"hints",tr2("ヒント（傾きガイド）","Hints (tilt guide)"))
-	label(control_box,tr2("プレイ中の3D矢印ガイドを表示します。OFFにすると全ゲームで矢印を出しません（ボール運びはもともと表示なし）。","Show the 3D tilt-guide arrows during play. OFF hides them in every game (Gravity Maze has no arrows anyway)."),18,true)
+	label(control_box,tr2("プレイ中の3D矢印と傾き案内を表示します。OFFにすると全ゲームで非表示になります。","Show the 3D tilt-guide arrows and direction text during play. OFF hides them in every game."),18,true)
 	choices(control_box,"sensitivity",tr2("傾き感度","Tilt sensitivity"),[tr2("低","Low"),tr2("標準","Standard"),tr2("高","High")],[0.6,1.0,1.5])
 	toggle(control_box,"invert_x",tr2("左右の操作方向を反転","Invert horizontal axis"))
 	toggle(control_box,"invert_y",tr2("前後の操作方向を反転","Invert vertical axis"))
@@ -1933,6 +1966,8 @@ func profile_for(land:bool)->int:
 func finish_qa_run(outcome:String)->void:
 	if not is_instance_valid(qa) or qa.active.is_empty():return
 	qa.count_audio(sound.effect_count-audio_sfx_before,sound.haptic_count-audio_haptic_before)
+	if is_instance_valid(opponent_view) and is_instance_valid(versus) and versus.session!=null:
+		qa.record_versus(versus.session.poses_published,versus.session.poses_received,opponent_view.metrics())
 	qa.finish(outcome)
 
 func open_qa()->void:

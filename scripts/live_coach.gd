@@ -41,7 +41,7 @@ static func evaluate(st)->Dictionary:
 				# v6: Log Balance guidance is a single left/right signal. Only the roll
 				# (screen X) correction drives the arrow so it always answers "which
 				# way do I tilt now?" — never a depth/fore-aft arrow.
-				var control_x:float=-b.player.x*1.4-b.player_vel.x*0.5-b.log_roll*0.6
+				var control_x:float=-b.player.x*1.4-b.player_vel.x*0.5-b.log_omega*0.29
 				if absf(control_x)>0.12:return steer("log_center","丸太の中央へ","Return to log centre",Vector2(control_x,0.0),1 if b.danger>0.68 else 0)
 				return cue("log_hold","丸太の中央でバランス","Balance in the centre")
 			"glass":
@@ -159,7 +159,7 @@ func update(st)->Dictionary:
 	next["level"]=urgency_level(st,next)
 	var now:float=st.time+st.terminal_delay
 	var changed:bool=current.is_empty() or next.key!=current.key or next.command!=current.command or next.priority!=current.priority or next.phase!=last_phase or int(next.get("level",0))!=int(current.get("level",0))
-	if changed and (current.is_empty() or next.phase!=last_phase or next.priority>current.priority or int(next.get("level",0))>int(current.get("level",0)) or now-changed_at>=HOLD):
+	if changed and (current.is_empty() or next.phase!=last_phase or next.priority>current.priority or int(next.get("level",0))>int(current.get("level",0)) or now-changed_at>=(0.18 if st.id=="log" else HOLD)):
 		current=next
 		changed_at=now
 		last_phase=next.phase

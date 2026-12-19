@@ -14,7 +14,7 @@ var accent_bar_left := false
 func configure(p_accent: Color, p_variant: String = "glass", p_gloss: float = 0.16, p_margin: int = 14) -> void:
 	accent = p_accent
 	variant = p_variant
-	gloss = p_gloss
+	gloss = p_gloss * 0.45
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	var st := StyleBoxFlat.new()
 	match variant:
@@ -36,26 +36,26 @@ func configure(p_accent: Color, p_variant: String = "glass", p_gloss: float = 0.
 			accent_bar_left = true
 		"section":
 			base_color = Color(0.05, 0.12, 0.18, 0.90).lerp(Color(accent.r, accent.g, accent.b), 0.20)
-			radius = 22
+			radius = 14
 			border_px = 2
 			shadow_size = 12
 			accent_bar_left = true
 		"hud":
 			base_color = Color(0.02, 0.06, 0.11, 0.90).lerp(Color(accent.r, accent.g, accent.b), 0.09)
-			radius = 22
+			radius = 14
 			border_px = 2
 			shadow_size = 14
 			accent_bar_left = true
 		_:
 			base_color = Color(0.045, 0.11, 0.18, 0.90).lerp(Color(accent.r, accent.g, accent.b), 0.07)
-			radius = 22
+			radius = 14
 			border_px = 1
 			shadow_size = 12
 	st.bg_color = base_color
 	st.border_color = Color(accent.r, accent.g, accent.b, 0.82)
 	st.set_border_width_all(border_px)
 	if accent_bar_left:
-		st.border_width_left = 6
+		st.border_width_left = 3
 		st.border_color = Color(accent.r, accent.g, accent.b, 0.95)
 	st.set_corner_radius_all(radius)
 	st.content_margin_left = p_margin

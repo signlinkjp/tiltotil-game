@@ -4,9 +4,9 @@ extends Control
 var mode := "page"
 var accent := Color("#5fe3cb")
 var accent2 := Color("#ffb566")
-var top_color := Color("#050c1e")
-var mid_color := Color("#0a2744")
-var bottom_color := Color("#104057")
+var top_color := Color("#080e19")
+var mid_color := Color("#101b2a")
+var bottom_color := Color("#142538")
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -28,8 +28,8 @@ func _draw() -> void:
 	draw_polygon(PackedVector2Array([Vector2(0, mid_y), Vector2(w, mid_y), Vector2(w, h), Vector2(0, h)]),
 		PackedColorArray([mid_color, mid_color, bottom_color, bottom_color]))
 	# Soft glow orbs (concentric translucent discs) for a premium lit look.
-	_glow(Vector2(w * 0.88, h * 0.08), minf(w, h) * 0.66, Color(accent.r, accent.g, accent.b, 0.90))
-	_glow(Vector2(w * 0.06, h * 0.78), minf(w, h) * 0.78, Color(accent2.r, accent2.g, accent2.b, 0.62))
+	_glow(Vector2(w * 0.88, h * 0.08), minf(w, h) * 0.66, Color(accent.r, accent.g, accent.b, 0.40))
+	_glow(Vector2(w * 0.06, h * 0.78), minf(w, h) * 0.78, Color(accent2.r, accent2.g, accent2.b, 0.22))
 	_glow(Vector2(w * 0.5, h * 0.42), minf(w, h) * 0.94, Color(0.25, 0.48, 0.92, 0.36))
 	_glow(Vector2(w * 0.12, h * 0.12), minf(w, h) * 0.34, Color(0.55, 0.90, 1.0, 0.42))
 	# Light diagonal beams add a glassy studio feel.
@@ -63,7 +63,7 @@ func _draw_frame(w: float, h: float) -> void:
 	draw_polygon(PackedVector2Array([Vector2(0, h), Vector2(w, h), Vector2(w, h * 0.86), Vector2(0, h * 0.86)]),
 		PackedColorArray([Color(0.02, 0.05, 0.09, 0.32), Color(0.02, 0.05, 0.09, 0.32), top, top]))
 	var inset := 16.0
-	var arm := minf(w, h) * 0.085
+	var arm := minf(w, h) * 0.055
 	var c := Color(accent.r, accent.g, accent.b, 0.85)
 	var line := Color(accent.r, accent.g, accent.b, 0.38)
 	for corner in 4:
@@ -73,7 +73,7 @@ func _draw_frame(w: float, h: float) -> void:
 		var y := (h - inset) if bottom else inset
 		var dx := -1.0 if right else 1.0
 		var dy := -1.0 if bottom else 1.0
-		draw_line(Vector2(x, y), Vector2(x + dx * arm, y), c, 3.0, true)
-		draw_line(Vector2(x, y), Vector2(x, y + dy * arm), c, 3.0, true)
+		draw_line(Vector2(x, y), Vector2(x + dx * arm, y), c, 2.0, true)
+		draw_line(Vector2(x, y), Vector2(x, y + dy * arm), c, 2.0, true)
 		draw_line(Vector2(x + dx * 4.0, y + dy * 4.0), Vector2(x + dx * (arm + 10.0), y + dy * 4.0), line, 1.0, true)
 		draw_line(Vector2(x + dx * 4.0, y + dy * 4.0), Vector2(x + dx * 4.0, y + dy * (arm + 10.0)), line, 1.0, true)

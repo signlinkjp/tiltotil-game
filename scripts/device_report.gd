@@ -93,6 +93,12 @@ func count_audio(sfx:int,haptic:int)->void:
 	active.sfx_attempts+=maxi(0,sfx)
 	active.haptic_attempts+=maxi(0,haptic)
 
+func record_versus(published:int,received:int,view:Dictionary)->void:
+	if active.is_empty():return
+	active.versus={"poses_published":maxi(0,published),"poses_received":maxi(0,received)}
+	for key in ["pose_applications","render_requests","requested_pixels","budget_tier"]:
+		active.versus[key]=maxi(0,int(view.get(key,0)))
+
 func percentile95()->Variant:
 	if active.is_empty() or int(active.frames)==0:return null
 	var threshold:=ceili(float(active.frames)*0.95)
@@ -123,7 +129,7 @@ func axis_result(land:bool,samples:Array,result:Dictionary,source:String)->Error
 	return save()
 
 func as_dict()->Dictionary:
-	return {"schema":1,"build":"No.001-G","environment":meta,"runs":runs,"axis_tests":poses,"notes":["Frame durations are engine wall-clock intervals, not GPU timestamps.","Memory monitors are engine metrics, not OS RSS; null means unavailable.","Sensor ticks are polls, not fresh OS samples. SFX/haptics count requested events, not measured output.","Temperature and battery must be measured by external device tools or tester."]}
+	return {"schema":1,"build":"No.002-C","environment":meta,"runs":runs,"axis_tests":poses,"notes":["Frame durations are engine wall-clock intervals, not GPU timestamps.","Memory monitors are engine metrics, not OS RSS; null means unavailable.","Sensor ticks are polls, not fresh OS samples. SFX/haptics count requested events, not measured output.","Opponent requested_pixels is a render-work proxy, not actual GPU pixel throughput.","Temperature and battery must be measured by external device tools or tester."]}
 
 func json_text()->String:
 	return JSON.stringify(as_dict(),"  ")

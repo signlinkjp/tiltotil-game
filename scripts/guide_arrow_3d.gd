@@ -12,7 +12,7 @@ extends Node3D
 #       thickness is identical on every edge from any viewing angle.
 # Colour = state: level 0 stable -> green, level 1 warning -> yellow,
 # level 2 danger (wild / reversed tilt) -> red.
-# Game modes: "maze" never shows an arrow, "log" shows only a left / right
+# Game modes: maze now shows contextual arrows, "log" shows only a left / right
 # arrow plus a big coloured word, "arrow" is the shared 8-direction arrow.
 # Hints ON/OFF (Settings) hides every guide arrow.
 const I18n=preload("res://scripts/i18n.gd")
@@ -77,7 +77,7 @@ func configure(cam:Camera3D, _quality:String, id:String="")->void:
 	camera=cam
 	game_id=id
 	if id=="maze":
-		mode="off"
+		mode="arrow"
 	elif id=="log":
 		mode="log"
 	else:
@@ -127,8 +127,7 @@ func configure(cam:Camera3D, _quality:String, id:String="")->void:
 	fill_mesh.material_override=mat
 	fill_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	arrow.add_child(fill_mesh)
-	if mode=="log":
-		_build_log_text()
+	_build_log_text()
 	visible=false
 
 # ---------------------------------------------------------------- v8 geometry builders
@@ -381,6 +380,9 @@ static func log_text_for_lang(dir:int, lang:String)->String:
 	if dir>0: return I18n.t(LOG_TEXT_RIGHT,LOG_TEXT_RIGHT_EN,lang)
 	return I18n.t(LOG_TEXT_LEFT,LOG_TEXT_LEFT_EN,lang)
 
+static func depth_text(y:float,lang:String)->String:
+	return I18n.t("手前に傾けて！","Tilt toward you!",lang) if y<0.0 else I18n.t("奥に傾けて！","Tilt away from you!",lang)
+
 func advance(dt:float)->void:
 	var step:=clampf(dt,0.0001,0.05)
 	time+=step
@@ -394,7 +396,7 @@ func advance(dt:float)->void:
 			else: show=false
 		else:
 			if command.length()>0.08: dir=command.normalized()
-			elif tilt.length()>0.16: dir=-tilt.normalized()
+			else: show=false
 	if not show:
 		if visible_state:
 			_hide_now()
@@ -425,7 +427,7 @@ func advance(dt:float)->void:
 			spin=0.0
 	pop=maxf(0.0,pop-step*3.0)
 	var sz_factor:float=1.0 if level==0 else 1.08 if level==1 else 1.20
-	var scale_px:float=hh*0.43*sz_factor*(1.0+0.05*sin(time*(11.0 if level>=2 else 6.0)))*(1.0+0.12*pop)
+	var scale_px:float=hh*(0.24 if game_id=="maze" else 0.31)*sz_factor*(1.0+0.05*sin(time*(11.0 if level>=2 else 6.0)))*(1.0+0.12*pop)
 	base_scale=scale_px
 	arrow_root.position=Vector3(0.0,-hh*0.58+sin(time*4.6)*hh*0.024,-DIST)
 	arrow_root.scale=Vector3.ONE*base_scale
@@ -445,12 +447,15 @@ func advance(dt:float)->void:
 	mat.albedo_color=col
 	mat.emission=col
 	mat.emission_energy_multiplier=1.40+0.20*sin(time*(11.0 if level>=2 else 6.0))+0.50*pop
-	if mode=="log" and is_instance_valid(text_node):
+	if is_instance_valid(text_node) and (mode=="log" or absf(dir.y)>absf(dir.x)):
 		var vp:=Vector2(540,960)
 		if is_inside_tree(): vp=get_viewport().get_visible_rect().size
 		var px_world:=2.0*hh/maxf(1.0,vp.y)
 		text_node.pixel_size=px_world
-		var word:=log_text_for_lang(1 if dir.x>0 else -1,lang_code)
+		var word:=log_text_for_lang(1 if dir.x>0 else -1,lang_code) if mode=="log" else depth_text(dir.y,lang_code)
+		if mode!="log":
+			text_node.font_size=32
+			text_node.outline_size=9
 		if text_node.text!=word: text_node.text=word
 		text_node.modulate=col
 		text_node.outline_modulate=OUTLINE
