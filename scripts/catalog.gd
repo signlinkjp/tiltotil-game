@@ -1,4 +1,15 @@
 extends RefCounted
+# v8: 12-language lookup helpers. ja/en live in GAMES below; the other 10
+# languages are keyed by the English source string in scripts/i18n_data.gd.
+const I18n=preload("res://scripts/i18n.gd")
+static func title(g:Dictionary,lang:String)->String:
+	return I18n.t(String(g.ja),String(g.en),lang)
+static func desc(g:Dictionary,lang:String)->String:
+	return I18n.t(String(g.desc),String(g.de),lang)
+static func guide(g:Dictionary,lang:String)->String:
+	return I18n.t(String(g.guide_ja),String(g.guide_en),lang)
+static func rule(g:Dictionary,key:String,lang:String)->String:
+	return I18n.t(String(g.get(key+"_ja","")),String(g.get(key+"_en","")),lang)
 # Per-game metadata. `guide_ja` / `guide_en` are the short in-play tilt hints;
 # `axes` picks which drawn arrows accompany them ("x", "y" or "xy").
 # v6: `goal_*` / `how_*` / `win_*` / `lose_*` are the rules and how-to-play text

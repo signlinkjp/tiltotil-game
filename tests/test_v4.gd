@@ -560,7 +560,7 @@ func test_log_arrows()->void:
 	var g3=stage.guide3d
 	check(not v.has_method("update_log_arrows") and not v.has_method("build_log_arrows"),"log v4 river-side 3D arrows removed")
 	check(g3!=null and g3.mode=="log","log uses the camera-space left/right guide")
-	check(is_instance_valid(g3.text_node) and g3.outline_meshes.size()>=2,"log guide has a big word and black outline meshes")
+	check(is_instance_valid(g3.text_node) and g3.outline_meshes.size()>=1,"log guide has a big word and black outline mesh")
 	# Left tilt cue: arrow points left, word 左!!, level colour.
 	stage.set_guide_options(false,true)
 	stage.set_guide_state(Vector2.LEFT,0,Vector2.ZERO,"run")

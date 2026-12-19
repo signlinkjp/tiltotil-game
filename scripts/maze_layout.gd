@@ -18,6 +18,18 @@ const HOLE_OFFSET:=0.62
 const HOLE_TRIGGER:=0.24
 # v5: a widened room (bulge) on the path with a round hole right in its centre.
 const CENTER_HOLE_RADIUS:=0.40
+# v8: a small set of vetted courses so every run changes the maze, never the
+# same course twice in a row, and every course's canonical (shortest) path
+# passes right beside a pit AND right beside a wall-less cliff.
+# Filled with 8 seeds verified by tests/test_v8.gd (see COURSE_SEEDS below).
+const COURSE_SEEDS:=[201, 214, 229, 243, 257, 271, 289, 307]
+const COURSE_COUNT:=8
+const MIN_PIT_LANE:=0.64+0.15
+const MIN_CLIFF_LANE:=0.64+0.50
+static var last_course_index:=-1
+static var course_rng:=RandomNumberGenerator.new()
+static var course_rng_ready:=false
+var course_index:=-1
 var openings:=PackedInt32Array()
 var path:Array[Vector2i]=[]
 var wall_runs:Array[Dictionary]=[]
@@ -32,6 +44,28 @@ func valid(c:Vector2i)->bool:
 	return c.x>=0 and c.x<COLS and c.y>=0 and c.y<ROWS
 
 func ix(c:Vector2i)->int:return c.y*COLS+c.x
+
+static func choose_course_index(previous:int,rng:RandomNumberGenerator)->int:
+	var n:=COURSE_SEEDS.size()
+	if n<=1: return 0
+	if previous<0 or previous>=n: return rng.randi_range(0,n-1)
+	var pick:=rng.randi_range(0,n-2)
+	if pick>=previous: pick+=1
+	return pick
+
+static func next_course_index()->int:
+	if not course_rng_ready:
+		course_rng.randomize()
+		course_rng_ready=true
+	var idx:=choose_course_index(last_course_index,course_rng)
+	last_course_index=idx
+	return idx
+
+static func next_course_seed()->int:
+	return COURSE_SEEDS[next_course_index()]
+
+static func reset_course_history()->void:
+	last_course_index=-1
 
 func center(c:Vector2i)->Vector3:
 	return Vector3((float(c.x)+0.5)*CELL-WIDTH*0.5,RADIUS+0.003,(float(c.y)+0.5)*CELL-DEPTH*0.5)
@@ -50,6 +84,7 @@ func is_open(c:Vector2i,d:int)->bool:
 
 func setup(seed_id:int)->void:
 	seed_value=seed_id;rng.seed=seed_id
+	course_index=COURSE_SEEDS.find(seed_id)
 	openings.resize(COLS*ROWS);openings.fill(0)
 	var visited:=PackedByteArray();visited.resize(COLS*ROWS);visited.fill(0)
 	var stack:Array[Vector2i]=[START];visited[ix(START)]=1
@@ -79,8 +114,118 @@ func setup(seed_id:int)->void:
 		open_edge(Vector2i(edge.x,edge.y),edge.z)
 		extra_openings+=1
 		path=shortest(START,GOAL)
+	# v8: hazards are placed on the canonical path. If a seed's path has no
+	# pit-adjacent or cliff-adjacent straight segment yet, add loop openings
+	# and rebuild until both are present (every seed satisfies the rule).
+	var base_openings:=openings.duplicate()
 	build_hazards()
+	var guard:=0
+	while not path_has_required_hazards() and guard<40 and not closed.is_empty():
+		guard+=1
+		openings=base_openings.duplicate()
+		var added:=0
+		while not closed.is_empty() and added<3:
+			var j:=rng.randi_range(0,closed.size()-1)
+			var e2:=closed[j];closed.remove_at(j)
+			open_edge(Vector2i(e2.x,e2.y),e2.z)
+			added+=1
+		var cand:=shortest(START,GOAL)
+		if cand.size()>=12 and cand.size()<=20:
+			path=cand
+		base_openings=openings.duplicate()
+		build_hazards()
 	build_wall_runs()
+
+func boundary_cells_of_zone(z:Dictionary)->Array[Vector2i]:
+	var out:Array[Vector2i]=[]
+	var side:String=z.side
+	for idx in range(int(z.from),int(z.to)+1):
+		match side:
+			"left": out.append(Vector2i(0,idx))
+			"right": out.append(Vector2i(COLS-1,idx))
+			"top": out.append(Vector2i(idx,0))
+			_: out.append(Vector2i(idx,ROWS-1))
+	return out
+
+func cell_on_path(c:Vector2i)->bool:
+	return path.has(c)
+
+# Non-centre (offset) holes whose cell lies on the canonical shortest path.
+func path_pit_cells()->Array[Vector2i]:
+	var out:Array[Vector2i]=[]
+	for h in holes:
+		if bool(h.get("center",false)): continue
+		if cell_on_path(h.cell) and not (h.cell in out): out.append(h.cell)
+	return out
+
+# Cells of wall-less cliff zones that lie on the canonical shortest path.
+func path_cliff_cells()->Array[Vector2i]:
+	var out:Array[Vector2i]=[]
+	for z in no_wall_zones:
+		for bc in boundary_cells_of_zone(z):
+			if cell_on_path(bc) and not (bc in out): out.append(bc)
+	return out
+
+# Width (metres) of the clear lane for the ball centre passing beside the hole:
+# from the hole trigger edge to the opposite wall face. Must exceed the ball
+# diameter (2*RADIUS = 0.64) with margin.
+func hole_lane_width(h:Dictionary)->float:
+	var cen:=center(h.cell)
+	var hp:Vector3=h.pos
+	var d:=Vector2(hp.x-cen.x,hp.z-cen.z).length()
+	var half_free:=CELL*0.5-WALL*0.5-RADIUS
+	return maxf(0.0,d-HOLE_TRIGGER)+half_free
+
+# Width (metres) of the lane along a boundary cell next to a wall-less cliff:
+# from the open boundary to the inner wall face (conservative).
+func cliff_lane_width(_z:Dictionary)->float:
+	var half_free:=CELL*0.5-WALL*0.5-RADIUS
+	return CELL*0.5+0.02+half_free
+
+static func travel_dir(l:Object,i:int)->Vector2i:
+	if i<=0 or i>=l.path.size()-1: return Vector2i.ZERO
+	var d:Vector2i=l.path[i+1]-l.path[i-1]
+	return Vector2i(signi(d.x),signi(d.y))
+
+func path_index_of(c:Vector2i)->int:
+	return path.find(c)
+
+# True when an offset hole sits directly to the side (perpendicular) of a
+# straight path cell so the canonical route passes right beside it.
+func hole_beside_path(h:Dictionary)->bool:
+	var i:=path_index_of(h.cell)
+	if i<=0 or i>=path.size()-1: return false
+	var entry:=path[i]-path[i-1]
+	var exit:=path[i+1]-path[i]
+	if entry!=exit: return false
+	var cen:=center(h.cell)
+	var off:=Vector2(h.pos.x-cen.x,h.pos.z-cen.z)
+	if absf(off.length()-HOLE_OFFSET)>0.02: return false
+	var travel:=Vector2(entry.x,entry.y)
+	return absf(off.dot(travel))<0.02
+
+# True when a cliff cell is traversed straight along the boundary (the path
+# runs parallel to the wall-less edge through the cell).
+func cliff_beside_path(c:Vector2i)->bool:
+	var i:=path_index_of(c)
+	if i<=0 or i>=path.size()-1: return false
+	var prev:=path[i-1]
+	var next:=path[i+1]
+	if c.x==0 or c.x==COLS-1: return prev.x==c.x and next.x==c.x
+	return prev.y==c.y and next.y==c.y
+
+func path_has_required_hazards()->bool:
+	var pit:=false
+	for h in holes:
+		if bool(h.get("center",false)): continue
+		if cell_on_path(h.cell) and hole_beside_path(h) and hole_lane_width(h)>=MIN_PIT_LANE:
+			pit=true
+	var cliff:=false
+	for z in no_wall_zones:
+		for bc in boundary_cells_of_zone(z):
+			if cell_on_path(bc) and cliff_lane_width(z)>=MIN_CLIFF_LANE:
+				cliff=true
+	return pit and cliff
 
 func shortest(start:Vector2i,target:Vector2i)->Array[Vector2i]:
 	var out:Array[Vector2i]=[]
@@ -150,48 +295,21 @@ func room_free_sides(i:int)->Array:
 func build_hazards()->void:
 	no_wall_zones.clear()
 	holes.clear()
-	# Two outer wall-less zones: one on a side edge (rows 2..5, never the
-	# start/goal rows) and one on the top or bottom edge away from start/goal.
-	var side_name:="right" if rng.randi_range(0,1)==0 else "left"
-	var row:=rng.randi_range(2,ROWS-3)
-	var span:=1 if rng.randf_range(0.0,1.0)<0.45 else 0
-	no_wall_zones.append({"side":side_name,"from":row,"to":row+span})
-	if rng.randi_range(0,1)==0:
-		var bx:=rng.randi_range(1,COLS-1)
-		no_wall_zones.append({"side":"bottom","from":bx,"to":bx})
-	else:
-		var tx:=rng.randi_range(0,COLS-2)
-		no_wall_zones.append({"side":"top","from":tx,"to":tx})
-	# Holes: placed in straight-through path cells, pushed to a closed side so a
-	# clear lane always remains; fallback fills spare cells off the main path.
-	# Cells touching a wall-less zone are skipped so the two hazards stay readable.
-	var zone_cells:={}
-	for zz in no_wall_zones:
-		var zside:String=zz.side
-		for zi in range(int(zz.from),int(zz.to)+1):
-			match zside:
-				"left": zone_cells[Vector2i(0,zi)]=true
-				"right": zone_cells[Vector2i(COLS-1,zi)]=true
-				"top": zone_cells[Vector2i(zi,0)]=true
-				"bottom": zone_cells[Vector2i(zi,ROWS-1)]=true
+	room={}
 	# ---- v5: widened room + round hole in its centre ----
 	# Pick a path cell whose two unused sides are inside the grid; open both so
 	# the passage bulges into a small room, then drop a round hole at its centre.
 	# Revert when the shortcut would make the shortest path shorter than 12 cells.
-	room={}
 	var strict:Array[int]=[]
 	var relaxed:Array[int]=[]
 	for i in range(2,path.size()-2):
 		var rc:Vector2i=path[i]
-		if zone_cells.has(rc): continue
 		if room_free_sides(i).size()<2: continue
 		var interior:=true
-		var near_zone:=false
 		for d in 4:
 			var rn:Vector2i=rc+DIRS[d]
 			if not valid(rn): interior=false
-			if zone_cells.has(rn): near_zone=true
-		if interior and not near_zone: strict.append(i)
+		if interior: strict.append(i)
 		relaxed.append(i)
 	var room_done:=false
 	for pool in [strict,relaxed]:
@@ -221,10 +339,20 @@ func build_hazards()->void:
 				cands.erase(ci)
 		if room_done: break
 	var room_cell:Vector2i=room.get("cell",Vector2i(-9,-9))
-	var candidates:Array=[]
+	# ---- v8: wall-less cliff immediately beside the canonical path ----
+	var cliff_pick:=choose_cliff_cell(room_cell)
+	if not cliff_pick.is_empty():
+		no_wall_zones.append({"side":cliff_pick.side,"from":cliff_pick.idx,"to":cliff_pick.idx,"on_path":true})
+	add_second_zone()
+	var zone_cells:={}
+	for zz in no_wall_zones:
+		for bc in boundary_cells_of_zone(zz): zone_cells[bc]=true
+	# ---- v4/v5: offset holes beside straight-through path cells ----
+	# A hole is pushed to a closed perpendicular side so a clear lane always
+	# remains on the other side of the cell (ball lane width >= MIN_PIT_LANE).
 	var on_path:={}
-	for i in path.size():
-		on_path[path[i]]=true
+	for p in path: on_path[p]=true
+	var candidates:Array=[]
 	for i in range(2,path.size()-2):
 		var c:Vector2i=path[i]
 		if zone_cells.has(c): continue
@@ -233,10 +361,10 @@ func build_hazards()->void:
 		var step_out:Vector2i=path[i+1]-c
 		if step_in!=step_out: continue
 		var perp:Array=[1,3] if step_in.x==0 else [0,2]
-		var closed:Array=[]
+		var closed_sides:Array=[]
 		for d in perp:
-			if not is_open(c,d): closed.append(d)
-		if not closed.is_empty(): candidates.append(i)
+			if not is_open(c,d): closed_sides.append(d)
+		if not closed_sides.is_empty(): candidates.append(i)
 	var placed:Array[Vector2i]=[]
 	var want:=2
 	if not candidates.is_empty():
@@ -246,7 +374,6 @@ func build_hazards()->void:
 			var idx:int=candidates[k]
 			if absi(idx-int(pick_indices[0]))>=3 and pick_indices.size()<want:
 				pick_indices.append(idx)
-		# second preferred slot: end of candidate list near the goal half
 		for k in range(candidates.size()-1,-1,-1):
 			if pick_indices.size()>=want: break
 			var idx2:int=candidates[k]
@@ -288,6 +415,77 @@ func build_hazards()->void:
 			placed.append(cc)
 			done=true
 		if not done: break
+
+# v8: choose a wall-less cliff boundary cell that lies on the canonical path.
+# Prefers straight segments running parallel to the open edge, not next to the
+# widened room; falls back to corner cells on the edge or near the room.
+func zone_side_index_for_cell(c:Vector2i)->Dictionary:
+	var side:=""
+	var idx:=0
+	if c.x==0: side="left"; idx=c.y
+	elif c.x==COLS-1: side="right"; idx=c.y
+	elif c.y==0: side="top"; idx=c.x
+	elif c.y==ROWS-1: side="bottom"; idx=c.x
+	if side=="": return {}
+	# v4 rule: start and goal boundary edges stay walled.
+	if side in ["left","right"] and (idx<=0 or idx>=ROWS-1): return {}
+	if side=="top" and idx>=COLS-1: return {}
+	if side=="bottom" and idx<=0: return {}
+	return {"side":side,"idx":idx}
+
+func choose_cliff_cell(room_cell:Vector2i)->Dictionary:
+	var strong:Array[Dictionary]=[]
+	var soft:Array[Dictionary]=[]
+	var any:Array[Dictionary]=[]
+	for i in range(1,path.size()-1):
+		var c:Vector2i=path[i]
+		var info:=zone_side_index_for_cell(c)
+		if info.is_empty(): continue
+		var near_room:=absi(c.x-room_cell.x)+absi(c.y-room_cell.y)<=1
+		var entry={"cell":c,"side":info.side,"idx":info.idx,"index":i}
+		any.append(entry)
+		if near_room: continue
+		if cliff_straight_at(c,i,String(info.side)): strong.append(entry)
+		soft.append(entry)
+	if not strong.is_empty(): return strong[rng.randi_range(0,strong.size()-1)]
+	if not soft.is_empty(): return soft[rng.randi_range(0,soft.size()-1)]
+	if not any.is_empty(): return any[rng.randi_range(0,any.size()-1)]
+	return {}
+
+func cliff_straight_at(c:Vector2i,i:int,side:String)->bool:
+	if i<=0 or i>=path.size()-1: return false
+	var prev:=path[i-1]
+	var next:=path[i+1]
+	if side in ["left","right"]: return prev.x==c.x and next.x==c.x
+	return prev.y==c.y and next.y==c.y
+
+# v4 requires at least two wall-less zones per maze; the second one avoids the
+# start/goal edges and prefers not to touch the canonical path.
+func add_second_zone()->void:
+	var cands:Array[Dictionary]=[]
+	for side in ["left","right"]:
+		for row in range(2,ROWS-2):
+			for span in [0,1]:
+				if row+span<=ROWS-2: cands.append({"side":side,"from":row,"to":row+span})
+	for col in range(0,COLS-1):
+		cands.append({"side":"top","from":col,"to":col})
+	for col in range(1,COLS):
+		cands.append({"side":"bottom","from":col,"to":col})
+	var pool:Array[Dictionary]=[]
+	for cand in cands:
+		var overlap:=false
+		for z in no_wall_zones:
+			if String(z.side)==String(cand.side) and int(cand.from)<=int(z.to) and int(cand.to)>=int(z.from): overlap=true
+		if not overlap: pool.append(cand)
+	if pool.is_empty(): return
+	var off_path:Array[Dictionary]=[]
+	for cand in pool:
+		var touches:=false
+		for bc in boundary_cells_of_zone(cand):
+			if cell_on_path(bc): touches=true
+		if not touches: off_path.append(cand)
+	var pick_pool:=off_path if not off_path.is_empty() else pool
+	no_wall_zones.append(pick_pool[rng.randi_range(0,pick_pool.size()-1)])
 
 func build_wall_runs()->void:
 	wall_runs.clear()

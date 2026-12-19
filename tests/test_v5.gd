@@ -186,7 +186,7 @@ func test_guide_arrow()->void:
 		var g3=st.guide3d
 		check(g3!=null and g3.get_parent()==st.camera,"%s arrow floats as a camera-space 3D node"%g.id)
 		check(mesh_count(g3)>=2 and not (g3.arrow.get_child(0) is Control),"%s arrow is real 3D geometry"%g.id)
-		check(g3.outline_meshes.size()>=2 and g3.outline_meshes[0].material_override.cull_mode==BaseMaterial3D.CULL_FRONT,"%s arrow meshes carry a black inverted-hull outline"%g.id)
+		check(g3.outline_meshes.size()>=1 and g3.outline_meshes[0].material_override==g3.outline_mat and g3.outline_meshes[0].material_override.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED and not g3.outline_mat.grow and is_equal_approx(g3.outline_mat.grow_amount,0.0),"%s arrow carries a solid black outline layer (v8: explicit geometry, no normal growth)"%g.id)
 		if g.id=="maze":
 			# v6: Gravity Maze never shows the guide arrow.
 			st.set_guide_state(Vector2.RIGHT,2,Vector2.ZERO,"run")
