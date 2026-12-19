@@ -63,6 +63,8 @@
   .modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(2,8,14,.74);
     pointer-events:auto;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
   .modal.show{display:flex}
+  #proModal{z-index:46}
+  #slotsModal{z-index:40}
   .modalCard{width:100%;max-width:340px;background:#071521;border:1px solid rgba(120,220,235,.45);border-radius:18px;padding:16px 16px 14px;
     box-shadow:0 12px 40px rgba(0,0,0,.6);color:#e9f7fb}
   .modalCard h3{margin:0 0 8px;font-size:15px;color:#9fe8dc;letter-spacing:.02em}
@@ -71,6 +73,52 @@
     border:1px solid #ffb45a;color:#ffd9a0;font-weight:800;font-size:12.5px}
   .modalCard .small{font-size:11.5px;color:#9fb9c6}
   .modalCard .btn{width:100%;margin-top:4px;min-height:44px}
+  #slotsModal .modalCard{max-width:360px;max-height:80vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #slotsHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  #slotsHead h3{margin:0}
+  #slotsHead .btn{width:auto;margin-top:0;min-height:34px;padding:5px 10px;font-size:12px}
+  #slotStatus{font-size:12px;color:#9fe8dc;font-weight:700;margin:0 0 8px;line-height:1.5}
+  #slotNewRow{display:flex;gap:6px;margin-bottom:8px}
+  #slotName{flex:1;min-width:0;background:rgba(4,12,20,.9);border:1px solid rgba(120,220,235,.4);border-radius:10px;
+    color:#e9f7fb;padding:8px 10px;font-size:13px;font-family:inherit;-webkit-user-select:text;user-select:text}
+  #slotNewRow .btn{width:auto;margin-top:0;min-height:40px;padding:8px 12px;font-size:12.5px;white-space:nowrap}
+  #slotList{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+  .slotEmpty{font-size:12px;color:#93b9c6;text-align:center;padding:10px 4px;border:1px dashed rgba(120,220,235,.3);border-radius:12px}
+  .slotRow{display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid rgba(120,220,235,.3);border-radius:12px;background:rgba(4,12,20,.65)}
+  .slotRow .slotTop{display:flex;gap:6px;align-items:center}
+  .slotRow input.slotName{flex:1;min-width:0;background:rgba(10,26,38,.9);border:1px solid rgba(120,220,235,.3);border-radius:9px;
+    color:#e9f7fb;padding:6px 8px;font-size:13px;font-weight:700;font-family:inherit;-webkit-user-select:text;user-select:text}
+  .slotRow .slotMeta{font-size:10.5px;color:#93b9c6;font-variant-numeric:tabular-nums}
+  .slotRow .slotBtns{display:flex;flex-wrap:wrap;gap:5px}
+  .slotRow .btn{width:auto;margin-top:0;flex:1;min-height:34px;padding:5px 6px;font-size:11.5px;border-radius:10px;white-space:nowrap}
+  .slotRow .btn.warn{border-color:#ffb45a;color:#ffd9a0}
+  #slotNote{font-size:11px;color:#9fb9c6;margin:0}
+  #slotsBar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+  #slotsBar .btn{flex:1 1 100%;min-height:38px;font-size:12.5px}
+  #editorTools #btnSlotsEdit,#editorTools #btnProLoadEdit{grid-column:1 / span 2}
+  #proPreview{position:fixed;inset:0;z-index:30;display:none;background:#08121c}
+  #proPreview.show{display:flex;flex-direction:column}
+  #proPreviewBar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:rgba(6,15,25,.96);border-bottom:1px solid rgba(120,220,235,.3);z-index:33}
+  #proPreviewName{font-size:12px;font-weight:800;color:#9fe8dc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+  #proPreviewBar .btn{flex:0 0 auto;min-height:40px;padding:7px 10px;font-size:12.5px}
+  #proPreviewStage{position:relative;flex:1;min-height:0;overflow:auto;background:#08121c;display:flex;align-items:center;justify-content:center}
+  #proPreviewStage img{display:none;max-width:100%;max-height:100%;object-fit:contain}
+  #proPreviewStage.show-img img{display:block}
+  #proPreviewFrame{display:none;width:100%;height:100%;border:0;background:#fff}
+  #proPreviewStage.show-html #proPreviewFrame{display:block}
+  #proPreviewJson{display:none;margin:0;padding:12px 12px 200px;width:100%;height:100%;overflow:auto;font-size:12px;line-height:1.5;color:#d6eef5;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace}
+  #proPreviewStage.show-json #proPreviewJson{display:block}
+  #proPreviewJson .jsonNote{color:#9fe8dc;font-weight:800;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;margin-bottom:8px;white-space:normal}
+  #proPreviewEmpty{display:flex;font-size:12.5px;color:#93b9c6;padding:20px;text-align:center}
+  #proPreviewStage.show-img #proPreviewEmpty,#proPreviewStage.show-html #proPreviewEmpty,#proPreviewStage.show-json #proPreviewEmpty{display:none}
+  #proPreviewHud{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 46px);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:34}
+  #tiltRing{width:132px;height:132px;border-radius:50%;border:2px solid rgba(120,220,235,.8);background:rgba(6,15,25,.55);position:relative;box-shadow:0 4px 16px rgba(0,0,0,.5);touch-action:none;-webkit-user-select:none;user-select:none}
+  #tiltRing:before{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;border:1px solid rgba(120,220,235,.55)}
+  #tiltBall{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9fe8dc 45%,#1aa58f);box-shadow:0 0 12px rgba(80,240,210,.6);will-change:transform;pointer-events:none}
+  #proPreviewRead{font-size:11px;font-weight:700;color:#dff3ff;background:rgba(6,16,26,.85);border:1px solid rgba(120,220,235,.35);border-radius:999px;padding:4px 9px;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+  #proPreviewHint{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:33;font-size:10.5px;color:#9fb9c6;background:rgba(6,16,26,.75);border-radius:12px;padding:4px 9px;pointer-events:none;max-width:calc(100vw - 170px);line-height:1.35}
+  .slotLimitMsg{margin:0 0 8px;padding:7px 9px;border-radius:10px;background:rgba(255,170,60,.16);border:1px solid #ffb45a;
+    color:#ffd9a0;font-weight:800;font-size:12.5px;line-height:1.5}
   #presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
   #presets .btn{min-height:36px;padding:6px 10px;font-size:12px}
   #presets .btn.on{background:rgba(160,110,20,.85);border-color:#ffd66a}
@@ -81,7 +129,7 @@
   .note{font-size:11px;color:#93b9c6;margin:6px 2px 0;line-height:1.45}
   #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%) translateY(-8px);background:rgba(10,40,36,.96);
     border:1px solid #7ff0dc;border-radius:14px;padding:10px 16px;font-size:13px;font-weight:700;color:#eafffb;
-    opacity:0;transition:opacity .18s, transform .18s;pointer-events:none;z-index:20;max-width:88vw;text-align:center}
+    opacity:0;transition:opacity .18s, transform .18s;pointer-events:none;z-index:60;max-width:88vw;text-align:center}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   #banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-size:30px;font-weight:900;
     color:#fff;text-shadow:0 3px 14px #000, 0 0 26px rgba(80,240,210,.5);opacity:0;transition:opacity .15s;pointer-events:none;z-index:15;text-align:center;white-space:nowrap}
@@ -107,6 +155,10 @@
         <button class="btn close" id="btnPanelClose" type="button">✕ 閉じて試遊</button>
       </div>
       <div id="presets"></div>
+      <div id="slotsBar">
+        <button class="btn" id="btnSlotsAdjust" type="button">💾 保存・呼び出し</button>
+        <button class="btn" id="btnProLoadAdjust" type="button" style="display:none">📂 データ・画面読込テスト（PRO）</button>
+      </div>
       <div id="sliders"></div>
       <p class="note" id="panelNote">※ 数値は『TILTOTIL!!』の重力迷路と同じ変数名です。「📋 数値をコピー」で今の値をコピーしてチャットにそのまま送れます。</p>
     </div>
@@ -121,6 +173,8 @@
         <button class="btn" id="btnResetCourse" type="button">↩️ 初期コースに戻す</button>
         <button class="btn" id="btnClearWalls" type="button">🧹 壁を全部消す（更地）</button>
         <button class="btn primary" id="btnShare" type="button">🔗 コースURLをコピー</button>
+        <button class="btn" id="btnSlotsEdit" type="button">💾 保存・呼び出し</button>
+        <button class="btn" id="btnProLoadEdit" type="button" style="display:none">📂 データ・画面読込テスト（PRO）</button>
       </div>
       <div id="editorInfo"></div>
       <div id="shareOut"></div>
@@ -144,13 +198,49 @@
 <div id="banner"></div>
 <div id="proModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="proTitle">
   <div class="modalCard">
-    <h3 id="proTitle">📦 実装用データ＆コード出力（PRO）</h3>
-    <p>Godot / Unity / Web JS の実装コード＆コースJSONを書き出す <b>PRO機能</b> です。</p>
+    <h3 id="proTitle">⭐ PRO 機能のご案内</h3>
+    <p id="proSlotMsg" class="slotLimitMsg" style="display:none">⭐ 3つ以上の保存（無制限）は PRO 機能です</p>
+    <p><b>実装データ＆コード出力 ＋ コース・設定の無制限保存</b> が使える <b>PRO機能</b> です。</p>
+    <p class="small">・Godot / Unity / Web JS の実装コード＆コースJSONの書き出し<br>・保存スロット（調整値＋コース）の無制限保存・呼び出し<br>・📱 マイ画面・データ読込＆ジャイロ確認（HTML / 画像 / JSON を読み込んで実機ジャイロをテスト）</p>
     <p class="soon">🚧 準備中（決済連携予定）</p>
-    <p class="small">正確なパラメータ値・コースJSONの書き出しは、決済連携後にここから使えるようになります。</p>
+    <p class="small">決済連携後にここから使えるようになります。保存スロットは無料版でも 2 枠まで使えます。</p>
     <button class="btn primary" id="btnProClose" type="button">閉じる</button>
   </div>
 </div>
+<div id="slotsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="slotsTitle">
+  <div class="modalCard">
+    <div id="slotsHead">
+      <h3 id="slotsTitle">💾 保存・呼び出し</h3>
+      <button class="btn" id="btnSlotsClose" type="button">✕ 閉じる</button>
+    </div>
+    <p id="slotStatus"></p>
+    <div id="slotNewRow">
+      <input id="slotName" type="text" maxlength="20" placeholder="名前（例: 案1）" autocomplete="off" aria-label="保存名">
+      <button class="btn primary" id="btnSlotSave" type="button">💾 新規保存</button>
+    </div>
+    <div id="slotList"></div>
+    <p class="small" id="slotNote">保存内容：現在の調整パラメータ＋コース（壁・穴・崖）。この端末のブラウザに保存されます。</p>
+  </div>
+</div>
+<div id="proPreview" role="dialog" aria-modal="true" aria-label="データ・画面読込テスト（PRO）">
+  <div id="proPreviewBar">
+    <span id="proPreviewName">📂 データ・画面読込テスト（PRO）</span>
+    <button class="btn" id="btnProGyro" type="button">📱 ジャイロ</button>
+    <button class="btn close" id="btnProRevert" type="button">↩️ 元に戻す</button>
+  </div>
+  <div id="proPreviewStage">
+    <img id="proPreviewImg" alt="読み込んだ画像">
+    <iframe id="proPreviewFrame" sandbox="allow-scripts" title="読み込んだHTML"></iframe>
+    <pre id="proPreviewJson"></pre>
+    <div id="proPreviewEmpty">画像 / 単一HTML / JSON を読み込むとここに表示されます</div>
+  </div>
+  <div id="proPreviewHud">
+    <div id="tiltRing"><div id="tiltBall"></div></div>
+    <div id="proPreviewRead">傾き x=0.00 y=0.00</div>
+  </div>
+  <div id="proPreviewHint">画面やリングをドラッグで傾けテスト／📱ジャイロで実機テスト</div>
+</div>
+<input type="file" id="proFileInput" accept="image/*,.html,.htm,.json,application/json,text/html" hidden>
 <script>
 "use strict";
 /* =====================================================================
@@ -165,13 +255,13 @@ const BUILD12 = { TILT_LIMIT_DEG:16.0, sensitivity:1.00, MAX_ANGLE:0.76, MAX_SPE
   tilt_response:22.0, linear_damp:0.070, angular_damp:0.040, friction:0.96, bounce:0.16 };
 const SNAPPY = { TILT_LIMIT_DEG:12.0, sensitivity:1.15, MAX_ANGLE:0.95, MAX_SPEED:9.4, ROLL_RESIST:0.05,
   tilt_response:30.0, linear_damp:0.035, angular_damp:0.020, friction:0.92, bounce:0.12 };
-// トモアキ基準：ユーザーが決めたカスタム値（デフォルト）
-const TOMOAKI = { TILT_LIMIT_DEG:30.0, sensitivity:1.50, MAX_ANGLE:1.30, MAX_SPEED:12.0, ROLL_RESIST:0.16,
+// 初期設定：標準のデフォルト値（以前の既定値をそのまま維持）
+const INITIAL = { TILT_LIMIT_DEG:30.0, sensitivity:1.50, MAX_ANGLE:1.30, MAX_SPEED:12.0, ROLL_RESIST:0.16,
   tilt_response:40.0, linear_damp:0.120, angular_damp:0.085, friction:1.20, bounce:0.40 };
 const PRESETS = {
-  tomoaki:{ label:"トモアキ基準", values:TOMOAKI },
-  build12:{ label:"Build 12 基準", values:BUILD12 },
-  snappy:{ label:"キビキビ基準（案）", values:SNAPPY }
+  initial:{ label:"初期設定", values:INITIAL },
+  standard:{ label:"標準バランス", values:BUILD12 },
+  snappy:{ label:"キビキビ（案）", values:SNAPPY }
 };
 const SLIDERS = [
   { k:"TILT_LIMIT_DEG", label:"傾き上限 TILT_LIMIT_DEG", min:8, max:30, step:0.5, fmt:v=>v.toFixed(1)+"°" },
@@ -185,8 +275,8 @@ const SLIDERS = [
   { k:"friction",       label:"床の摩擦 friction",        min:0.10, max:1.20, step:0.01, fmt:v=>v.toFixed(2) },
   { k:"bounce",         label:"壁の反発 bounce",          min:0, max:0.40, step:0.01, fmt:v=>v.toFixed(2) }
 ];
-const P = Object.assign({}, TOMOAKI);
-let presetName = "tomoaki";
+const P = Object.assign({}, INITIAL);
+let presetName = "initial";
 // 通常表示用の大雑把な４軸（言葉＋バー）。正確な変数名・数値は ?dev=1 の開発者モードだけに出す。
 const COARSE_AXES = [
   { key:"react",  label:"反応の敏感さ",   words:["ゆるめ","標準","キビキビ"], params:{ TILT_LIMIT_DEG:[30.0,12.0], sensitivity:[0.60,1.50], tilt_response:[4.0,40.0] } },
@@ -972,7 +1062,7 @@ function collideWalls(){
 
 /* ------------------------- 毎フレームの入力処理 ------------------------- */
 function updateInput(dt){
-  if(mode==="edit"){ outTilt.x=0; outTilt.y=0; req.x=0; req.y=0; return; }
+  if(mode==="edit" && !proPreviewOpen){ outTilt.x=0; outTilt.y=0; req.x=0; req.y=0; return; }
   // 目標の傾き（req）を決める
   if(gyro.on && gyro.calibrated && gyro.target){
     // motion.gd の出力段（rise/fall でなめらかに）
@@ -1102,6 +1192,7 @@ function updateHud(){
   document.getElementById("tiltRead").textContent = devMode
     ? "tilt x="+outTilt.x.toFixed(2)+"  y="+outTilt.y.toFixed(2)+"   /  "+(gyro.on?"ジャイロ":"タッチ")+(gyro.on&&!gyro.calibrated?"（基準調整中）":"")+"   /  コース "+(L.seed?("seed="+L.seed):"カスタム")+"  ｜  β "+(gyro.raw?gyro.raw[0].toFixed(0):"--")+"°  γ "+(gyro.raw?gyro.raw[1].toFixed(0):"--")+"°"
     : courseLabel+"   /   "+(mode==="edit"?"タップで編集":"タッチで傾けてスタート");
+  if(proPreviewOpen) updateProPreviewHud();
 }
 
 /* ------------------------- UI ------------------------- */
@@ -1167,7 +1258,7 @@ function refreshPanel(){
 function applyPreset(key){
   const v=PRESETS[key].values; for(const k in v)P[k]=v[k]; presetName=key; refreshPanel(); toast(PRESETS[key].label+" にしました");
 }
-function openProModal(){ document.getElementById("proModal").classList.add("show"); }
+function openProModal(reason){ const m=document.getElementById("proSlotMsg"); if(m){ m.style.display=(reason==="slots")?"block":"none"; } document.getElementById("proModal").classList.add("show"); }
 function closeProModal(){ document.getElementById("proModal").classList.remove("show"); }
 function paramsText(){
   const order=["TILT_LIMIT_DEG","sensitivity","MAX_ANGLE","MAX_SPEED","ROLL_RESIST","tilt_response","linear_damp","angular_damp","friction","bounce"];
@@ -1191,7 +1282,7 @@ function bindButtons(){
   document.getElementById("btnRecal").onclick=recalibrateGyro;
   document.getElementById("btnRestart").onclick=()=>{ resetBall(); banner("",0); toast("やり直し"); };
   document.getElementById("btnCopy").onclick=copyParams;
-  document.getElementById("btnPro").onclick=openProModal;
+  document.getElementById("btnPro").onclick=()=>openProModal();
   document.getElementById("btnProClose").onclick=closeProModal;
   document.getElementById("proModal").onclick=(e)=>{ if(e.target===e.currentTarget)closeProModal(); };
   document.getElementById("btnCopy").style.display = devMode ? "" : "none";
@@ -1207,6 +1298,276 @@ function bindButtons(){
   document.getElementById("btnClearWalls").onclick=()=>{ custom=makeBlankCourse(); applyCustom(); toast("🧹 更地にしました（内壁・穴・崖を全消去）"); };
   document.getElementById("btnResetCourse").onclick=()=>{ custom=cloneCourse(initialCourse); applyCustom(); toast("↩️ 初期コースに戻しました"); };
   document.getElementById("btnShare").onclick=copyCourseUrl;
+  document.getElementById("btnSlotsAdjust").onclick=openSlotsModal;
+  document.getElementById("btnSlotsEdit").onclick=openSlotsModal;
+  document.getElementById("btnSlotsClose").onclick=closeSlotsModal;
+  document.getElementById("slotsModal").onclick=(e)=>{ if(e.target===e.currentTarget)closeSlotsModal(); };
+  document.getElementById("btnSlotSave").onclick=newSlotSave;
+  document.getElementById("slotName").addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); newSlotSave(); } });
+  document.getElementById("btnProLoadAdjust").onclick=openProFilePicker;
+  document.getElementById("btnProLoadEdit").onclick=openProFilePicker;
+  document.getElementById("proFileInput").onchange=(e)=>{ const f=e.target.files&&e.target.files[0]; if(f)handleProFile(f); e.target.value=""; };
+  document.getElementById("btnProRevert").onclick=closeProPreview;
+  document.getElementById("btnProGyro").onclick=enableGyro;
+  bindProPreviewInput();
+}
+
+/* ------------------------- 保存スロット（無料2枠 / PRO無制限） ------------------------- */
+const SLOT_KEY="tiltotil_maze_slots_v1";
+const PRO_KEY="tiltotil_maze_pro";
+const FREE_SLOTS=2;
+let proUnlocked=false;
+function isPro(){ return devMode || proUnlocked; }
+function loadSlots(){
+  try{ const raw=localStorage.getItem(SLOT_KEY); const arr=raw?JSON.parse(raw):[];
+    return Array.isArray(arr)?arr.filter(s=>s&&typeof s==="object"&&typeof s.id==="string"):[]; }catch(e){ return []; }
+}
+function saveSlots(arr){
+  try{ localStorage.setItem(SLOT_KEY, JSON.stringify(arr)); return true; }
+  catch(e){ toast("保存できませんでした（ブラウザの保存容量を確認）"); return false; }
+}
+function slotSnapshot(){ return { params:Object.assign({},P), course:cloneCourse(custom) }; }
+function pad2(n){ return (n<10?"0":"")+n; }
+function fmtSlotTime(ts){
+  if(!ts)return ""; const d=new Date(ts); if(isNaN(d.getTime()))return "";
+  return (d.getMonth()+1)+"/"+d.getDate()+" "+pad2(d.getHours())+":"+pad2(d.getMinutes());
+}
+function defaultSlotName(slots){
+  for(let i=1;i<200;i++){ const n="案"+i; if(!slots.some(s=>s.name===n))return n; }
+  return "案"+(slots.length+1);
+}
+function applySlot(slot){
+  const pr=slot.params||{};
+  for(const s of SLIDERS){ const v=pr[s.k]; if(typeof v==="number"&&isFinite(v)) P[s.k]=Math.max(s.min,Math.min(s.max,v)); }
+  if(slot.course && Array.isArray(slot.course.openings) && Array.isArray(slot.course.cliffs)){
+    custom={ seed:slot.course.seed||0, openings:slot.course.openings.slice(), cliffs:slot.course.cliffs.slice(),
+      holes:Array.isArray(slot.course.holes)?slot.course.holes.map(h=>({cell:[h.cell[0],h.cell[1]],x:h.x,z:h.z,radius:h.radius,center:!!h.center})):[] };
+  }
+  presetName=matchPreset();
+  applyCustom(); refreshPanel(); updateSlotUi();
+  toast("💾『"+(slot.name||"保存")+"』を呼び出しました");
+}
+function renderSlotList(slots, unlimited){
+  const list=document.getElementById("slotList"); list.innerHTML="";
+  if(!slots.length){
+    const d=document.createElement("div"); d.className="slotEmpty";
+    d.textContent="まだ保存がありません。「💾 新規保存」で今の設定とコースを保存できます。";
+    list.appendChild(d); return;
+  }
+  slots.forEach(slot=>{
+    const row=document.createElement("div"); row.className="slotRow";
+    const top=document.createElement("div"); top.className="slotTop";
+    const nm=document.createElement("input"); nm.type="text"; nm.className="slotName"; nm.maxLength=20;
+    nm.value=slot.name||""; nm.setAttribute("aria-label","保存名");
+    nm.addEventListener("change",()=>{
+      const cur=loadSlots(); const t=cur.find(x=>x.id===slot.id); if(!t)return;
+      const v=(nm.value||"").trim()||defaultSlotName(cur.filter(x=>x.id!==slot.id));
+      if(v===t.name){ nm.value=t.name; return; }
+      t.name=v; if(!saveSlots(cur)){ nm.value=slot.name||""; return; }
+      toast("✏️ 名前を「"+v+"」に変更しました"); updateSlotUi();
+    });
+    nm.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); nm.blur(); } });
+    top.appendChild(nm);
+    const meta=document.createElement("div"); meta.className="slotMeta";
+    meta.textContent="更新 "+(fmtSlotTime(slot.updatedAt)||"--")+" ・ 調整値＋コース";
+    const btns=document.createElement("div"); btns.className="slotBtns";
+    const bLoad=document.createElement("button"); bLoad.type="button"; bLoad.className="btn primary"; bLoad.textContent="▶ 呼び出し";
+    bLoad.onclick=()=>loadSlot(slot.id);
+    const bOver=document.createElement("button"); bOver.type="button"; bOver.className="btn"; bOver.textContent="💾 上書き";
+    bOver.onclick=()=>overwriteSlot(slot.id);
+    const bDel=document.createElement("button"); bDel.type="button"; bDel.className="btn warn"; bDel.textContent="🗑 削除";
+    bDel.onclick=()=>deleteSlot(slot.id);
+    btns.appendChild(bLoad); btns.appendChild(bOver); btns.appendChild(bDel);
+    row.appendChild(top); row.appendChild(meta); row.appendChild(btns);
+    list.appendChild(row);
+  });
+  void unlimited;
+}
+function updateSlotUi(){
+  const slots=loadSlots(); const unlimited=isPro(); const count=slots.length;
+  const badge=unlimited?"PRO・無制限":("無料 "+count+"/"+FREE_SLOTS+"枠");
+  const ba=document.getElementById("btnSlotsAdjust"); if(ba)ba.textContent="💾 保存・呼び出し（"+badge+"）";
+  const be=document.getElementById("btnSlotsEdit"); if(be)be.textContent="💾 保存・呼び出し（"+badge+"）";
+  const st=document.getElementById("slotStatus");
+  if(st)st.textContent = unlimited
+    ? (devMode ? "⭐ 開発者モード（?dev=1）＝ PRO 解放中：保存枠は無制限です（今 "+count+" 枠）"
+               : "⭐ PRO 解放中：保存枠は無制限です（今 "+count+" 枠）")
+    : "無料版：保存できるのは "+FREE_SLOTS+" 枠まで（今 "+count+"/"+FREE_SLOTS+" 枠）。3枠目からは PRO 機能（無制限）です。";
+  renderSlotList(slots, unlimited);
+  updateProToolsVisibility();
+}
+function openSlotsModal(){ updateSlotUi(); document.getElementById("slotsModal").classList.add("show"); }
+function closeSlotsModal(){ document.getElementById("slotsModal").classList.remove("show"); }
+function newSlotSave(){
+  const slots=loadSlots();
+  if(!isPro() && slots.length>=FREE_SLOTS){
+    toast("⭐ 3つ以上の保存（無制限）は PRO 機能です");
+    openProModal("slots");
+    return;
+  }
+  const input=document.getElementById("slotName");
+  let name=(input.value||"").trim().slice(0,20);
+  if(!name)name=defaultSlotName(slots);
+  const slot=Object.assign({ id:"s"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36), name, updatedAt:Date.now() }, slotSnapshot());
+  if(!saveSlots(slots.concat([slot])))return;
+  input.value="";
+  updateSlotUi();
+  toast("💾『"+name+"』を保存しました");
+}
+function overwriteSlot(id){
+  const slots=loadSlots(); const i=slots.findIndex(s=>s.id===id); if(i<0)return;
+  const name=slots[i].name||"保存";
+  slots[i]=Object.assign({}, slots[i], slotSnapshot(), { updatedAt:Date.now() });
+  if(!saveSlots(slots))return;
+  updateSlotUi(); toast("💾『"+name+"』に上書きしました");
+}
+function deleteSlot(id){
+  const slots=loadSlots(); const i=slots.findIndex(s=>s.id===id); if(i<0)return;
+  const name=slots[i].name||"保存"; slots.splice(i,1);
+  if(!saveSlots(slots))return;
+  updateSlotUi(); toast("🗑『"+name+"』を削除しました");
+}
+function loadSlot(id){
+  const slot=loadSlots().find(s=>s.id===id); if(!slot)return;
+  closeSlotsModal(); applySlot(slot);
+}
+
+/* ------------------------- PRO：データ・画面読込テスト（ジャイロ確認） ------------------------- */
+let proPreviewOpen=false, proPreviewKind="";
+const PRO_FILE_MAX=8*1024*1024;
+function updateProToolsVisibility(){
+  const show=isPro();
+  for(const id of ["btnProLoadAdjust","btnProLoadEdit"]){ const b=document.getElementById(id); if(b)b.style.display=show?"":"none"; }
+}
+function openProFilePicker(){ if(!isPro()){ openProModal(); return; } document.getElementById("proFileInput").click(); }
+function proResetPreview(){
+  const stage=document.getElementById("proPreviewStage");
+  stage.classList.remove("show-img","show-html","show-json");
+  const img=document.getElementById("proPreviewImg"); if(img.getAttribute("src"))img.removeAttribute("src");
+  const fr=document.getElementById("proPreviewFrame"); fr.removeAttribute("srcdoc"); try{ fr.src="about:blank"; }catch(e){}
+  document.getElementById("proPreviewJson").innerHTML="";
+  document.getElementById("proPreviewName").textContent="📂 データ・画面読込テスト（PRO）";
+  proPreviewKind="";
+}
+function closeProPreview(){
+  if(!proPreviewOpen)return;
+  proPreviewOpen=false; proPreviewKind="";
+  document.getElementById("proPreview").classList.remove("show");
+  proResetPreview();
+  touch.active=false; touch.id=null; mouseDown=false;
+  outTilt={x:0,y:0}; req={x:0,y:0};
+  resize(); requestAnimationFrame(resize);
+  toast("↩️ 元に戻す：迷路に戻りました");
+}
+function findJsonParams(obj){
+  const out=[]; const seen={}; const names=SLIDERS.map(s=>s.k);
+  const walk=(o,depth)=>{
+    if(!o||typeof o!=="object"||depth>4)return;
+    for(const k in o){
+      const sd=names.includes(k)?SLIDERS.find(s=>s.k===k):null;
+      if(sd && typeof o[k]==="number" && isFinite(o[k])){
+        if(!seen[k]){ seen[k]=1; out.push([k,Math.max(sd.min,Math.min(sd.max,o[k]))]); }
+      } else if(o[k] && typeof o[k]==="object") walk(o[k],depth+1);
+    }
+  };
+  walk(obj,0); return out;
+}
+function handleProFile(file){
+  if(!file)return;
+  if(!isPro()){ openProModal(); return; }
+  if(file.size>PRO_FILE_MAX){ toast("ファイルが大きすぎます（8MBまで）"); return; }
+  const name=file.name||"ファイル"; const lower=name.toLowerCase();
+  const isImg=(file.type||"").startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|svg)$/.test(lower);
+  const isHtml=/\.(html?|xhtml)$/.test(lower) || file.type==="text/html";
+  const isJson=/\.json$/.test(lower) || file.type==="application/json";
+  if(!isImg && !isHtml && !isJson){ toast("対応していないファイル形式です（画像 / HTML / JSON）"); return; }
+  const reader=new FileReader();
+  reader.onerror=()=>toast("ファイルを読み込めませんでした");
+  reader.onload=()=>{
+    const result=reader.result;
+    proResetPreview();
+    const stage=document.getElementById("proPreviewStage");
+    if(isImg){
+      proPreviewKind="img";
+      document.getElementById("proPreviewImg").src=String(result);
+      stage.classList.add("show-img");
+    } else if(isHtml){
+      proPreviewKind="html";
+      document.getElementById("proPreviewFrame").srcdoc=String(result);
+      stage.classList.add("show-html");
+    } else {
+      proPreviewKind="json";
+      let parsed=null, ok=true;
+      try{ parsed=JSON.parse(String(result)); }catch(e){ ok=false; }
+      const pre=document.getElementById("proPreviewJson"); pre.innerHTML="";
+      if(ok){
+        const found=findJsonParams(parsed);
+        const note=document.createElement("div"); note.className="jsonNote";
+        note.textContent="📊 JSONバランスデータ： "+name+(found.length?"（調整パラメータ "+found.length+" 件を検出）":"（調整パラメータは見つかりませんでした）");
+        pre.appendChild(note);
+        const code=document.createElement("div"); code.textContent=JSON.stringify(parsed,null,2); pre.appendChild(code);
+        if(found.length){
+          const btn=document.createElement("button"); btn.type="button"; btn.className="btn primary";
+          btn.style.cssText="margin-top:10px;pointer-events:auto;width:auto;min-height:38px;padding:7px 12px;font-size:12.5px";
+          btn.textContent="🎚 この値を調整パネルに反映";
+          btn.onclick=()=>{ for(const [k,v] of found)P[k]=v; presetName=matchPreset(); refreshPanel(); updateSlotUi(); toast("🎚 JSONの値を調整パネルに反映しました"); };
+          pre.appendChild(btn);
+        }
+      } else {
+        pre.textContent="⚠️ JSONとして解析できませんでした。\n\n"+String(result).slice(0,20000);
+      }
+      stage.classList.add("show-json");
+    }
+    document.getElementById("proPreviewName").textContent="📂 "+name+"（PRO ジャイロ確認）";
+    proPreviewOpen=true;
+    document.getElementById("proPreview").classList.add("show");
+    updateProPreviewHud(); resize();
+  };
+  if(isImg) reader.readAsDataURL(file); else reader.readAsText(file);
+}
+function updateProPreviewHud(){
+  if(!proPreviewOpen)return;
+  const ring=document.getElementById("tiltRing"), ball=document.getElementById("tiltBall"), read=document.getElementById("proPreviewRead");
+  if(!ring||!ball||!read)return;
+  const R=Math.max(20,(ring.clientWidth||132)/2-18);
+  const x=Math.max(-1,Math.min(1,outTilt.x)), y=Math.max(-1,Math.min(1,outTilt.y));
+  ball.style.transform="translate("+(x*R).toFixed(1)+"px,"+(y*R).toFixed(1)+"px)";
+  const mag=Math.hypot(x,y);
+  const deg=(P.MAX_ANGLE*Math.min(1,mag)*180/Math.PI).toFixed(1);
+  read.textContent="傾き x="+x.toFixed(2)+" y="+y.toFixed(2)+" ・ "+Math.round(mag*100)+"% ("+deg+"°)";
+  if(proPreviewKind==="html"){
+    try{ const fr=document.getElementById("proPreviewFrame"); if(fr.contentWindow)fr.contentWindow.postMessage({type:"tiltotil-tilt",tiltX:x,tiltY:y,magnitude:mag,angleDeg:Number(deg)}, "*"); }catch(e){}
+  }
+}
+function bindProPreviewInput(){
+  const stage=document.getElementById("proPreviewStage"), ring=document.getElementById("tiltRing");
+  const start=(cx,cy)=>{ touch.active=true; touch.id="pro"; touch.sx=cx; touch.sy=cy; touch.x=cx; touch.y=cy; };
+  const move=(cx,cy)=>{ if(touch.active){ touch.x=cx; touch.y=cy; } };
+  const end=()=>{ touch.active=false; touch.id=null; };
+  stage.addEventListener("touchstart",(e)=>{
+    if(!proPreviewOpen)return;
+    if(proPreviewKind==="json" && e.target && e.target.closest && e.target.closest("#proPreviewJson"))return;
+    if(proPreviewKind==="html" && e.target && e.target.id==="proPreviewFrame")return;
+    const t=e.touches[0]; if(!t)return; start(t.clientX,t.clientY); e.preventDefault();
+  },{passive:false});
+  stage.addEventListener("touchmove",(e)=>{ if(!proPreviewOpen||!touch.active)return; const t=e.touches[0]; if(t){ move(t.clientX,t.clientY); } e.preventDefault(); },{passive:false});
+  stage.addEventListener("touchend",end); stage.addEventListener("touchcancel",end);
+  ring.addEventListener("touchstart",(e)=>{ if(!proPreviewOpen)return; const t=e.touches[0]; if(t){ start(t.clientX,t.clientY); } e.preventDefault(); },{passive:false});
+  ring.addEventListener("touchmove",(e)=>{ if(!proPreviewOpen||!touch.active)return; const t=e.touches[0]; if(t){ move(t.clientX,t.clientY); } e.preventDefault(); },{passive:false});
+  ring.addEventListener("touchend",end); ring.addEventListener("touchcancel",end);
+  let pd=false;
+  const mdown=(e)=>{
+    if(!proPreviewOpen)return; pd=true; start(e.clientX,e.clientY); e.preventDefault();
+  };
+  stage.addEventListener("mousedown",(e)=>{
+    if(!proPreviewOpen)return;
+    if(proPreviewKind==="json" && e.target && e.target.closest && e.target.closest("#proPreviewJson"))return;
+    if(proPreviewKind==="html" && e.target && e.target.id==="proPreviewFrame")return;
+    mdown(e);
+  });
+  ring.addEventListener("mousedown",mdown);
+  window.addEventListener("mousemove",(e)=>{ if(pd)move(e.clientX,e.clientY); });
+  window.addEventListener("mouseup",()=>{ if(pd){ pd=false; end(); } });
 }
 
 /* ------------------------- モード切替（調整／コース編集／遊ぶ） ------------------------- */
@@ -1360,6 +1721,7 @@ function boot(){
   resize();
   ballBuf=buildSphere(); discBuf=buildUnitDisc();
   try{ devMode = new URLSearchParams(location.search).get("dev")==="1"; }catch(e){ devMode=false; }
+  try{ proUnlocked = localStorage.getItem(PRO_KEY)==="1"; }catch(e){ proUnlocked=false; }
   buildPanel(); bindButtons();
   initialCourse=customFromLayout(makeLayout(SEEDS[0]), SEEDS[0]);
   custom=cloneCourse(initialCourse);
@@ -1369,7 +1731,7 @@ function boot(){
   L=layoutFromCustom(custom);
   staticBuf=uploadGeo(buildStatic(L)); staticBufCount=staticBuf.count;
   resetBall(); banner("",0);
-  refreshPanel(); updateEditorInfo(); setMode("play");
+  refreshPanel(); updateEditorInfo(); updateSlotUi(); setMode("play");
   if(loaded)toast("🔗 共有コースを読み込みました");
   else if(urlBad)toast("⚠️ このURLのコースは読み込めませんでした（初期コースを表示）");
   requestAnimationFrame(frame);

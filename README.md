@@ -79,7 +79,7 @@ Team IDはAppleの実際の10文字値、Bundle IDは承認済みの値に置き
 
 ## v5 実機フィードバック改善（2026-12-19 feat/v5-feedback-upgrade）
 
-- **Safari 重力迷路チューナー公開**：`https://signlinkjp.github.io/tiltotil-game/maze-tuner/`（`docs/maze-tuner/index.html`、GitHub Pages main /docs）。iPhone Safari のジャイロ許可（`DeviceOrientationEvent.requestPermission`）／画面タッチ傾けの両対応。`TILT_LIMIT_DEG`・`sensitivity`・`MAX_ANGLE`・`MAX_SPEED`・`ROLL_RESIST`・`tilt_response`・`linear_damp`・`angular_damp`・`friction`・`bounce` をスライダーでリアルタイム調整し、「Build 12 基準」「キビキビ基準（案）」プリセットを切替。📋数値を1タップでコピー。落とし穴・真ん中の丸穴（広めの部屋）・壁なし崖・ゴール入りの5×8迷路を本体と同じ物理式で再現。
+- **Safari 重力迷路チューナー公開**：`https://signlinkjp.github.io/tiltotil-game/maze-tuner/`（`docs/maze-tuner/index.html`、GitHub Pages main /docs）。iPhone Safari のジャイロ許可（`DeviceOrientationEvent.requestPermission`）／画面タッチ傾けの両対応。`TILT_LIMIT_DEG`・`sensitivity`・`MAX_ANGLE`・`MAX_SPEED`・`ROLL_RESIST`・`tilt_response`・`linear_damp`・`angular_damp`・`friction`・`bounce` をスライダーでリアルタイム調整し、「初期設定」「標準バランス」「キビキビ（案）」プリセットを切替。「💾 保存・呼び出し」で調整値＋コースを保存スロットに保存（無料2枠まで、`?dev=1`／PRO解放時は無制限。3枠目はPRO案内を表示）。📋数値を1タップでコピー。落とし穴・真ん中の丸穴（広めの部屋）・壁なし崖・ゴール入りの5×8迷路を本体と同じ物理式で再現。
 - **水運び**：縁（リム）近くまで満たし、少しの揺れでもこぼれる難易度に（`GLASS_FULL_DEPTH` 0.96→1.06、スロッシュばね・レートキック強化、溢れ速度 60→95）。大きく傾ける／急に振るとコップが倒れて逆さまになり（`glass_tipped` / `glass_tip` / `glass_tip_dir`）、水が一気にドバっと出て終了。
 - **動物の向き**：グラス運びの小動物（ウサギ・リス・子犬）が進行方向を頭に向けるよう `rotation.y` を修正（`-dir*PI/2`）。スキーの野生動物（キツネ・ウサギ・シカ）は向きを検証のうえテストで固定。
 - **傾け案内**：プレイ中の「実況ガイド」枠を撤去し、画面内に浮かぶ枠なしの大きな3D矢印（`scripts/guide_arrow_3d.gd`）だけに。安定=🟢 / 警告=🟡 / 危険（デタラメな傾き）=🔴。
