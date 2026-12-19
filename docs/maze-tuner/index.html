@@ -2,44 +2,1830 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#08121c">
-<meta name="robots" content="noindex">
-<title>T-maks Games — 近日公開</title>
+<title>TILTOTIL!! 重力迷路チューナー</title>
 <style>
-  *{box-sizing:border-box}
-  html,body{margin:0;padding:0;height:100%;background:#08121c;color:#e9f7fb;
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#08121c;color:#e9f7fb;
     font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
-    -webkit-text-size-adjust:100%}
-  body{display:flex;align-items:center;justify-content:center;
-    background:radial-gradient(circle at 50% 18%,#0f2a3a 0%,#08121c 62%);min-height:100%}
-  main{width:100%;max-width:520px;padding:calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 28px);text-align:center}
-  .badge{display:inline-block;margin:0 0 18px;padding:5px 14px;border:1px solid rgba(120,220,235,.45);border-radius:999px;
-    font-size:12px;font-weight:800;letter-spacing:.12em;color:#9fe8dc;background:rgba(6,16,26,.72)}
-  h1{margin:0 0 10px;font-size:28px;line-height:1.25;letter-spacing:.04em;font-weight:900;color:#f2fbff;
-    text-shadow:0 3px 14px rgba(0,0,0,.5)}
-  .soon{margin:0 0 18px;font-size:15px;font-weight:800;color:#ffe28a;letter-spacing:.08em}
-  p.lead{margin:0 auto 26px;max-width:360px;font-size:14px;line-height:1.85;color:#cfe7f0}
-  .links{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 0 26px}
-  .links a{display:inline-block;min-height:44px;line-height:1.4;padding:11px 18px;border-radius:14px;
-    border:1px solid rgba(120,220,235,.45);background:rgba(8,22,34,.82);color:#e9f7fb;
-    font-size:13.5px;font-weight:700;text-decoration:none;max-width:100%;word-break:break-all}
-  .links a.primary{background:linear-gradient(180deg,#1aa58f,#0d6f63);border-color:#8df5e4;color:#fff}
-  .links a:active{transform:scale(.98)}
-  footer{font-size:11px;color:#7fa3b1;line-height:1.7}
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #ui{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;
+    padding:calc(env(safe-area-inset-top) + 6px) 10px calc(env(safe-area-inset-bottom) + 8px);pointer-events:none}
+  button{pointer-events:auto;touch-action:manipulation;font-family:inherit}
+  #top{display:flex;flex-direction:column;gap:4px}
+  #brand{font-weight:800;font-size:15px;letter-spacing:.03em;text-shadow:0 2px 6px #000a;display:flex;align-items:center;gap:8px}
+  #brand small{font-weight:700;font-size:12px;color:#9fe8dc;letter-spacing:.02em}
+  #stats{display:flex;gap:8px;align-items:center;font-size:13px}
+  .pill{background:rgba(6,16,26,.72);border:1px solid rgba(120,220,235,.35);border-radius:999px;padding:5px 11px;font-weight:700}
+  #timer{font-variant-numeric:tabular-nums;color:#c9f6ee}
+  #status{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#dff3ff}
+  #tiltRead{font-variant-numeric:tabular-nums;color:#9fc7d4;font-size:11px}
+  #bottom{display:flex;flex-direction:column;gap:6px}
+  #actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .btn{border:1px solid rgba(120,220,235,.45);background:rgba(8,22,34,.82);color:#e9f7fb;border-radius:14px;
+    padding:9px 12px;font-size:13px;font-weight:700;min-height:40px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .btn.on{background:rgba(20,110,96,.9);border-color:#7ff0dc;color:#fff}
+  .btn.primary{background:linear-gradient(180deg,#1aa58f,#0d6f63);border-color:#8df5e4;color:#fff;font-size:14px;padding:10px 14px}
+  .btn:disabled{opacity:.45}
+  .btn.close{background:linear-gradient(180deg,#ffa13d,#e2541a);border-color:#ffd9a8;color:#fff;font-size:15px;font-weight:900;
+    padding:10px 16px;min-height:44px;box-shadow:0 3px 12px rgba(255,140,60,.45);letter-spacing:.02em}
+  .btn.close:active{transform:scale(.97)}
+  .btn.closeMode{background:linear-gradient(180deg,#ffa13d,#e2541a);border-color:#ffd9a8;color:#fff;
+    box-shadow:0 0 0 2px rgba(255,200,120,.35), 0 3px 12px rgba(255,140,60,.45)}
+  #panel,#editor{pointer-events:auto;background:rgba(6,15,25,.95);border:1px solid rgba(120,220,235,.3);border-radius:16px;
+    padding:0 10px 10px;max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;touch-action:pan-y}
+  #panel.open,#editor.open{display:block}
+  #panelHead,#editorHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin:0 -10px 8px;padding:8px 10px;background:#060f19;border-bottom:1px solid rgba(120,220,235,.22);
+    border-radius:15px 15px 0 0}
+  #panelTitle,#editorTitle{font-size:12px;font-weight:800;color:#9fe8dc;letter-spacing:.04em}
+  #editorHint{font-size:11px;color:#a9d4e0;line-height:1.4;margin:0 2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #editorHint b{color:#ffe28a}
+  #editorTools{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  #editorTools .btn{min-height:36px;padding:6px 4px;font-size:12px;border-radius:12px;white-space:nowrap}
+  #editorInfo{font-size:11px;color:#93b9c6;margin-top:6px;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #editor.open{padding-bottom:8px}
+  #editor #editorHead{margin-bottom:6px;padding:6px 10px}
+  #editor #editorHead .btn.close{min-height:40px;padding:8px 12px;font-size:14px}
+  #shareOut{display:none;margin-top:6px;padding:6px 8px;border:1px solid rgba(120,220,235,.3);border-radius:10px;background:rgba(4,12,20,.8);
+    font-size:11px;color:#bfe9ff;word-break:break-all;-webkit-user-select:text;user-select:text;line-height:1.4}
+  #shareOut.show{display:block}
+  #modebar{pointer-events:auto;display:flex;gap:4px;background:rgba(6,16,26,.82);border:1px solid rgba(120,220,235,.3);
+    border-radius:16px;padding:4px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #modebar .tab{flex:1;min-height:44px;padding:8px 4px;border-radius:12px;border:1px solid transparent;background:transparent;
+    color:#cfeef7;font-size:13px;font-weight:800;font-family:inherit}
+  #modebar .tab.on{background:linear-gradient(180deg,#1aa58f,#0d6f63);border-color:#8df5e4;color:#fff;box-shadow:0 2px 8px rgba(30,200,170,.35)}
+  #modebar .tab:active{transform:scale(.97)}
+  #btnPro{font-size:12px}
+  .modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(2,8,14,.74);
+    pointer-events:auto;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  .modal.show{display:flex}
+  #proModal{z-index:46}
+  #slotsModal{z-index:40}
+  .modalCard{width:100%;max-width:340px;background:#071521;border:1px solid rgba(120,220,235,.45);border-radius:18px;padding:16px 16px 14px;
+    box-shadow:0 12px 40px rgba(0,0,0,.6);color:#e9f7fb}
+  .modalCard h3{margin:0 0 8px;font-size:15px;color:#9fe8dc;letter-spacing:.02em}
+  .modalCard p{margin:0 0 8px;font-size:12.5px;line-height:1.65;color:#d6eef5}
+  .modalCard .soon{display:inline-block;margin:2px 0 8px;padding:5px 10px;border-radius:999px;background:rgba(255,170,60,.16);
+    border:1px solid #ffb45a;color:#ffd9a0;font-weight:800;font-size:12.5px}
+  .modalCard .small{font-size:11.5px;color:#9fb9c6}
+  .modalCard .btn{width:100%;margin-top:4px;min-height:44px}
+  #slotsModal .modalCard{max-width:360px;max-height:80vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #slotsHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  #slotsHead h3{margin:0}
+  #slotsHead .btn{width:auto;margin-top:0;min-height:34px;padding:5px 10px;font-size:12px}
+  #slotStatus{font-size:12px;color:#9fe8dc;font-weight:700;margin:0 0 8px;line-height:1.5}
+  #slotNewRow{display:flex;gap:6px;margin-bottom:8px}
+  #slotName{flex:1;min-width:0;background:rgba(4,12,20,.9);border:1px solid rgba(120,220,235,.4);border-radius:10px;
+    color:#e9f7fb;padding:8px 10px;font-size:13px;font-family:inherit;-webkit-user-select:text;user-select:text}
+  #slotNewRow .btn{width:auto;margin-top:0;min-height:40px;padding:8px 12px;font-size:12.5px;white-space:nowrap}
+  #slotList{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+  .slotEmpty{font-size:12px;color:#93b9c6;text-align:center;padding:10px 4px;border:1px dashed rgba(120,220,235,.3);border-radius:12px}
+  .slotRow{display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid rgba(120,220,235,.3);border-radius:12px;background:rgba(4,12,20,.65)}
+  .slotRow .slotTop{display:flex;gap:6px;align-items:center}
+  .slotRow input.slotName{flex:1;min-width:0;background:rgba(10,26,38,.9);border:1px solid rgba(120,220,235,.3);border-radius:9px;
+    color:#e9f7fb;padding:6px 8px;font-size:13px;font-weight:700;font-family:inherit;-webkit-user-select:text;user-select:text}
+  .slotRow .slotMeta{font-size:10.5px;color:#93b9c6;font-variant-numeric:tabular-nums}
+  .slotRow .slotBtns{display:flex;flex-wrap:wrap;gap:5px}
+  .slotRow .btn{width:auto;margin-top:0;flex:1;min-height:34px;padding:5px 6px;font-size:11.5px;border-radius:10px;white-space:nowrap}
+  .slotRow .btn.warn{border-color:#ffb45a;color:#ffd9a0}
+  #slotNote{font-size:11px;color:#9fb9c6;margin:0}
+  #slotsBar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+  #slotsBar .btn{flex:1 1 100%;min-height:38px;font-size:12.5px}
+  #editorTools #btnSlotsEdit,#editorTools #btnProLoadEdit{grid-column:1 / span 2}
+  #proPreview{position:fixed;inset:0;z-index:30;display:none;background:#08121c}
+  #proPreview.show{display:flex;flex-direction:column}
+  #proPreviewBar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:rgba(6,15,25,.96);border-bottom:1px solid rgba(120,220,235,.3);z-index:33}
+  #proPreviewName{font-size:12px;font-weight:800;color:#9fe8dc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+  #proPreviewBar .btn{flex:0 0 auto;min-height:40px;padding:7px 10px;font-size:12.5px}
+  #proPreviewStage{position:relative;flex:1;min-height:0;overflow:auto;background:#08121c;display:flex;align-items:center;justify-content:center}
+  #proPreviewStage img{display:none;max-width:100%;max-height:100%;object-fit:contain}
+  #proPreviewStage.show-img img{display:block}
+  #proPreviewFrame{display:none;width:100%;height:100%;border:0;background:#fff}
+  #proPreviewStage.show-html #proPreviewFrame{display:block}
+  #proPreviewJson{display:none;margin:0;padding:12px 12px 200px;width:100%;height:100%;overflow:auto;font-size:12px;line-height:1.5;color:#d6eef5;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace}
+  #proPreviewStage.show-json #proPreviewJson{display:block}
+  #proPreviewJson .jsonNote{color:#9fe8dc;font-weight:800;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;margin-bottom:8px;white-space:normal}
+  #proPreviewEmpty{display:flex;font-size:12.5px;color:#93b9c6;padding:20px;text-align:center}
+  #proPreviewStage.show-img #proPreviewEmpty,#proPreviewStage.show-html #proPreviewEmpty,#proPreviewStage.show-json #proPreviewEmpty{display:none}
+  #proPreviewHud{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 46px);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:34}
+  #tiltRing{width:132px;height:132px;border-radius:50%;border:2px solid rgba(120,220,235,.8);background:rgba(6,15,25,.55);position:relative;box-shadow:0 4px 16px rgba(0,0,0,.5);touch-action:none;-webkit-user-select:none;user-select:none}
+  #tiltRing:before{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;border:1px solid rgba(120,220,235,.55)}
+  #tiltBall{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9fe8dc 45%,#1aa58f);box-shadow:0 0 12px rgba(80,240,210,.6);will-change:transform;pointer-events:none}
+  #proPreviewRead{font-size:11px;font-weight:700;color:#dff3ff;background:rgba(6,16,26,.85);border:1px solid rgba(120,220,235,.35);border-radius:999px;padding:4px 9px;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+  #proPreviewHint{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:33;font-size:10.5px;color:#9fb9c6;background:rgba(6,16,26,.75);border-radius:12px;padding:4px 9px;pointer-events:none;max-width:calc(100vw - 170px);line-height:1.35}
+  .slotLimitMsg{margin:0 0 8px;padding:7px 9px;border-radius:10px;background:rgba(255,170,60,.16);border:1px solid #ffb45a;
+    color:#ffd9a0;font-weight:800;font-size:12.5px;line-height:1.5}
+  #presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  #presets .btn{min-height:36px;padding:6px 10px;font-size:12px}
+  #presets .btn.on{background:rgba(160,110,20,.85);border-color:#ffd66a}
+  .row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:5px 2px;border-bottom:1px solid rgba(120,200,220,.12)}
+  .row .nm{font-size:12px;font-weight:700;color:#cfeef7}
+  .row .val{font-size:12px;font-variant-numeric:tabular-nums;color:#ffe28a;font-weight:700;text-align:right}
+  .row input[type=range]{grid-column:1 / span 2;width:100%;height:28px;margin:0;accent-color:#48e0c8;touch-action:pan-x}
+  .note{font-size:11px;color:#93b9c6;margin:6px 2px 0;line-height:1.45}
+  #legalFooter{pointer-events:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 10px;
+    font-size:10.5px;line-height:1.4;color:#8fb4c2;padding-top:1px;text-shadow:0 1px 3px rgba(0,0,0,.65)}
+  #legalFooter a{color:#9fe8dc;text-decoration:underline;text-underline-offset:2px;padding:3px 2px}
+  .modalCard .legalLine{font-size:11px;color:#9fb9c6;margin:8px 0 8px;line-height:1.55}
+  .modalCard .legalLine a{color:#9fe8dc;text-decoration:underline;text-underline-offset:2px}
+  #proModal .modalCard{max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .modalCard .btnLink{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;line-height:1.25}
+  .modalCard .price{margin:2px 0 6px;font-size:14px;font-weight:900;color:#ffe28a;line-height:1.5}
+  .modalCard .price small{display:block;margin-top:2px;font-size:11px;font-weight:700;color:#9fb9c6}
+  .modalCard .owned{display:none;margin:2px 0 8px;padding:6px 9px;border-radius:10px;background:rgba(20,110,96,.35);border:1px solid #7ff0dc;color:#c9fff4;font-weight:800;font-size:12px;line-height:1.5}
+  .modalCard .owned.show{display:block}
+  .inviteBox{margin:8px 0 6px;border:1px solid rgba(120,220,235,.28);border-radius:12px;background:rgba(4,12,20,.55);padding:0 10px}
+  .inviteBox summary{cursor:pointer;font-size:12px;font-weight:800;color:#9fe8dc;padding:9px 0;list-style:none;outline:none;-webkit-user-select:none;user-select:none}
+  .inviteBox summary::-webkit-details-marker{display:none}
+  .inviteBox summary:before{content:"▸ ";color:#8ff0e0}
+  .inviteBox[open] summary:before{content:"▾ "}
+  .inviteRow{display:flex;gap:6px;margin:0 0 6px}
+  #inviteCode{flex:1;min-width:0;background:rgba(4,12,20,.9);border:1px solid rgba(120,220,235,.4);border-radius:10px;color:#e9f7fb;padding:8px 10px;font-size:13px;font-family:inherit;-webkit-user-select:text;user-select:text;text-transform:uppercase}
+  #btnInviteApply{width:auto;margin-top:0;min-height:40px;padding:8px 12px;font-size:12.5px;white-space:nowrap;flex:0 0 auto}
+  .inviteMsg{font-size:11px;margin:0 0 8px;color:#9fb9c6;min-height:0}
+  .inviteMsg.err{color:#ffb1a1}
+  #toast{position:fixed;left:50%;top:18%;width:max-content;transform:translateX(-50%) translateY(-8px);background:rgba(10,40,36,.96);
+    border:1px solid #7ff0dc;border-radius:14px;padding:10px 16px;font-size:13px;font-weight:700;color:#eafffb;
+    opacity:0;transition:opacity .18s, transform .18s;pointer-events:none;z-index:60;max-width:88vw;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-size:30px;font-weight:900;
+    color:#fff;text-shadow:0 3px 14px #000, 0 0 26px rgba(80,240,210,.5);opacity:0;transition:opacity .15s;pointer-events:none;z-index:15;text-align:center;white-space:nowrap}
+  #banner small{display:block;font-size:15px;color:#9ff3e2;margin-top:4px}
+  #banner.show{opacity:1}
 </style>
 </head>
 <body>
-<main>
-  <p class="badge">COMING SOON</p>
-  <h1>T-maks Games</h1>
-  <p class="soon">近日公開</p>
-  <p class="lead">個人開発者向けの Web ツール・デジタルコンテンツを準備中です。<br>公開まで今しばらくお待ちください。</p>
-  <div class="links">
-    <a class="primary" href="mailto:t.maks.ts@gmail.com">お問い合わせ：t.maks.ts@gmail.com</a>
-    <a href="tokushoho.html">特定商取引法に基づく表記</a>
+<canvas id="gl"></canvas>
+<div id="ui">
+  <div id="top">
+    <div id="brand">TILTOTIL!! <small>重力迷路チューナー</small></div>
+    <div id="stats">
+      <span class="pill" id="timer">35.0s</span>
+      <span class="pill" id="status">「ジャイロで遊ぶ」をタップ</span>
+    </div>
+    <div id="tiltRead"></div>
   </div>
-  <footer>運営：T-maks Games<br>© T-maks Games</footer>
-</main>
+  <div id="bottom">
+    <div id="panel">
+      <div id="panelHead">
+        <span id="panelTitle">調整パラメータ</span>
+        <button class="btn close" id="btnPanelClose" type="button">✕ 閉じて試遊</button>
+      </div>
+      <div id="presets"></div>
+      <div id="slotsBar">
+        <button class="btn" id="btnSlotsAdjust" type="button">💾 保存・呼び出し</button>
+        <button class="btn" id="btnProLoadAdjust" type="button" style="display:none">📂 データ・画面読込テスト（PRO）</button>
+      </div>
+      <div id="sliders"></div>
+      <p class="note" id="panelNote">※ 数値は『TILTOTIL!!』の重力迷路と同じ変数名です。「📋 数値をコピー」で今の値をコピーしてチャットにそのまま送れます。</p>
+    </div>
+    <div id="editor">
+      <div id="editorHead">
+        <span id="editorTitle">🛠 コース編集</span>
+        <button class="btn close" id="btnEditClose" type="button">✕ 閉じて試遊</button>
+      </div>
+      <div id="editorHint"><b>線</b>=壁の開通/設置 ／ <b>セル</b>=落とし穴 ／ <b>外周</b>=抜ける壁（崖）</div>
+      <div id="editorTools">
+        <button class="btn" id="btnRandom" type="button">🎲 ランダム生成</button>
+        <button class="btn" id="btnResetCourse" type="button">↩️ 初期コースに戻す</button>
+        <button class="btn" id="btnClearWalls" type="button">🧹 壁を全部消す（更地）</button>
+        <button class="btn primary" id="btnShare" type="button">🔗 コースURLをコピー</button>
+        <button class="btn" id="btnSlotsEdit" type="button">💾 保存・呼び出し</button>
+        <button class="btn" id="btnProLoadEdit" type="button" style="display:none">📂 データ・画面読込テスト（PRO）</button>
+      </div>
+      <div id="editorInfo"></div>
+      <div id="shareOut"></div>
+    </div>
+    <div id="actions">
+      <button class="btn primary" id="btnGyro">📱 ジャイロで遊ぶ</button>
+      <button class="btn" id="btnTouch">👆 タッチで傾ける</button>
+      <button class="btn" id="btnRecal">基準リセット</button>
+      <button class="btn" id="btnRestart">やり直し</button>
+      <button class="btn" id="btnCopy">📋 数値をコピー</button>
+      <button class="btn" id="btnPro" type="button">📦 実装用データ＆コード出力（PRO）</button>
+    </div>
+    <div id="modebar">
+      <button class="tab" id="tabAdjust" data-mode="adjust" type="button">🎚 調整</button>
+      <button class="tab" id="tabEdit" data-mode="edit" type="button">🛠 コース編集</button>
+      <button class="tab on" id="tabPlay" data-mode="play" type="button">▶ 遊ぶ</button>
+    </div>
+    <div id="legalFooter">
+      <span>運営：T-maks Games</span>
+      <a href="tokushoho.html" id="linkTokushoho" target="_blank" rel="noopener">特定商取引法に基づく表記</a>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="banner"></div>
+<div id="proModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="proTitle">
+  <div class="modalCard">
+    <h3 id="proTitle">⭐ PRO 機能のご案内</h3>
+    <p id="proSlotMsg" class="slotLimitMsg" style="display:none">⭐ 3つ以上の保存（無制限）は PRO 機能です</p>
+    <p><b>実装データ＆コード出力 ＋ コース・設定の無制限保存</b> が使える <b>PRO機能</b> です。</p>
+    <p class="small">・Godot / Unity / Web JS の実装コード＆コースJSONの書き出し<br>・保存スロット（調整値＋コース）の無制限保存・呼び出し<br>・📱 マイ画面・データ読込＆ジャイロ確認（HTML / 画像 / JSON を読み込んで実機ジャイロをテスト）</p>
+    <p class="owned" id="proOwned">✅ この端末ではPRO版は解放済みです</p>
+    <p class="price" id="proPrice">12月31日まで公開記念 ¥500（通常 ¥980・買い切り）<small>📱 iPhone Safari / Android Chrome 対応・買い切り（追加料金なし）</small></p>
+    <a class="btn primary btnLink" id="btnProBuy" href="https://buy.stripe.com/cNi00l1Pacueb9F02S9ws00" target="_blank" rel="noopener">⭐ ¥500でPRO版を購入する（Stripe）</a>
+    <p class="small" id="proBuyNote">決済ページ（Stripe）でお支払い後、この画面に戻るとPRO機能が自動で解放されます。保存スロットは無料版でも 2 枠まで使えます。</p>
+    <details class="inviteBox" id="inviteBox">
+      <summary>🔑 招待コードをお持ちの方</summary>
+      <div class="inviteRow">
+        <input id="inviteCode" type="text" placeholder="招待コードを入力" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="招待コード">
+        <button class="btn" id="btnInviteApply" type="button">適用</button>
+      </div>
+      <p class="inviteMsg" id="inviteMsg"></p>
+    </details>
+    <p class="legalLine">運営：T-maks Games ／ <a href="tokushoho.html" id="linkTokushohoPro" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p>
+    <button class="btn" id="btnProClose" type="button">閉じる</button>
+  </div>
+</div>
+<div id="slotsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="slotsTitle">
+  <div class="modalCard">
+    <div id="slotsHead">
+      <h3 id="slotsTitle">💾 保存・呼び出し</h3>
+      <button class="btn" id="btnSlotsClose" type="button">✕ 閉じる</button>
+    </div>
+    <p id="slotStatus"></p>
+    <div id="slotNewRow">
+      <input id="slotName" type="text" maxlength="20" placeholder="名前（例: 案1）" autocomplete="off" aria-label="保存名">
+      <button class="btn primary" id="btnSlotSave" type="button">💾 新規保存</button>
+    </div>
+    <div id="slotList"></div>
+    <p class="small" id="slotNote">保存内容：現在の調整パラメータ＋コース（壁・穴・崖）。この端末のブラウザに保存されます。</p>
+  </div>
+</div>
+<div id="proPreview" role="dialog" aria-modal="true" aria-label="データ・画面読込テスト（PRO）">
+  <div id="proPreviewBar">
+    <span id="proPreviewName">📂 データ・画面読込テスト（PRO）</span>
+    <button class="btn" id="btnProGyro" type="button">📱 ジャイロ</button>
+    <button class="btn close" id="btnProRevert" type="button">↩️ 元に戻す</button>
+  </div>
+  <div id="proPreviewStage">
+    <img id="proPreviewImg" alt="読み込んだ画像">
+    <iframe id="proPreviewFrame" sandbox="allow-scripts" title="読み込んだHTML"></iframe>
+    <pre id="proPreviewJson"></pre>
+    <div id="proPreviewEmpty">画像 / 単一HTML / JSON を読み込むとここに表示されます</div>
+  </div>
+  <div id="proPreviewHud">
+    <div id="tiltRing"><div id="tiltBall"></div></div>
+    <div id="proPreviewRead">傾き x=0.00 y=0.00</div>
+  </div>
+  <div id="proPreviewHint">画面やリングをドラッグで傾けテスト／📱ジャイロで実機テスト</div>
+</div>
+<input type="file" id="proFileInput" accept="image/*,.html,.htm,.json,application/json,text/html" hidden>
+<script>
+"use strict";
+/* =====================================================================
+   TILTOTIL!! 重力迷路チューナー
+   iPhone Safari で実機の傾き（DeviceOrientation）またはタッチで、
+   ゲーム本体と同じ物理パラメータをスライダーで変えながら転がり方を確認するページ。
+   物理・迷路生成は Godot 版（scripts/maze_ball.gd / maze_layout.gd / motion.gd）の移植。
+   ===================================================================== */
+
+/* ------------------------- パラメータ定義 ------------------------- */
+const BUILD12 = { TILT_LIMIT_DEG:16.0, sensitivity:1.00, MAX_ANGLE:0.76, MAX_SPEED:7.4, ROLL_RESIST:0.12,
+  tilt_response:22.0, linear_damp:0.070, angular_damp:0.040, friction:0.96, bounce:0.16 };
+const SNAPPY = { TILT_LIMIT_DEG:12.0, sensitivity:1.15, MAX_ANGLE:0.95, MAX_SPEED:9.4, ROLL_RESIST:0.05,
+  tilt_response:30.0, linear_damp:0.035, angular_damp:0.020, friction:0.92, bounce:0.12 };
+// 初期設定：標準のデフォルト値（以前の既定値をそのまま維持）
+const INITIAL = { TILT_LIMIT_DEG:30.0, sensitivity:1.50, MAX_ANGLE:1.30, MAX_SPEED:12.0, ROLL_RESIST:0.16,
+  tilt_response:40.0, linear_damp:0.120, angular_damp:0.085, friction:1.20, bounce:0.40 };
+const PRESETS = {
+  initial:{ label:"初期設定", values:INITIAL },
+  standard:{ label:"標準バランス", values:BUILD12 },
+  snappy:{ label:"キビキビ（案）", values:SNAPPY }
+};
+const SLIDERS = [
+  { k:"TILT_LIMIT_DEG", label:"傾き上限 TILT_LIMIT_DEG", min:8, max:30, step:0.5, fmt:v=>v.toFixed(1)+"°" },
+  { k:"sensitivity",    label:"感度 sensitivity",        min:0.6, max:1.5, step:0.05, fmt:v=>v.toFixed(2) },
+  { k:"MAX_ANGLE",      label:"最大傾斜 MAX_ANGLE",       min:0.30, max:1.30, step:0.01, fmt:v=>v.toFixed(2)+" rad ("+(v*180/Math.PI).toFixed(1)+"°)" },
+  { k:"MAX_SPEED",      label:"最高速度 MAX_SPEED",       min:2.0, max:12.0, step:0.1, fmt:v=>v.toFixed(1)+" m/s" },
+  { k:"ROLL_RESIST",    label:"転がり抵抗 ROLL_RESIST",   min:0, max:0.60, step:0.01, fmt:v=>v.toFixed(2) },
+  { k:"tilt_response",  label:"傾き応答 tilt_response",   min:4, max:40, step:0.5, fmt:v=>v.toFixed(1) },
+  { k:"linear_damp",    label:"空気抵抗 linear_damp",     min:0, max:0.40, step:0.005, fmt:v=>v.toFixed(3) },
+  { k:"angular_damp",   label:"回転減衰 angular_damp",    min:0, max:0.40, step:0.005, fmt:v=>v.toFixed(3) },
+  { k:"friction",       label:"床の摩擦 friction",        min:0.10, max:1.20, step:0.01, fmt:v=>v.toFixed(2) },
+  { k:"bounce",         label:"壁の反発 bounce",          min:0, max:0.40, step:0.01, fmt:v=>v.toFixed(2) }
+];
+const P = Object.assign({}, INITIAL);
+let presetName = "initial";
+// 通常表示用の大雑把な４軸（言葉＋バー）。正確な変数名・数値は ?dev=1 の開発者モードだけに出す。
+const COARSE_AXES = [
+  { key:"react",  label:"反応の敏感さ",   words:["ゆるめ","標準","キビキビ"], params:{ TILT_LIMIT_DEG:[30.0,12.0], sensitivity:[0.60,1.50], tilt_response:[4.0,40.0] } },
+  { key:"speed",  label:"転がりスピード", words:["ゆっくり","普通","速い"], params:{ MAX_SPEED:[4.0,12.0], MAX_ANGLE:[0.45,1.30], friction:[0.85,1.20] } },
+  { key:"weight", label:"重さ・減速",     words:["軽い","標準","重め"],   params:{ ROLL_RESIST:[0.04,0.45], linear_damp:[0.025,0.25], angular_damp:[0.015,0.20] } },
+  { key:"bounce", label:"跳ね返り",       words:["弱","中","強"],         params:{ bounce:[0.02,0.40] } }
+];
+const coarseEls={};
+
+/* 入力共通のフィルタ定数（scripts/motion.gd） */
+const DEADZONE_ENTER = 0.028, DEADZONE_EXIT = 0.012;
+const OUTPUT_RISE_RATE = 46.0, OUTPUT_FALL_RATE = 34.0;
+const CALIBRATION_SAMPLES = 34;
+
+/* ------------------------- 迷路（scripts/maze_layout.gd の移植 v5） ------------------------- */
+const COLS=5, ROWS=8, CELL=1.78, WIDTH=COLS*CELL, DEPTH=ROWS*CELL, WALL=0.24, HEIGHT=0.61, RADIUS=0.32;
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
+const START=[0,ROWS-1], GOAL=[COLS-1,0];
+const HOLE_RADIUS=0.36, HOLE_OFFSET=0.62, CENTER_HOLE_RADIUS=0.40, HOLE_TRIGGER=0.24;
+const GOAL_RADIUS=0.48, ROUND_DURATION=35.0;
+
+function makeRng(seed){ let a=(seed>>>0)||1; return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function makeLayout(seed){
+  const rnd=makeRng(seed);
+  const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+  const rf=(a,b)=>a+rnd()*(b-a);
+  const L={seed, openings:new Array(COLS*ROWS).fill(0), wallRuns:[], holes:[], zones:[], room:null, path:[]};
+  const ix=(c)=>c[1]*COLS+c[0];
+  const valid=(c)=>c[0]>=0&&c[0]<COLS&&c[1]>=0&&c[1]<ROWS;
+  const center=(c)=>[(c[0]+0.5)*CELL-WIDTH*0.5, (c[1]+0.5)*CELL-DEPTH*0.5];
+  L.center=center; L.valid=valid;
+  const openEdge=(c,d)=>{ const n=[c[0]+DIRS[d][0],c[1]+DIRS[d][1]]; if(!valid(n))return; L.openings[ix(c)]|=1<<d; L.openings[ix(n)]|=1<<((d+2)%4); };
+  const isOpen=(c,d)=>valid(c)&&((L.openings[ix(c)]>>d)&1)!==0;
+  L.isOpen=isOpen;
+  L.shortest=function(start,target){
+    if(!valid(start)||!valid(target))return [];
+    const prev=new Array(COLS*ROWS).fill(-1); const q=[start]; prev[ix(start)]=ix(start); let k=0;
+    while(k<q.length){ const c=q[k++]; if(c[0]===target[0]&&c[1]===target[1])break;
+      for(let d=0;d<4;d++){ const n=[c[0]+DIRS[d][0],c[1]+DIRS[d][1]]; if(valid(n)&&isOpen(c,d)&&prev[ix(n)]<0){prev[ix(n)]=ix(c);q.push(n);} } }
+    if(prev[ix(target)]<0)return [];
+    const out=[]; let n=target;
+    while(!(n[0]===start[0]&&n[1]===start[1])){ out.unshift(n); const p=prev[ix(n)]; n=[p%COLS,Math.floor(p/COLS)]; }
+    out.unshift(start); return out;
+  };
+  L.inZone=(side,idx)=>L.zones.some(z=>z.side===side&&idx>=z.from&&idx<=z.to);
+  L.boundaryZone=(cell,d)=>{ if(valid([cell[0]+DIRS[d][0],cell[1]+DIRS[d][1]]))return false;
+    if(d===0)return L.inZone("top",cell[0]); if(d===2)return L.inZone("bottom",cell[0]);
+    if(d===3)return L.inZone("left",cell[1]); if(d===1)return L.inZone("right",cell[1]); return false; };
+  const hwall=(x,y)=>{ if(y===0)return !L.inZone("top",x); if(y===ROWS)return !L.inZone("bottom",x); return !isOpen([x,y],0); };
+  const vwall=(x,y)=>{ if(x===0)return !L.inZone("left",y); if(x===COLS)return !L.inZone("right",y); return !isOpen([x,y],3); };
+  // --- spanning tree + loops
+  const visited=new Array(COLS*ROWS).fill(0); const stack=[START]; visited[ix(START)]=1;
+  while(stack.length){ const c=stack[stack.length-1]; const cand=[];
+    for(let d=0;d<4;d++){ const n=[c[0]+DIRS[d][0],c[1]+DIRS[d][1]]; if(valid(n)&&!visited[ix(n)])cand.push(d); }
+    if(!cand.length){stack.pop();continue;}
+    const ch=cand[ri(0,cand.length-1)]; const n=[c[0]+DIRS[ch][0],c[1]+DIRS[ch][1]];
+    openEdge(c,ch); visited[ix(n)]=1; stack.push(n); }
+  const closed=[]; for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)for(const d of [1,2]){ if(valid([x+DIRS[d][0],y+DIRS[d][1]])&&!isOpen([x,y],d))closed.push([x,y,d]); }
+  L.path=L.shortest(START,GOAL);
+  let extra=0;
+  while(closed.length&&(extra<3||L.path.length>20)){ const i=ri(0,closed.length-1); const e=closed.splice(i,1)[0]; openEdge([e[0],e[1]],e[2]); extra++; L.path=L.shortest(START,GOAL); }
+  L.extraOpenings=extra;
+  // --- hazards
+  const sideName = ri(0,1)===0 ? "right":"left";
+  const row=ri(2,ROWS-3); const span=rf(0,1)<0.45?1:0;
+  L.zones.push({side:sideName, from:row, to:row+span});
+  if(ri(0,1)===0){ const bx=ri(1,COLS-1); L.zones.push({side:"bottom",from:bx,to:bx}); }
+  else { const tx=ri(0,COLS-2); L.zones.push({side:"top",from:tx,to:tx}); }
+  const zoneCells={};
+  for(const z of L.zones){ for(let zi=z.from; zi<=z.to; zi++){
+    if(z.side==="left")zoneCells["0,"+zi]=true; else if(z.side==="right")zoneCells[(COLS-1)+","+zi]=true;
+    else if(z.side==="top")zoneCells[zi+",0"]=true; else zoneCells[zi+","+(ROWS-1)]=true; } }
+  const zc=(c)=>!!zoneCells[c[0]+","+c[1]];
+  const dirBetween=(a,b)=>{ const dd=[b[0]-a[0],b[1]-a[1]]; for(let d=0;d<4;d++)if(DIRS[d][0]===dd[0]&&DIRS[d][1]===dd[1])return d; return -1; };
+  // v5: 広めの部屋（膨らみ）＋真ん中の丸い落とし穴
+  function roomFree(c,i){ if(zc(c))return []; const used=[dirBetween(L.path[i-1],c),dirBetween(c,L.path[i+1])]; if(used[0]<0||used[1]<0)return [];
+    const out=[]; for(let d=0;d<4;d++){ if(used.includes(d))continue; if(valid([c[0]+DIRS[d][0],c[1]+DIRS[d][1]]))out.push(d); } return out; }
+  {
+    const strict=[], relaxed=[]; const path=L.path;
+    for(let i=2;i<path.length-2;i++){ const c=path[i]; if(roomFree(c,i).length<2)continue;
+      let interior=true, nearZone=false;
+      for(let d=0;d<4;d++){ const n=[c[0]+DIRS[d][0],c[1]+DIRS[d][1]]; if(!valid(n))interior=false; if(zc(n))nearZone=true; }
+      if(interior&&!nearZone)strict.push(i); relaxed.push(i); }
+    let done=false;
+    for(const cands of [strict.slice(), relaxed.slice()]){
+      let tries=0;
+      while(cands.length&&tries<12&&!done){ tries++;
+        const ci=cands[ri(0,cands.length-1)]; const c=path[ci]; const free=roomFree(c,ci).slice(0,2);
+        const nbrs=free.map(d=>[c[0]+DIRS[d][0],c[1]+DIRS[d][1]]);
+        const saved=[L.openings[ix(c)], ...nbrs.map(n=>L.openings[ix(n)])];
+        for(const d of free)openEdge(c,d);
+        const np=L.shortest(START,GOAL);
+        if(np.length>=12){ L.path=np; const cen=center(c);
+          L.holes.push({cell:c, x:cen[0], z:cen[1], radius:CENTER_HOLE_RADIUS, center:true});
+          L.room={cell:c, openDirs:free}; done=true;
+        } else { L.openings[ix(c)]=saved[0]; nbrs.forEach((n,k)=>{L.openings[ix(n)]=saved[k+1];}); cands.splice(cands.indexOf(ci),1); }
+      }
+      if(done)break;
+    }
+  }
+  // --- 半分寄せの落とし穴（v4 と同じ）
+  {
+    const path=L.path; const onPath={}; path.forEach(c=>onPath[c[0]+","+c[1]]=true);
+    const adjacentRoom=(c)=>!!L.room&&(Math.abs(c[0]-L.room.cell[0])+Math.abs(c[1]-L.room.cell[1])<=1);
+    const candidates=[];
+    for(let i=2;i<path.length-2;i++){ const c=path[i]; if(zc(c))continue; if(adjacentRoom(c))continue;
+      const si=[c[0]-path[i-1][0],c[1]-path[i-1][1]], so=[path[i+1][0]-c[0],path[i+1][1]-c[1]];
+      if(si[0]!==so[0]||si[1]!==so[1])continue;
+      const perp = si[0]===0 ? [1,3] : [0,2];
+      if(perp.some(d=>!isOpen(c,d)))candidates.push(i); }
+    const placed=[];
+    const want=2;
+    if(candidates.length){
+      const pick=[candidates[Math.floor(candidates.length/2)]];
+      for(let k=0;k<candidates.length;k++){ const idx=candidates[k]; if(Math.abs(idx-pick[0])>=3&&pick.length<want)pick.push(idx); }
+      for(let k=candidates.length-1;k>=0;k--){ if(pick.length>=want)break; const idx2=candidates[k]; if(pick.every(p=>Math.abs(idx2-p)>=3))pick.push(idx2); }
+      for(const pi of pick){ const c2=path[pi]; const st=[path[pi+1][0]-c2[0],path[pi+1][1]-c2[1]];
+        const perp2 = st[0]===0 ? [1,3] : [0,2]; const cl2=perp2.filter(d=>!isOpen(c2,d));
+        const offd=cl2[ri(0,cl2.length-1)]; const cen=center(c2);
+        L.holes.push({cell:c2, x:cen[0]+DIRS[offd][0]*HOLE_OFFSET, z:cen[1]+DIRS[offd][1]*HOLE_OFFSET, radius:HOLE_RADIUS, center:false});
+        placed.push(c2); }
+    }
+    let guard=0;
+    while(placed.length<want && guard++<40){
+      let done=false;
+      for(let t=0;t<40;t++){ const cc=[ri(0,COLS-1),ri(0,ROWS-1)];
+        if((cc[0]===START[0]&&cc[1]===START[1])||(cc[0]===GOAL[0]&&cc[1]===GOAL[1])||onPath[cc[0]+","+cc[1]])continue;
+        if(placed.some(p=>p[0]===cc[0]&&p[1]===cc[1])||zc(cc))continue;
+        if(adjacentRoom(cc))continue;
+        const cl3=[]; for(let d=0;d<4;d++){ if(!isOpen(cc,d)&&valid([cc[0]+DIRS[d][0],cc[1]+DIRS[d][1]]))cl3.push(d); }
+        if(!cl3.length)continue;
+        const od=cl3[ri(0,cl3.length-1)]; const cen=center(cc);
+        L.holes.push({cell:cc, x:cen[0]+DIRS[od][0]*HOLE_OFFSET, z:cen[1]+DIRS[od][1]*HOLE_OFFSET, radius:HOLE_RADIUS, center:false});
+        placed.push(cc); done=true; break; }
+      if(!done)break;
+    }
+  }
+  // --- merged wall runs
+  buildWallRuns(L);
+  return L;
+}
+
+/* ------------------------- カスタムコース（コース編集） ------------------------- */
+const BOUNDARY_COUNT = COLS*2 + ROWS*2; // top(5) + bottom(5) + left(8) + right(8) = 26
+function boundaryBit(side, idx){
+  if(side==="top")return idx;
+  if(side==="bottom")return COLS+idx;
+  if(side==="left")return COLS*2+idx;
+  return COLS*2+ROWS+idx;
+}
+function cliffsToZones(cl){
+  const zones=[];
+  const runs=(side,off,n)=>{ let i=0; while(i<n){ if(!cl[off+i]){i++;continue;} const s=i; while(i<n&&cl[off+i])i++; zones.push({side,from:s,to:i-1}); } };
+  runs("top",0,COLS); runs("bottom",COLS,COLS); runs("left",COLS*2,ROWS); runs("right",COLS*2+ROWS,ROWS);
+  return zones;
+}
+function buildWallRuns(L){
+  L.wallRuns=[];
+  const hwall=(x,y)=>{ if(y===0)return !L.inZone("top",x); if(y===ROWS)return !L.inZone("bottom",x); return !L.isOpen([x,y],0); };
+  const vwall=(x,y)=>{ if(x===0)return !L.inZone("left",y); if(x===COLS)return !L.inZone("right",y); return !L.isOpen([x,y],3); };
+  for(let y=0;y<=ROWS;y++){ let x=0; while(x<COLS){ if(!hwall(x,y)){x++;continue;} const first=x; while(x<COLS&&hwall(x,y))x++;
+    L.wallRuns.push({p:[(first+x)*0.5*CELL-WIDTH*0.5, HEIGHT*0.5, y*CELL-DEPTH*0.5], size:[(x-first)*CELL+WALL, HEIGHT, WALL]}); } }
+  for(let x=0;x<=COLS;x++){ let y=0; while(y<ROWS){ if(!vwall(x,y)){y++;continue;} const first=y; while(y<ROWS&&vwall(x,y))y++;
+    L.wallRuns.push({p:[x*CELL-WIDTH*0.5, HEIGHT*0.5, (first+y)*0.5*CELL-DEPTH*0.5], size:[WALL, HEIGHT, (y-first)*CELL+WALL]}); } }
+}
+function customFromLayout(G, seed){
+  const cliffs=new Array(BOUNDARY_COUNT).fill(0);
+  for(const z of G.zones){ for(let i=z.from;i<=z.to;i++)cliffs[boundaryBit(z.side,i)]=1; }
+  return { seed:(seed!==undefined?seed:G.seed), openings:G.openings.slice(), cliffs,
+    holes:G.holes.map(h=>({cell:[h.cell[0],h.cell[1]], x:h.x, z:h.z, radius:h.radius, center:!!h.center})) };
+}
+function makeBlankCourse(){
+  const openings=new Array(COLS*ROWS).fill(0);
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    let m=0; if(y>0)m|=1; if(x<COLS-1)m|=2; if(y<ROWS-1)m|=4; if(x>0)m|=8; openings[y*COLS+x]=m;
+  }
+  return { seed:0, openings, cliffs:new Array(BOUNDARY_COUNT).fill(0), holes:[] };
+}
+function layoutFromCustom(C){
+  const L={ seed:C.seed||0, custom:true, openings:C.openings.slice(), wallRuns:[],
+    holes:C.holes.map(h=>({cell:[h.cell[0],h.cell[1]], x:h.x, z:h.z, radius:h.radius, center:!!h.center})), zones:cliffsToZones(C.cliffs) };
+  const ix=(c)=>c[1]*COLS+c[0];
+  const valid=(c)=>c[0]>=0&&c[0]<COLS&&c[1]>=0&&c[1]<ROWS;
+  const center=(c)=>[(c[0]+0.5)*CELL-WIDTH*0.5, (c[1]+0.5)*CELL-DEPTH*0.5];
+  L.valid=valid; L.center=center;
+  const isOpen=(c,d)=>valid(c)&&((L.openings[ix(c)]>>d)&1)!==0;
+  L.isOpen=isOpen;
+  L.shortest=function(start,target){
+    if(!valid(start)||!valid(target))return [];
+    const prev=new Array(COLS*ROWS).fill(-1); const q=[start]; prev[ix(start)]=ix(start); let k=0;
+    while(k<q.length){ const c=q[k++]; if(c[0]===target[0]&&c[1]===target[1])break;
+      for(let d=0;d<4;d++){ const n=[c[0]+DIRS[d][0],c[1]+DIRS[d][1]]; if(valid(n)&&isOpen(c,d)&&prev[ix(n)]<0){prev[ix(n)]=ix(c);q.push(n);} } }
+    if(prev[ix(target)]<0)return [];
+    const out=[]; let n=target;
+    while(!(n[0]===start[0]&&n[1]===start[1])){ out.unshift(n); const p=prev[ix(n)]; n=[p%COLS,Math.floor(p/COLS)]; }
+    out.unshift(start); return out;
+  };
+  L.inZone=(side,idx)=>L.zones.some(z=>z.side===side&&idx>=z.from&&idx<=z.to);
+  L.boundaryZone=(cell,d)=>{ if(valid([cell[0]+DIRS[d][0],cell[1]+DIRS[d][1]]))return false;
+    if(d===0)return L.inZone("top",cell[0]); if(d===2)return L.inZone("bottom",cell[0]);
+    if(d===3)return L.inZone("left",cell[1]); if(d===1)return L.inZone("right",cell[1]); return false; };
+  L.path=L.shortest(START,GOAL);
+  buildWallRuns(L);
+  return L;
+}
+function cloneCourse(C){ return JSON.parse(JSON.stringify(C)); }
+
+/* --- 共有URL ?c=... エンコード（壁・穴・崖＋物理設定） --- */
+const B64U="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+function bytesToB64u(bytes){
+  let out="";
+  for(let i=0;i<bytes.length;i+=3){
+    const b0=bytes[i], b1=i+1<bytes.length?bytes[i+1]:0, b2=i+2<bytes.length?bytes[i+2]:0;
+    out+=B64U[b0>>2]+B64U[((b0&3)<<4)|(b1>>4)];
+    if(i+1<bytes.length)out+=B64U[((b1&15)<<2)|(b2>>6)];
+    if(i+2<bytes.length)out+=B64U[b2&63];
+  }
+  return out;
+}
+function b64uToBytes(str){
+  const clean=String(str).replace(/[^A-Za-z0-9_-]/g,"");
+  if(clean.length%4===1)throw new Error("bad length");
+  const out=[];
+  for(let i=0;i<clean.length;i+=4){
+    const c0=B64U.indexOf(clean[i]), c1=B64U.indexOf(clean[i+1]);
+    const c2=i+2<clean.length?B64U.indexOf(clean[i+2]):-1;
+    const c3=i+3<clean.length?B64U.indexOf(clean[i+3]):-1;
+    if(c0<0||c1<0)throw new Error("bad char");
+    out.push((c0<<2)|(c1>>4));
+    if(c2>=0)out.push(((c1&15)<<4)|(c2>>2));
+    if(c3>=0)out.push(((c2&3)<<6)|c3);
+  }
+  return out;
+}
+const INT_EDGE_V=(COLS-1)*ROWS;          // 内部の縦壁 32本
+const INT_EDGE_H=COLS*(ROWS-1);          // 内部の横壁 35本
+const EDGE_BIT_COUNT=INT_EDGE_V+INT_EDGE_H; // 67 bits -> 9 bytes
+const WALL_BYTES=Math.ceil(EDGE_BIT_COUNT/8);
+const CLIFF_BYTES=Math.ceil(BOUNDARY_COUNT/8);
+function encodeCourse(C, params){
+  const b=[1]; // version
+  const wallBytes=new Array(WALL_BYTES).fill(0);
+  const setBit=(arr,i)=>{ arr[i>>3]|=1<<(i&7); };
+  // 縦の内部辺 V(x,y): セル(x-1,y)の右ビット(bit1)が開いていれば開通
+  for(let y=0;y<ROWS;y++)for(let x=1;x<COLS;x++){ if((C.openings[y*COLS+(x-1)]>>1)&1)setBit(wallBytes, y*(COLS-1)+(x-1)); }
+  // 横の内部辺 H(x,y): セル(x,y-1)の下ビット(bit2)が開いていれば開通
+  for(let y=1;y<ROWS;y++)for(let x=0;x<COLS;x++){ if((C.openings[(y-1)*COLS+x]>>2)&1)setBit(wallBytes, INT_EDGE_V+(y-1)*COLS+x); }
+  for(const w of wallBytes)b.push(w);
+  const cliffBytes=new Array(CLIFF_BYTES).fill(0);
+  for(let i=0;i<BOUNDARY_COUNT;i++)if(C.cliffs[i])cliffBytes[i>>3]|=1<<(i&7);
+  for(const w of cliffBytes)b.push(w);
+  const holes=C.holes.slice(0,COLS*ROWS);
+  b.push(holes.length);
+  for(const h of holes){
+    const cxi=Math.max(0,Math.min(COLS-1,h.cell[0])), cyi=Math.max(0,Math.min(ROWS-1,h.cell[1]));
+    const cx=(cxi+0.5)*CELL-WIDTH*0.5, cz=(cyi+0.5)*CELL-DEPTH*0.5;
+    const qx=Math.max(0,Math.min(24,Math.round((h.x-cx)/0.05)+12));
+    const qz=Math.max(0,Math.min(24,Math.round((h.z-cz)/0.05)+12));
+    b.push(cyi*COLS+cxi, qx, qz);
+  }
+  for(const s of SLIDERS){ b.push(Math.max(0,Math.min(255,Math.round((params[s.k]-s.min)/s.step)))); }
+  return bytesToB64u(b);
+}
+function decodeCourse(code){
+  const b=b64uToBytes(code); let p=0;
+  if(b[p++]!==1)throw new Error("version");
+  if(b.length < p+WALL_BYTES+CLIFF_BYTES+1+SLIDERS.length)throw new Error("short");
+  const wallBytes=b.slice(p,p+WALL_BYTES); p+=WALL_BYTES;
+  const cliffBytes=b.slice(p,p+CLIFF_BYTES); p+=CLIFF_BYTES;
+  const bit=(arr,i)=>((arr[i>>3]>>(i&7))&1);
+  const openings=new Array(COLS*ROWS).fill(0);
+  const openEdge=(c,d)=>{ const n=[c[0]+DIRS[d][0], c[1]+DIRS[d][1]];
+    if(!(n[0]>=0&&n[0]<COLS&&n[1]>=0&&n[1]<ROWS))return;
+    openings[c[1]*COLS+c[0]]|=1<<d; openings[n[1]*COLS+n[0]]|=1<<((d+2)%4); };
+  for(let y=0;y<ROWS;y++)for(let x=1;x<COLS;x++){ if(bit(wallBytes,y*(COLS-1)+(x-1)))openEdge([x-1,y],1); }
+  for(let y=1;y<ROWS;y++)for(let x=0;x<COLS;x++){ if(bit(wallBytes,INT_EDGE_V+(y-1)*COLS+x))openEdge([x,y-1],2); }
+  const cliffs=new Array(BOUNDARY_COUNT).fill(0);
+  for(let i=0;i<BOUNDARY_COUNT;i++)if(bit(cliffBytes,i))cliffs[i]=1;
+  const nHoles=b[p++];
+  if(nHoles>COLS*ROWS)throw new Error("holes");
+  if(b.length < p+nHoles*3+SLIDERS.length)throw new Error("short holes");
+  const holes=[]; const seen={};
+  for(let i=0;i<nHoles;i++){
+    const cellIdx=b[p++], qx=b[p++], qz=b[p++];
+    if(cellIdx>=COLS*ROWS||qx>24||qz>24)throw new Error("hole range");
+    if(seen[cellIdx])throw new Error("dup hole"); seen[cellIdx]=1;
+    const cxi=cellIdx%COLS, cyi=Math.floor(cellIdx/COLS);
+    const dx=(qx-12)*0.05, dz=(qz-12)*0.05; const cent=(qx===12&&qz===12);
+    holes.push({cell:[cxi,cyi], x:(cxi+0.5)*CELL-WIDTH*0.5+dx, z:(cyi+0.5)*CELL-DEPTH*0.5+dz,
+      radius:cent?CENTER_HOLE_RADIUS:HOLE_RADIUS, center:cent});
+  }
+  const params={};
+  for(const s of SLIDERS){ const v=b[p++]; const val=s.min+v*s.step;
+    params[s.k]=Math.round(Math.max(s.min,Math.min(s.max,val))*10000)/10000; }
+  return { course:{ seed:0, openings, cliffs, holes }, params };
+}
+function matchPreset(){
+  for(const key in PRESETS){ const vals=PRESETS[key].values; let same=true;
+    for(const s of SLIDERS){ if(Math.abs(P[s.k]-vals[s.k])>1e-6){ same=false; break; } }
+    if(same)return key; }
+  return "custom";
+}
+function loadCourseFromUrl(){
+  let code=null;
+  try{ code=new URLSearchParams(location.search).get("c"); }catch(e){}
+  if(!code)return false;
+  const dec=decodeCourse(code);
+  custom={ seed:0, openings:dec.course.openings, cliffs:dec.course.cliffs, holes:dec.course.holes };
+  for(const s of SLIDERS)P[s.k]=dec.params[s.k];
+  presetName=matchPreset();
+  return true;
+}
+function makeShareUrl(){
+  const base=(location.origin&&location.origin!=="null") ? (location.origin+location.pathname) : location.href.split("?")[0].split("#")[0];
+  return base+"?c="+encodeCourse(custom,P);
+}
+
+/* ------------------------- WebGL 描画 ------------------------- */
+const canvas=document.getElementById("gl");
+const gl=canvas.getContext("webgl",{antialias:true,alpha:false,powerPreference:"high-performance"});
+const VS=`
+attribute vec3 aPos; attribute vec3 aNrm; attribute vec3 aCol;
+uniform mat4 uViewProj; uniform mat4 uModel; uniform mat3 uNrmMat;
+varying vec3 vN; varying vec3 vCol; varying vec3 vW;
+void main(){ vec4 w=uModel*vec4(aPos,1.0); vW=w.xyz; vN=uNrmMat*aNrm; vCol=aCol; gl_Position=uViewProj*w; }`;
+const FS=`
+precision mediump float;
+varying vec3 vN; varying vec3 vCol; varying vec3 vW;
+uniform vec3 uCam; uniform float uSpec; uniform float uTint;
+void main(){
+  vec3 N=normalize(vN);
+  vec3 L=normalize(vec3(0.35,0.90,0.50));
+  float diff=max(dot(N,L),0.0);
+  float hemi=0.5+0.5*N.y;
+  vec3 base=vCol*uTint;
+  vec3 col=base*(0.40*hemi+0.70*diff);
+  vec3 V=normalize(uCam-vW);
+  vec3 H=normalize(L+V);
+  float sp=pow(max(dot(N,H),0.0),42.0)*uSpec;
+  col+=vec3(1.0,0.97,0.92)*sp;
+  col=max(col, base*0.20);
+  gl_FragColor=vec4(col,1.0);
+}`;
+function compile(type,src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog=gl.createProgram(); gl.attachShader(prog,compile(gl.VERTEX_SHADER,VS)); gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+const A={pos:gl.getAttribLocation(prog,"aPos"), nrm:gl.getAttribLocation(prog,"aNrm"), col:gl.getAttribLocation(prog,"aCol")};
+const U={vp:gl.getUniformLocation(prog,"uViewProj"), model:gl.getUniformLocation(prog,"uModel"), nrm:gl.getUniformLocation(prog,"uNrmMat"),
+  cam:gl.getUniformLocation(prog,"uCam"), spec:gl.getUniformLocation(prog,"uSpec"), tint:gl.getUniformLocation(prog,"uTint")};
+gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.clearColor(0.030,0.062,0.095,1);
+const float32=(arr)=>new Float32Array(arr);
+let stride=9;
+
+function interleave(pos,nrm,col){ const n=pos.length/3, out=new Array(n*9);
+  for(let i=0;i<n;i++){ out[i*9]=pos[i*3]; out[i*9+1]=pos[i*3+1]; out[i*9+2]=pos[i*3+2];
+    out[i*9+3]=nrm[i*3]; out[i*9+4]=nrm[i*3+1]; out[i*9+5]=nrm[i*3+2];
+    out[i*9+6]=col[i*3]; out[i*9+7]=col[i*3+1]; out[i*9+8]=col[i*3+2]; }
+  return out; }
+
+function makeGeo(){ return { pos:[], nrm:[], col:[] }; }
+function pushV(g,v,n,c){ g.pos.push(v[0],v[1],v[2]); g.nrm.push(n[0],n[1],n[2]); g.col.push(c[0],c[1],c[2]); }
+function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function add3(a,b){return [a[0]+b[0],a[1]+b[1],a[2]+b[2]];}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function norm(v){const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];}
+function hex(h){ const v=parseInt(h.slice(1),16); return [((v>>16)&255)/255,((v>>8)&255)/255,(v&255)/255]; }
+function mulC(c,k){ return [Math.min(1,c[0]*k),Math.min(1,c[1]*k),Math.min(1,c[2]*k)]; }
+function gQuad(g,a,b,c,d,col,nc){ // a,b,c,d in order around quad; normal from cross
+  const n = nc || norm(cross(sub(b,a),sub(d,a)));
+  pushV(g,a,n,col); pushV(g,b,n,col); pushV(g,c,n,col);
+  pushV(g,a,n,col); pushV(g,c,n,col); pushV(g,d,n,col);
+}
+function gBox(g,cx,cy,cz,sx,sy,sz,sideCol,topCol){
+  const x0=cx-sx/2,x1=cx+sx/2,y0=cy-sy/2,y1=cy+sy/2,z0=cz-sz/2,z1=cz+sz/2;
+  const t=topCol||sideCol;
+  gQuad(g,[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1],t,[0,1,0]);            // top
+  gQuad(g,[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],mulC(sideCol,0.92),[0,0,1]); // +z
+  gQuad(g,[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],mulC(sideCol,0.65),[0,0,-1]); // -z
+  gQuad(g,[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],mulC(sideCol,0.80),[1,0,0]); // +x
+  gQuad(g,[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],mulC(sideCol,0.74),[-1,0,0]); // -x
+}
+function gDisc(g,cx,cz,y,r,col,segs){
+  segs=segs||28;
+  for(let i=0;i<segs;i++){ const a0=Math.PI*2*i/segs, a1=Math.PI*2*(i+1)/segs;
+    pushV(g,[cx,y,cz], [0,1,0], col);
+    pushV(g,[cx+Math.cos(a0)*r,y,cz+Math.sin(a0)*r],[0,1,0],col);
+    pushV(g,[cx+Math.cos(a1)*r,y,cz+Math.sin(a1)*r],[0,1,0],col); }
+}
+function gRing(g,cx,cz,y,r0,r1,col,segs){
+  segs=segs||32;
+  for(let i=0;i<segs;i++){ const a0=Math.PI*2*i/segs, a1=Math.PI*2*(i+1)/segs;
+    const A=[cx+Math.cos(a0)*r0,y,cz+Math.sin(a0)*r0], B=[cx+Math.cos(a1)*r0,y,cz+Math.sin(a1)*r0];
+    const C=[cx+Math.cos(a1)*r1,y,cz+Math.sin(a1)*r1], D=[cx+Math.cos(a0)*r1,y,cz+Math.sin(a0)*r1];
+    gQuad(g,A,B,C,D,col,[0,1,0]); }
+}
+function gFlatTri(g,a,b,c,col){ pushV(g,a,[0,1,0],col); pushV(g,b,[0,1,0],col); pushV(g,c,[0,1,0],col); }
+
+/* 行列ユーティリティ（列優先） */
+function mat4Identity(){ return [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]; }
+function mat4Mul(a,b){ const o=new Array(16);
+  for(let c=0;c<4;c++)for(let r=0;r<4;r++){ let s=0; for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k]; o[c*4+r]=s; } return o; }
+function mat4Ortho(l,r,b,t,n,f){ return [2/(r-l),0,0,0, 0,2/(t-b),0,0, 0,0,-2/(f-n),0, -(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1]; }
+function mat4LookAt(eye,center,up){
+  const z=norm(sub(eye,center)); const x=norm(cross(up,z)); const y=cross(z,x);
+  return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+    -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]), -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]), -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]), 1];
+}
+function mat4Translate(x,y,z){ return [1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]; }
+function mat4Scale(s){ return [s,0,0,0, 0,s,0,0, 0,0,s,0, 0,0,0,1]; }
+function mat3FromMat4(m){ return [m[0],m[1],m[2], m[4],m[5],m[6], m[8],m[9],m[10]]; }
+function mat4FromQuat(q,scale){ const [x,y,z,w]=q; const s=scale||1;
+  return [(1-2*(y*y+z*z))*s, (2*(x*y+z*w))*s, (2*(x*z-y*w))*s, 0,
+          (2*(x*y-z*w))*s, (1-2*(x*x+z*z))*s, (2*(y*z+x*w))*s, 0,
+          (2*(x*z+y*w))*s, (2*(y*z-x*w))*s, (1-2*(x*x+y*y))*s, 0,
+          0,0,0,1]; }
+function quatMul(a,b){ return [a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1], a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],
+  a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3], a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]]; }
+function quatAxis(ax,ang){ const l=Math.hypot(ax[0],ax[1],ax[2])||1; const s=Math.sin(ang/2); return [ax[0]/l*s,ax[1]/l*s,ax[2]/l*s,Math.cos(ang/2)]; }
+function quatNorm(q){ const l=Math.hypot(q[0],q[1],q[2],q[3])||1; return [q[0]/l,q[1]/l,q[2]/l,q[3]/l]; }
+
+/* ---- 静的ジオメトリの構築（迷路から） ---- */
+let staticBuf=null, discBuf=null, ballBuf=null;
+const COL = {
+  floorA: hex("#b08551"), floorB: hex("#a47946"), floorEdge: hex("#6b4926"),
+  slab: hex("#20323d"), frame: hex("#4c321b"), brass: hex("#e8c477"),
+  wall: hex("#6b3f1c"), wallTop: hex("#8c5c31"),
+  holePit: hex("#04070a"), holeDeep: hex("#000000"), holeRim: hex("#ff7a22"),
+  startBase: hex("#2c4544"), startRing: hex("#69a7a4"),
+  goalBase: hex("#12382f"), goal: hex("#1fe096"), goalCore: hex("#5cffbe"), goalHalo: hex("#2f8f6c"),
+  abyss: hex("#03060b"), abyssGlow: hex("#0b1c2a"), edge: hex("#ffd27a"),
+  hazardA: hex("#ffcf33"), hazardB: hex("#1b1e22"), arrowAmber: hex("#ffb020"), arrowDeep: hex("#c56a12")
+};
+function buildStatic(L){
+  const g=makeGeo();
+  // 台座と床
+  gBox(g,0,-0.26,0, WIDTH+0.96,0.26, DEPTH+0.96, COL.slab, COL.slab);
+  gBox(g,0,-0.115,0, WIDTH+0.52,0.10, DEPTH+0.52, COL.frame, COL.frame);
+  gBox(g,0,-0.03,0, WIDTH+0.26,0.06, DEPTH+0.26, COL.floorEdge, COL.floorEdge);
+  // 市松の床タイル
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const c0=[x*CELL-WIDTH/2, y*CELL-DEPTH/2], x0=c0[0], z0=c0[1];
+    gQuad(g,[x0,0.002,z0],[x0+CELL,0.002,z0],[x0+CELL,0.002,z0+CELL],[x0,0.002,z0+CELL], ((x+y)&1)?COL.floorA:COL.floorB, [0,1,0]);
+  }
+  // 真鍮の細いインレイ（盤の縁）
+  const bi=hex("#caa45c");
+  gQuad(g,[-WIDTH/2-0.14,0.004,-DEPTH/2-0.14],[WIDTH/2+0.14,0.004,-DEPTH/2-0.14],[WIDTH/2+0.14,0.004,-DEPTH/2-0.10],[-WIDTH/2-0.14,0.004,-DEPTH/2-0.10],bi,[0,1,0]);
+  gQuad(g,[-WIDTH/2-0.14,0.004,DEPTH/2+0.10],[WIDTH/2+0.14,0.004,DEPTH/2+0.10],[WIDTH/2+0.14,0.004,DEPTH/2+0.14],[-WIDTH/2-0.14,0.004,DEPTH/2+0.14],bi,[0,1,0]);
+  gQuad(g,[-WIDTH/2-0.14,0.004,-DEPTH/2-0.10],[-WIDTH/2-0.10,0.004,-DEPTH/2-0.10],[-WIDTH/2-0.10,0.004,DEPTH/2+0.10],[-WIDTH/2-0.14,0.004,DEPTH/2+0.10],bi,[0,1,0]);
+  gQuad(g,[WIDTH/2+0.10,0.004,-DEPTH/2-0.10],[WIDTH/2+0.14,0.004,-DEPTH/2-0.10],[WIDTH/2+0.14,0.004,DEPTH/2+0.10],[WIDTH/2+0.10,0.004,DEPTH/2+0.10],bi,[0,1,0]);
+  // スタートとゴール
+  const sc=L.center(START), gc=L.center(GOAL);
+  gDisc(g,sc[0],sc[1],0.006,0.52,COL.startBase); gRing(g,sc[0],sc[1],0.008,0.42,0.50,COL.startRing);
+  gDisc(g,gc[0],gc[1],0.006,0.60,COL.goalBase);
+  gRing(g,gc[0],gc[1],0.008,0.42,0.52,COL.goal); gRing(g,gc[0],gc[1],0.008,0.20,0.30,COL.goal);
+  gDisc(g,gc[0],gc[1],0.009,0.12,COL.goalCore);
+  gRing(g,gc[0],gc[1],0.008,0.72,0.80,COL.goalHalo);
+  // 壁
+  for(const r of L.wallRuns){ gBox(g,r.p[0],r.p[1],r.p[2],r.size[0],r.size[1],r.size[2],COL.wall,COL.wallTop); }
+  // 落とし穴
+  for(const h of L.holes){
+    const r=h.radius;
+    gDisc(g,h.x,h.z,0.012,r*1.06,COL.holePit);
+    gDisc(g,h.x,h.z,0.014,r*0.55,COL.holeDeep);
+    gRing(g,h.x,h.z,0.016,r*0.99,r*1.17,COL.holeRim);
+    if(h.center){
+      // 真ん中の丸穴：二重の警告リングで「広い部屋の真ん中の穴」を強調
+      gRing(g,h.x,h.z,0.013,r*1.34,r*1.40,COL.arrowAmber);
+    }
+  }
+  // 壁なしゾーン（崖）：赤いガードレールを置かず、床がスパッと切れて奈落へ落ちる見た目
+  for(const z of L.zones){
+    const a=z.from, b=z.to;
+    let x0,z0,x1,z1, nx=0,nz=0; // boundary segment
+    if(z.side==="left"||z.side==="right"){
+      const x = z.side==="left" ? -WIDTH/2 : WIDTH/2; nx = z.side==="left" ? -1 : 1;
+      z0=a*CELL-DEPTH/2; z1=(b+1)*CELL-DEPTH/2; x0=x; x1=x;
+    } else {
+      const zz = z.side==="top" ? -DEPTH/2 : DEPTH/2; nz = z.side==="top" ? -1 : 1;
+      x0=a*CELL-WIDTH/2; x1=(b+1)*CELL-WIDTH/2; z0=zz; z1=zz;
+    }
+    const horiz = (z.side==="top"||z.side==="bottom");
+    const segLen = horiz ? (x1-x0) : (z1-z0);
+    const pad=0.10;
+    // 奈落（外側に広がる漆黒の領域）: 盤の縁飾りも飲み込んで「切れている」ことを見せる
+    const depth=1.9;
+    if(horiz){
+      const e = nz<0 ? -DEPTH/2 : DEPTH/2;
+      const A=[x0-pad,0.03,e+nz*0.02], B=[x1+pad,0.03,e+nz*0.02], C=[x1+pad,0.03,e+nz*depth], D=[x0-pad,0.03,e+nz*depth];
+      gQuad(g,A,B,C,D,COL.abyss,[0,1,0]);
+      gQuad(g,[x0-pad,0.031,e+nz*depth*0.34],[x1+pad,0.031,e+nz*depth*0.34],[x1+pad,0.031,e+nz*depth*0.36],[x0-pad,0.031,e+nz*depth*0.36],COL.abyssGlow,[0,1,0]);
+    } else {
+      const e = nx<0 ? -WIDTH/2 : WIDTH/2;
+      const A=[e+nx*0.02,0.03,z0-pad], B=[e+nx*depth,0.03,z0-pad], C=[e+nx*depth,0.03,z1+pad], D=[e+nx*0.02,0.03,z1+pad];
+      gQuad(g,A,B,C,D,COL.abyss,[0,1,0]);
+      gQuad(g,[e+nx*depth*0.34,0.031,z0-pad],[e+nx*depth*0.34,0.031,z1+pad],[e+nx*depth*0.36,0.031,z1+pad],[e+nx*depth*0.36,0.031,z0-pad],COL.abyssGlow,[0,1,0]);
+    }
+    // 床の上がスパッと切れた縁：明るい縁取りライン
+    const lw=0.055;
+    if(horiz){
+      const e=nz<0?-DEPTH/2:DEPTH/2;
+      gQuad(g,[x0-pad,0.05,e-nz*0.01],[x1+pad,0.05,e-nz*0.01],[x1+pad,0.05,e+nz*lw],[x0-pad,0.05,e+nz*lw],COL.edge,[0,1,0]);
+    } else {
+      const e=nx<0?-WIDTH/2:WIDTH/2;
+      gQuad(g,[e-nx*0.01,0.05,z0-pad],[e+nx*lw,0.05,z0-pad],[e+nx*lw,0.05,z1+pad],[e-nx*0.01,0.05,z1+pad],COL.edge,[0,1,0]);
+    }
+    // 床面の警告模様（黄黒の斜めハザード帯）
+    const band=0.30;
+    const nseg=Math.max(2, Math.round(segLen/0.30));
+    for(let i=0;i<nseg;i++){
+      const t0=i/nseg, t1=(i+1)/nseg;
+      const col=(i%2===0)?COL.hazardA:COL.hazardB;
+      if(horiz){
+        const e=nz<0?-DEPTH/2:DEPTH/2;
+        const xa=x0+segLen*t0, xb=x0+segLen*t1;
+        gQuad(g,[xa,0.035,e-nz*0.02],[xb,0.035,e-nz*0.02],[xb,0.035,e-nz*band],[xa,0.035,e-nz*band],col,[0,1,0]);
+      } else {
+        const e=nx<0?-WIDTH/2:WIDTH/2;
+        const za=z0+segLen*t0, zb=z0+segLen*t1;
+        gQuad(g,[e-nx*0.02,0.035,za],[e-nx*0.02,0.035,zb],[e-nx*band,0.035,zb],[e-nx*band,0.035,za],col,[0,1,0]);
+      }
+    }
+    // 落下警告：外へ向かって落ちる矢印（3本）を奈落の上に描く
+    const cnt = segLen>2.2 ? 3 : 2;
+    for(let i=0;i<cnt;i++){
+      const tt=(i+0.5)/cnt;
+      const cx=horiz? x0+segLen*tt : (nx<0?-WIDTH/2:WIDTH/2)+nx*0.52;
+      const cz=horiz? (nz<0?-DEPTH/2:DEPTH/2)+nz*0.52 : z0+segLen*tt;
+      const dx=horiz?0:nx, dz=horiz?nz:0;
+      drawFlatArrow(g,cx,cz,dx,dz,0.62,0.40,0.045,COL.arrowAmber);
+    }
+  }
+  return g;
+}
+function drawFlatArrow(g,x,z,dx,dz,len,wid,y,col){
+  const px=-dz, pz=dx;
+  const bx=x-dx*len*0.5, bz=z-dz*len*0.5, tx=x+dx*len*0.5, tz=z+dz*len*0.5;
+  const hx=x+dx*len*0.05, hz=z+dz*len*0.05;
+  const sw=wid*0.30;
+  // shaft
+  gQuad(g,[bx+px*sw,y,bz+pz*sw],[hx+px*sw,y,hz+pz*sw],[hx-px*sw,y,hz-pz*sw],[bx-px*sw,y,bz-pz*sw],col,[0,1,0]);
+  // head
+  const hl=len*0.46;
+  gFlatTri(g,[hx+px*sw,y,hz+pz*sw],[hx-px*sw,y,hz-pz*sw],[tx,y,tz],col);
+  void hl;
+  // もう一段下の矢印（落下を示唆する小さなV）
+}
+function uploadGeo(g){
+  const data=new Float32Array(interleave(g.pos,g.nrm,g.col));
+  const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW); b.count=g.pos.length/3; return b;
+}
+function uploadDynamic(pos,nrm,col){ return uploadGeo({pos,nrm,col}); }
+
+function buildSphere(){
+  const seg=28, ring=16, pos=[], nrm=[], col=[];
+  for(let r=0;r<ring;r++)for(let s=0;s<seg;s++){
+    const t0=Math.PI*r/ring, t1=Math.PI*(r+1)/ring, p0=Math.PI*2*s/seg, p1=Math.PI*2*(s+1)/seg;
+    const v=(t,p)=>[Math.sin(t)*Math.cos(p), Math.cos(t), Math.sin(t)*Math.sin(p)];
+    const a=v(t0,p0), b=v(t0,p1), c=v(t1,p1), d=v(t1,p0);
+    for(const [p,q,r2] of [[a,b,c],[a,c,d]]){ for(const w of [p,q,r2]){ pos.push(w[0],w[1],w[2]); nrm.push(w[0],w[1],w[2]); col.push(0.82,0.86,0.90); } }
+  }
+  return uploadDynamic(pos,nrm,col);
+}
+function buildUnitDisc(){
+  const g=makeGeo(); gDisc(g,0,0,0,1,[0.05,0.06,0.08],24); return uploadGeo(g);
+}
+
+/* ------------------------- ゲーム状態 ------------------------- */
+const SEEDS=[7,0,123,3,5,9,11,14,18,21,26,33];
+let seedIdx=0;
+let L=null, staticBufCount=0;
+const sim={ x:0, z:0, vx:0, vz:0, y:0, vy:0, tiltX:0, tiltZ:0, spinQ:[0,0,0,1], state:"ready", time:0,
+  fallT:0, fallKind:"", clearT:0, msgT:0, runCount:0, best:null };
+let req={x:0,y:0};          // 入力（正規化済み -1..1, x=右, y=下(手前)）
+let outTilt={x:0,y:0};       // motion 出力
+let gyro={on:false, calibrated:false, samples:0, sum:[0,0,0], neutral:[0,0,1], right:[1,0,0], down:[0,1,0],
+  lastT:0, inDeadzone:true, raw:null};
+let touch={active:false, id:null, sx:0, sy:0, x:0, y:0};
+let mode="play";                 // "play" | "adjust" | "edit"
+let devMode=false;                // ?dev=1 のときだけ true（開発者モード）
+let custom=null, initialCourse=null;
+let editTouch=null, editMouse=null;
+
+function resetBall(){
+  const c=L.center(START);
+  sim.x=c[0]; sim.z=c[1]; sim.vx=0; sim.vz=0; sim.y=0; sim.vy=0; sim.tiltX=0; sim.tiltZ=0; sim.spinQ=[0,0,0,1];
+  sim.state="ready"; sim.time=ROUND_DURATION; sim.fallT=0; sim.fallKind=""; sim.clearT=0;
+  outTilt={x:0,y:0}; req={x:0,y:0};
+}
+function applyCustom(){
+  L=layoutFromCustom(custom);
+  if(staticBuf){ try{ gl.deleteBuffer(staticBuf); }catch(e){} }
+  staticBuf=uploadGeo(buildStatic(L)); staticBufCount=staticBuf.count;
+  resetBall(); banner("",0);
+  updateEditorInfo();
+  try{ history.replaceState(null,"", (location.pathname||"")+"?c="+encodeCourse(custom,P)+(devMode?"&dev=1":"")); }catch(e){}
+}
+function banner(text, hold){ const b=document.getElementById("banner"); if(text){ b.innerHTML=text; b.classList.add("show"); } else b.classList.remove("show"); }
+function setStatus(t){ document.getElementById("status").textContent=t; }
+function toast(t){ const el=document.getElementById("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("show"),1500); }
+
+/* ------------------------- 入力：ジャイロ（motion.gd の移植） ------------------------- */
+function onOrientation(e){
+  if(e.beta===null||e.gamma===null||!isFinite(e.beta)||!isFinite(e.gamma))return;
+  const b=e.beta*Math.PI/180, gm=e.gamma*Math.PI/180;
+  // 重力ベクトル（端末座標: x=画面右, y=画面上, z=画面手前）
+  const g=[Math.cos(b)*Math.sin(gm), -Math.sin(b), -Math.cos(b)*Math.cos(gm)];
+  gyro.raw=[e.beta,e.gamma];
+  if(!gyro.calibrated){
+    gyro.sum[0]+=g[0]; gyro.sum[1]+=g[1]; gyro.sum[2]+=g[2]; gyro.samples++;
+    if(gyro.samples>=CALIBRATION_SAMPLES){
+      gyro.neutral=norm(gyro.sum.slice()); gyro.calibrated=true; gyro.inDeadzone=true;
+      const n=gyro.neutral;
+      let r=[1-n[0]*n[0], -n[1]*n[0], -n[2]*n[0]]; // screen_right=(1,0,0)
+      if(Math.hypot(r[0],r[1],r[2])<0.15) r=[0,0,-1*0-n[2]*0]; // fallback
+      gyro.right=norm(r);
+      gyro.down=norm(cross(n, gyro.right));
+      setStatus("ジャイロ操作中（傾けてスタート）");
+    } else setStatus("静止して基準を調整中… "+gyro.samples+"/"+CALIBRATION_SAMPLES);
+    return;
+  }
+  const n=gyro.neutral, r=gyro.right, d=gyro.down;
+  const gn=g[0]*n[0]+g[1]*n[1]+g[2]*n[2];
+  const gr=g[0]*r[0]+g[1]*r[1]+g[2]*r[2];
+  const gd=g[0]*d[0]+g[1]*d[1]+g[2]*d[2];
+  const ax=Math.atan2(gr, Math.max(0.08,gn)), ay=Math.atan2(gd, Math.max(0.08,gn));
+  const limit=P.TILT_LIMIT_DEG*Math.PI/180;
+  const gain=Math.max(0.6,Math.min(1.5,P.sensitivity));
+  let nx=ax/limit*gain, ny=ay/limit*gain;
+  const mag=Math.hypot(nx,ny);
+  if(mag>DEADZONE_ENTER)gyro.inDeadzone=false; else if(mag<DEADZONE_EXIT)gyro.inDeadzone=true;
+  if(gyro.inDeadzone){ nx=0; ny=0; }
+  const l=Math.hypot(nx,ny); if(l>1){nx/=l;ny/=l;}
+  gyro.target=[nx,ny];
+}
+function recalibrateGyro(){
+  gyro.calibrated=false; gyro.samples=0; gyro.sum=[0,0,0]; outTilt={x:0,y:0};
+  if(gyro.on){ setStatus("静止して基準を調整中…"); } else toast("先に「ジャイロで遊ぶ」をタップ");
+}
+async function enableGyro(){
+  if(typeof DeviceOrientationEvent==="undefined"){ toast("この端末ではジャイロを使えません"); return; }
+  try{
+    if(typeof DeviceOrientationEvent.requestPermission==="function"){
+      const r=await DeviceOrientationEvent.requestPermission();
+      if(r!=="granted"){ toast("ジャイロが許可されませんでした（Safariの設定を確認）"); return; }
+    }
+    if(!gyro.on){ window.addEventListener("deviceorientation", onOrientation, true); gyro.on=true; }
+    gyro.calibrated=false; gyro.samples=0; gyro.sum=[0,0,0]; outTilt={x:0,y:0};
+    document.getElementById("btnGyro").classList.add("on");
+    document.getElementById("btnGyro").textContent="📱 ジャイロ ON";
+    setStatus("静止して基準を調整中…");
+  }catch(err){ toast("ジャイロを開始できませんでした: "+err.message); }
+}
+
+/* ------------------------- 入力：タッチ傾け ------------------------- */
+function touchStart(e){
+  if(mode==="adjust"){ setMode("play"); e.preventDefault(); return; }
+  const t=e.changedTouches[0];
+  if(mode==="edit"){ editTouch={id:t.identifier, sx:t.clientX, sy:t.clientY, moved:false}; e.preventDefault(); return; }
+  touch.active=true; touch.id=t.identifier; touch.sx=t.clientX; touch.sy=t.clientY; touch.x=t.clientX; touch.y=t.clientY;
+  e.preventDefault();
+}
+function touchMove(e){
+  if(mode==="edit"){
+    if(editTouch){ for(const t of e.changedTouches){ if(t.identifier===editTouch.id){ if(Math.hypot(t.clientX-editTouch.sx,t.clientY-editTouch.sy)>12)editTouch.moved=true; } } e.preventDefault(); }
+    return;
+  }
+  if(!touch.active)return;
+  for(const t of e.changedTouches){ if(t.identifier===touch.id){ touch.x=t.clientX; touch.y=t.clientY; } }
+  e.preventDefault();
+}
+function touchEnd(e){
+  if(e.type==="touchcancel"){ editTouch=null; }
+  if(mode==="edit"){
+    if(editTouch){ for(const t of e.changedTouches){ if(t.identifier===editTouch.id){ const et=editTouch; editTouch=null;
+      if(!et.moved && e.type!=="touchcancel")handleEditorTap(t.clientX,t.clientY); } } e.preventDefault(); }
+    return;
+  }
+  if(!touch.active)return;
+  for(const t of e.changedTouches){ if(t.identifier===touch.id){ touch.active=false; touch.id=null; } }
+}
+canvas.addEventListener("touchstart",touchStart,{passive:false});
+canvas.addEventListener("touchmove",touchMove,{passive:false});
+canvas.addEventListener("touchend",touchEnd,{passive:false});
+canvas.addEventListener("touchcancel",touchEnd,{passive:false});
+// マウス（PC確認用）
+let mouseDown=false;
+canvas.addEventListener("mousedown",e=>{
+  if(mode==="adjust"){ setMode("play"); return; }
+  if(mode==="edit"){ editMouse={sx:e.clientX, sy:e.clientY, moved:false}; e.preventDefault(); return; }
+  mouseDown=true; touch.active=true; touch.sx=e.clientX; touch.sy=e.clientY; touch.x=e.clientX; touch.y=e.clientY;
+});
+window.addEventListener("mousemove",e=>{
+  if(mode==="edit"){ if(editMouse && Math.hypot(e.clientX-editMouse.sx,e.clientY-editMouse.sy)>12)editMouse.moved=true; return; }
+  if(mouseDown){ touch.x=e.clientX; touch.y=e.clientY; }
+});
+window.addEventListener("mouseup",e=>{
+  if(mode==="edit"){ if(editMouse){ const em=editMouse; editMouse=null; if(!em.moved)handleEditorTap(e.clientX,e.clientY); } return; }
+  mouseDown=false; touch.active=false;
+});
+
+/* ------------------------- 物理（maze_ball.gd の移植） ------------------------- */
+const G=9.81;
+function stepPhysics(dt){
+  if(sim.state==="falling"){ sim.fallT+=dt; sim.vy-=G*dt; sim.y+=sim.vy*dt; if(sim.fallT>=0.9){ sim.state="ready"; resetBall(); banner("",0);} return; }
+  if(sim.state==="clear"){ sim.clearT+=dt; if(sim.clearT>=1.5){ resetBall(); banner("",0);} return; }
+  if(sim.state==="timeup"){ sim.clearT+=dt; if(sim.clearT>=1.3){ resetBall(); banner("",0);} return; }
+  // tilt smoothing
+  const k=1-Math.exp(-P.tilt_response*dt);
+  sim.tiltX+=(req.x-sim.tiltX)*k; sim.tiltZ+=(req.y-sim.tiltZ)*k;
+  let mag=Math.hypot(sim.tiltX,sim.tiltZ); if(mag>1){ sim.tiltX/=mag; sim.tiltZ/=mag; mag=1; }
+  const angle=P.MAX_ANGLE*mag;
+  let ax=0, az=0;
+  if(mag>1e-4){
+    const sinA=Math.sin(angle), cosA=Math.cos(angle);
+    const a0=G*sinA; const nf=G*cosA;
+    // 球の転がり：静止摩擦が足りれば 5/7 で転がる。足りなければ滑る。
+    let aDrive;
+    if(P.friction*nf >= (2/7)*a0) aDrive=(5/7)*a0; else aDrive=a0-P.friction*nf;
+    ax=sim.tiltX/mag*aDrive; az=sim.tiltZ/mag*aDrive;
+  }
+  const speed=Math.hypot(sim.vx,sim.vz);
+  if(speed>0.005){ const r=Math.min(P.ROLL_RESIST, speed/dt); ax-=sim.vx/speed*r; az-=sim.vz/speed*r; }
+  sim.vx+=ax*dt; sim.vz+=az*dt;
+  const df=Math.exp(-P.linear_damp*dt); sim.vx*=df; sim.vz*=df;
+  const sp=Math.hypot(sim.vx,sim.vz);
+  if(sp>P.MAX_SPEED){ sim.vx*=P.MAX_SPEED/sp; sim.vz*=P.MAX_SPEED/sp; }
+  sim.x+=sim.vx*dt; sim.z+=sim.vz*dt;
+  collideWalls();
+  // 回転（見た目）：転がり = v / r
+  const sp2=Math.hypot(sim.vx,sim.vz);
+  if(sp2>1e-4 && sim.state!=="falling"){
+    const ang=sp2*dt/RADIUS;
+    const q=quatAxis([sim.vz,0,-sim.vx], ang);
+    sim.spinQ=quatNorm(quatMul(q,sim.spinQ));
+    // 回転減衰（空中・余韻の見た目のみ）
+    void P.angular_damp;
+  }
+  if(sim.state==="ready"){
+    if(Math.hypot(sim.vx,sim.vz)>0.12 || mag>0.12){ sim.state="run"; sim.runCount++; }
+    return;
+  }
+  if(sim.state!=="run")return;
+  sim.time-=dt;
+  // 落とし穴
+  for(const h of L.holes){
+    if(Math.hypot(sim.x-h.x, sim.z-h.z) < HOLE_TRIGGER){ startFall("hole"); return; }
+  }
+  // 盤外（壁なしゾーン）
+  if(Math.abs(sim.x)>WIDTH*0.5+0.02 || Math.abs(sim.z)>DEPTH*0.5+0.02){ startFall("edge"); return; }
+  // ゴール
+  const gc=L.center(GOAL);
+  if(Math.hypot(sim.x-gc[0], sim.z-gc[1])<GOAL_RADIUS){ sim.state="clear"; sim.clearT=0;
+    const t=ROUND_DURATION-sim.time;
+    if(sim.best===null||t<sim.best) sim.best=t;
+    banner("クリア！<small>タイム "+t.toFixed(2)+" 秒"+(sim.best!==null?" ／ ベスト "+sim.best.toFixed(2)+" 秒":"")+"</small>",0);
+    return; }
+  if(sim.time<=0){ sim.time=0; sim.state="timeup"; sim.clearT=0; banner("タイムアップ",0); }
+}
+function startFall(kind){
+  sim.state="falling"; sim.fallKind=kind; sim.fallT=0; sim.vy=0;
+  banner(kind==="hole"?"落下！<small>穴に落ちた</small>":"落下！<small>壁なしの崖から転落</small>",0);
+  sim.vy=0.5;
+  sim.y=0;
+}
+function collideWalls(){
+  const r=RADIUS;
+  for(const wr of L.wallRuns){
+    const px=wr.p[0], pz=wr.p[2], hx=wr.size[0]*0.5+r, hz=wr.size[2]*0.5+r;
+    const dx=sim.x-px, dz=sim.z-pz;
+    if(Math.abs(dx)<hx && Math.abs(dz)<hz){
+      // push out along the smaller overlap
+      const ox=hx-Math.abs(dx), oz=hz-Math.abs(dz);
+      if(ox<oz){ const s=Math.sign(dx)||1; sim.x=px+s*hx; const nx=s;
+        const vn=sim.vx*nx; if(vn<0){ sim.vx-= (1+P.bounce)*vn*nx; sim.vz*=0.985; }
+      } else { const s=Math.sign(dz)||1; sim.z=pz+s*hz; const nz=s;
+        const vn=sim.vz*nz; if(vn<0){ sim.vz-=(1+P.bounce)*vn*nz; sim.vx*=0.985; }
+      }
+    }
+  }
+}
+
+/* ------------------------- 毎フレームの入力処理 ------------------------- */
+function updateInput(dt){
+  if(mode==="edit" && !proPreviewOpen){ outTilt.x=0; outTilt.y=0; req.x=0; req.y=0; return; }
+  // 目標の傾き（req）を決める
+  if(gyro.on && gyro.calibrated && gyro.target){
+    // motion.gd の出力段（rise/fall でなめらかに）
+    const tx=gyro.target[0], ty=gyro.target[1];
+    const curLen=Math.hypot(outTilt.x,outTilt.y), tgtLen=Math.hypot(tx,ty);
+    const rate = tgtLen>curLen ? OUTPUT_RISE_RATE : OUTPUT_FALL_RATE;
+    const k=1-Math.exp(-rate*dt);
+    outTilt.x+=(tx-outTilt.x)*k; outTilt.y+=(ty-outTilt.y)*k;
+    if(Math.hypot(outTilt.x,outTilt.y)<0.0005){ outTilt.x=0; outTilt.y=0; }
+    if(gyro.raw){
+      const rawmag=Math.hypot(tx,ty);
+      void rawmag;
+    }
+  } else if(touch.active){
+    const R=Math.max(46, Math.min(window.innerWidth,window.innerHeight)*0.14);
+    let dx=(touch.x-touch.sx)/R, dy=(touch.y-touch.sy)/R;
+    const l=Math.hypot(dx,dy); if(l>1){dx/=l;dy/=l;}
+    const curLen=Math.hypot(outTilt.x,outTilt.y), tgtLen=Math.hypot(dx,dy);
+    const rate=tgtLen>curLen?OUTPUT_RISE_RATE:OUTPUT_FALL_RATE;
+    const k=1-Math.exp(-rate*dt);
+    outTilt.x+=(dx-outTilt.x)*k; outTilt.y+=(dy-outTilt.y)*k;
+  } else {
+    // 入力なし：0へ
+    const k=1-Math.exp(-OUTPUT_FALL_RATE*dt);
+    outTilt.x+=(0-outTilt.x)*k; outTilt.y+=(0-outTilt.y)*k;
+    if(Math.hypot(outTilt.x,outTilt.y)<0.0005){ outTilt.x=0; outTilt.y=0; }
+  }
+  req.x=outTilt.x; req.y=outTilt.y;
+}
+
+/* ------------------------- レンダリング ------------------------- */
+let viewProj=mat4Identity(), camEye=[0,23.5,4.0];
+function hudInsets(){
+  const topEl=document.getElementById("top"), bottomEl=document.getElementById("bottom");
+  const tr=topEl.getBoundingClientRect(), br=bottomEl.getBoundingClientRect();
+  const ch=window.innerHeight||1;
+  return { top:Math.max(0, tr.bottom), bottom:Math.max(0, ch - br.top) };
+}
+function setupView(){
+  const w=canvas.width, h=canvas.height, cw=window.innerWidth, ch=window.innerHeight;
+  const aspect=w/Math.max(1,h);
+  // 上部HUD（ステータス行）と下部ボタンの間の空き領域に盤面がすっぽり収まるように合わせる
+  const ins=hudInsets();
+  const topInset=Math.max(0, Math.min(ins.top, ch*0.4));
+  const botInset=Math.max(0, Math.min(ins.bottom, ch*0.4));
+  const availH=Math.max(120, ch - topInset - botInset);
+  const needV=DEPTH+2.4, needH=WIDTH+2.2; // 壁なし崖の矢印（盤の外0.83）まで含めた実効サイズ＋余白
+  const pxPerUnit=Math.min(availH/needV, cw/needH);
+  const size=ch/pxPerUnit;
+  const halfH=size*0.5, halfW=halfH*aspect;
+  const view=mat4LookAt([0,23.5,4.0],[0,0,-0.28],[0,1,0]);
+  // 空き領域の中央に盤面の中心が来るよう、射影の上下をずらす（CSS px のずれ→ワールド単位。view[13]=盤面中心の視線Y）
+  const shift=(topInset - botInset)*0.5/pxPerUnit + view[13];
+  const proj=mat4Ortho(-halfW,halfW,-halfH+shift,halfH+shift,0.1,140);
+  viewProj=mat4Mul(proj,view); camEye=[0,23.5,4.0];
+  gl.viewport(0,0,w,h);
+}
+function resize(){
+  const dpr=Math.min(window.devicePixelRatio||1,2.5);
+  canvas.width=Math.max(1,Math.round(window.innerWidth*dpr));
+  canvas.height=Math.max(1,Math.round(window.innerHeight*dpr));
+  setupView();
+}
+window.addEventListener("resize",resize);
+
+function draw(buf, model, spec, tint){
+  gl.uniformMatrix4fv(U.vp,false,new Float32Array(viewProj));
+  gl.uniformMatrix4fv(U.model,false,new Float32Array(model));
+  gl.uniformMatrix3fv(U.nrm,false,new Float32Array(mat3FromMat4(model)));
+  gl.uniform3fv(U.cam,new Float32Array(camEye));
+  gl.uniform1f(U.spec,spec);
+  gl.uniform1f(U.tint,tint===undefined?1.0:tint);
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.vertexAttribPointer(A.pos,3,gl.FLOAT,false,36,0);
+  gl.vertexAttribPointer(A.nrm,3,gl.FLOAT,false,36,12);
+  gl.vertexAttribPointer(A.col,3,gl.FLOAT,false,36,24);
+  gl.drawArrays(gl.TRIANGLES,0,buf.count);
+}
+function render(){
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enableVertexAttribArray(A.pos); gl.enableVertexAttribArray(A.nrm); gl.enableVertexAttribArray(A.col);
+  const I=mat4Identity();
+  draw(staticBuf,I,0.15,1.0);
+  // ボールの影
+  if(sim.state!=="falling"){
+    const sc=mat4Mul(mat4Translate(sim.x+0.05,0.028,sim.z+0.04),mat4Scale(0.44));
+    draw(discBuf,sc,0.0,1.0);
+  }
+  // ボール
+  if(sim.y>-8){
+    const m=mat4Mul(mat4Translate(sim.x,0.322+sim.y,sim.z), mat4FromQuat(sim.spinQ,RADIUS));
+    draw(ballBuf,m,1.15,1.0);
+  }
+  // タッチ中のジョイスティック風ガイド
+  if(touch.active){
+    // 画面上のリングは省略（傾きは盤の動きで分かる）
+  }
+}
+
+/* ------------------------- ループ ------------------------- */
+let lastT=performance.now(), acc=0;
+function frame(now){
+  const dtRaw=Math.min(0.05, Math.max(0.001,(now-lastT)/1000)); lastT=now;
+  updateInput(dtRaw);
+  acc+=dtRaw;
+  const STEP=1/60; let steps=0;
+  while(acc>=STEP && steps<5){ stepPhysics(STEP); acc-=STEP; steps++; }
+  if(acc>STEP*5)acc=0;
+  render();
+  updateHud();
+  requestAnimationFrame(frame);
+}
+function updateHud(){
+  const timerEl=document.getElementById("timer");
+  timerEl.textContent = sim.state==="falling" ? "落下" : sim.state==="clear" ? "クリア" : sim.state==="timeup" ? "終了" : Math.max(0,sim.time).toFixed(1)+"s";
+  const m=Math.hypot(outTilt.x,outTilt.y);
+  let st="";
+  if(mode==="edit") st = "🛠 コース編集：線=壁／セル=穴／外周=崖";
+  else if(sim.state==="ready") st = gyro.on && !gyro.calibrated ? "静止して基準を調整中…" : "傾けてスタート（タッチでもOK）";
+  else if(sim.state==="run") st = m<0.08 ? "安定中（まっすぐ）" : (m>0.80 ? "大きく傾けています" : "操作中");
+  else if(sim.state==="falling") st = sim.fallKind==="hole" ? "落下！ 落とし穴" : "落下！ 壁なしの崖";
+  else if(sim.state==="clear") st = "クリア！ タイム "+(ROUND_DURATION-sim.time).toFixed(2)+" 秒"+(sim.best!==null?"（ベスト "+sim.best.toFixed(2)+" 秒）":"");
+  else if(sim.state==="timeup") st = "タイムアップ";
+  const stEl=document.getElementById("status");
+  if(stEl.textContent!==st) stEl.textContent=st;
+  const courseLabel="コース "+(L.seed?("seed="+L.seed):"カスタム");
+  document.getElementById("tiltRead").textContent = devMode
+    ? "tilt x="+outTilt.x.toFixed(2)+"  y="+outTilt.y.toFixed(2)+"   /  "+(gyro.on?"ジャイロ":"タッチ")+(gyro.on&&!gyro.calibrated?"（基準調整中）":"")+"   /  コース "+(L.seed?("seed="+L.seed):"カスタム")+"  ｜  β "+(gyro.raw?gyro.raw[0].toFixed(0):"--")+"°  γ "+(gyro.raw?gyro.raw[1].toFixed(0):"--")+"°"
+    : courseLabel+"   /   "+(mode==="edit"?"タップで編集":"タッチで傾けてスタート");
+  if(proPreviewOpen) updateProPreviewHud();
+}
+
+/* ------------------------- UI ------------------------- */
+const sliderEls={};
+function axisT(axis){
+  let sum=0, n=0;
+  for(const k in axis.params){ const lo=axis.params[k][0], hi=axis.params[k][1]; let t=(P[k]-lo)/(hi-lo); t=Math.max(0,Math.min(1,t)); sum+=t; n++; }
+  return n?sum/n:0;
+}
+function coarseWord(axis,t){ return t<0.30?axis.words[0]:(t>=0.66?axis.words[2]:axis.words[1]); }
+function applyAxis(axis,t){
+  for(const k in axis.params){
+    const lo=axis.params[k][0], hi=axis.params[k][1];
+    const sdef=SLIDERS.find(s=>s.k===k); let v=lo+(hi-lo)*t;
+    if(sdef){ v=Math.max(sdef.min,Math.min(sdef.max,v)); v=sdef.min+Math.round((v-sdef.min)/sdef.step)*sdef.step; }
+    P[k]=Math.round(v*10000)/10000;
+  }
+  presetName=matchPreset();
+}
+function buildPanel(){
+  const pres=document.getElementById("presets");
+  for(const key in PRESETS){
+    const b=document.createElement("button"); b.className="btn"; b.textContent=PRESETS[key].label; b.dataset.preset=key;
+    b.onclick=()=>applyPreset(key); pres.appendChild(b);
+  }
+  const sliders=document.getElementById("sliders");
+  if(devMode){
+    // 開発者モード（?dev=1）：従来の正確なパラメータ名・数値スライダー
+    for(const sdef of SLIDERS){
+      const row=document.createElement("div"); row.className="row";
+      const nm=document.createElement("span"); nm.className="nm"; nm.textContent=sdef.label;
+      const val=document.createElement("span"); val.className="val";
+      const inp=document.createElement("input"); inp.type="range"; inp.min=sdef.min; inp.max=sdef.max; inp.step=sdef.step; inp.value=P[sdef.k];
+      inp.oninput=()=>{ P[sdef.k]=parseFloat(inp.value); presetName=matchPreset(); refreshPanel(); };
+      row.appendChild(nm); row.appendChild(val); row.appendChild(inp); sliders.appendChild(row);
+      sliderEls[sdef.k]={val,inp,sdef};
+    }
+    document.getElementById("panelNote").textContent="※ 開発者モード（?dev=1）：数値は『TILTOTIL!!』の重力迷路と同じ変数名です。「📋 数値をコピー」で今の値をコピーできます。";
+  } else {
+    // 通常表示：大雑把な言葉＋バー表現だけ（正確な変数名・数値は出さない）
+    for(const axis of COARSE_AXES){
+      const row=document.createElement("div"); row.className="row";
+      const nm=document.createElement("span"); nm.className="nm"; nm.textContent=axis.label;
+      const val=document.createElement("span"); val.className="val";
+      const inp=document.createElement("input"); inp.type="range"; inp.min=0; inp.max=100; inp.step=1; inp.value=0;
+      inp.setAttribute("aria-label", axis.label);
+      inp.oninput=()=>{ applyAxis(axis, parseFloat(inp.value)/100); refreshPanel(); };
+      row.appendChild(nm); row.appendChild(val); row.appendChild(inp); sliders.appendChild(row);
+      coarseEls[axis.key]={val,inp,axis};
+    }
+    document.getElementById("panelNote").textContent="※ 言葉とバーの位置で、転がり方の印象をざっくり調整できます。正確な数値・実装コードの書き出しは PRO 機能です。";
+  }
+  refreshPanel();
+}
+function refreshPanel(){
+  if(devMode){
+    for(const k in sliderEls){ const e=sliderEls[k]; e.inp.value=P[k]; e.val.textContent=e.sdef.fmt(P[k]); }
+  } else {
+    for(const key in coarseEls){ const e=coarseEls[key]; const t=axisT(e.axis); e.inp.value=Math.round(t*100); e.val.textContent=coarseWord(e.axis,t); }
+  }
+  document.querySelectorAll("#presets .btn").forEach(b=>{ b.classList.toggle("on", b.dataset.preset===presetName); });
+}
+function applyPreset(key){
+  const v=PRESETS[key].values; for(const k in v)P[k]=v[k]; presetName=key; refreshPanel(); toast(PRESETS[key].label+" にしました");
+}
+function openProModal(reason){ const m=document.getElementById("proSlotMsg"); if(m){ m.style.display=(reason==="slots")?"block":"none"; }
+  const owned=document.getElementById("proOwned"); if(owned)owned.classList.toggle("show", proUnlocked && !devMode);
+  document.getElementById("proModal").classList.add("show"); }
+function closeProModal(){ document.getElementById("proModal").classList.remove("show"); }
+function submitInviteCode(){
+  const inp=document.getElementById("inviteCode"); const msg=document.getElementById("inviteMsg");
+  const raw=(inp&&inp.value)||"";
+  if(!raw.trim()){ if(msg){ msg.textContent="招待コードを入力してください"; msg.className="inviteMsg err"; } return; }
+  if(applyInviteCode(raw)){
+    if(inp)inp.value="";
+    if(msg){ msg.textContent=""; msg.className="inviteMsg"; }
+    closeProModal();
+    toast("🎉 PRO機能が解放されました！");
+  } else {
+    if(msg){ msg.textContent="招待コードが正しくありません。もう一度ご確認ください。"; msg.className="inviteMsg err"; }
+  }
+}
+function paramsText(){
+  const order=["TILT_LIMIT_DEG","sensitivity","MAX_ANGLE","MAX_SPEED","ROLL_RESIST","tilt_response","linear_damp","angular_damp","friction","bounce"];
+  const lines=order.map(k=>k+"="+P[k]);
+  const label = presetName==="custom" ? "カスタム" : PRESETS[presetName].label;
+  return "TILTOTIL!! 重力迷路 調整値（"+label+"）\n"+lines.join("\n")+
+    "\n# そのまま渡せるJSON: "+JSON.stringify(Object.fromEntries(order.map(k=>[k,P[k]])));
+}
+async function copyParams(){
+  const txt=paramsText();
+  let ok=false;
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ await navigator.clipboard.writeText(txt); ok=true; } }catch(e){}
+  if(!ok){
+    try{ const ta=document.createElement("textarea"); ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta);
+      ta.focus(); ta.select(); ok=document.execCommand("copy"); document.body.removeChild(ta); }catch(e){}
+  }
+  toast(ok?"コピーしました！チャットに貼って送ってください":"コピーに失敗しました。下の値をお使いください\n"+txt);
+}
+function bindButtons(){
+  document.getElementById("btnGyro").onclick=enableGyro;
+  document.getElementById("btnRecal").onclick=recalibrateGyro;
+  document.getElementById("btnRestart").onclick=()=>{ resetBall(); banner("",0); toast("やり直し"); };
+  document.getElementById("btnCopy").onclick=copyParams;
+  document.getElementById("btnPro").onclick=()=>openProModal();
+  document.getElementById("btnProClose").onclick=closeProModal;
+  document.getElementById("proModal").onclick=(e)=>{ if(e.target===e.currentTarget)closeProModal(); };
+  document.getElementById("btnCopy").style.display = devMode ? "" : "none";
+  document.getElementById("btnPro").style.display = devMode ? "none" : "";
+  document.getElementById("btnPanelClose").onclick=()=>setMode("play");
+  document.getElementById("btnEditClose").onclick=()=>setMode("play");
+  document.getElementById("btnTouch").onclick=()=>{ toast("盤面をドラッグして傾けます（ジョイスティック）"); document.getElementById("btnTouch").classList.add("on"); };
+  document.querySelectorAll("#modebar .tab").forEach(b=>{ b.onclick=()=>setMode(b.dataset.mode); });
+  document.getElementById("btnRandom").onclick=()=>{
+    let s=1+Math.floor(Math.random()*99998); if(s===custom.seed)s=(s%99998)+1;
+    custom=customFromLayout(makeLayout(s), s); applyCustom(); toast("🎲 ランダム生成しました（seed="+s+"）");
+  };
+  document.getElementById("btnClearWalls").onclick=()=>{ custom=makeBlankCourse(); applyCustom(); toast("🧹 更地にしました（内壁・穴・崖を全消去）"); };
+  document.getElementById("btnResetCourse").onclick=()=>{ custom=cloneCourse(initialCourse); applyCustom(); toast("↩️ 初期コースに戻しました"); };
+  document.getElementById("btnShare").onclick=copyCourseUrl;
+  document.getElementById("btnSlotsAdjust").onclick=openSlotsModal;
+  document.getElementById("btnSlotsEdit").onclick=openSlotsModal;
+  document.getElementById("btnSlotsClose").onclick=closeSlotsModal;
+  document.getElementById("slotsModal").onclick=(e)=>{ if(e.target===e.currentTarget)closeSlotsModal(); };
+  document.getElementById("btnSlotSave").onclick=newSlotSave;
+  document.getElementById("slotName").addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); newSlotSave(); } });
+  document.getElementById("btnProLoadAdjust").onclick=openProFilePicker;
+  document.getElementById("btnProLoadEdit").onclick=openProFilePicker;
+  document.getElementById("proFileInput").onchange=(e)=>{ const f=e.target.files&&e.target.files[0]; if(f)handleProFile(f); e.target.value=""; };
+  document.getElementById("btnProRevert").onclick=closeProPreview;
+  document.getElementById("btnProGyro").onclick=enableGyro;
+  const bInvApply=document.getElementById("btnInviteApply"); if(bInvApply)bInvApply.onclick=submitInviteCode;
+  const invInput=document.getElementById("inviteCode"); if(invInput)invInput.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); submitInviteCode(); } });
+  bindProPreviewInput();
+}
+
+/* ------------------------- 保存スロット（無料2枠 / PRO無制限） ------------------------- */
+const SLOT_KEY="tiltotil_maze_slots_v1";
+const PRO_KEY="tiltotil_maze_pro";
+const INVITE_CODE="TMAK2026GIFT";
+const PRO_UNLOCK_TOKEN="tmak2026pro";
+const FREE_SLOTS=2;
+let proUnlocked=false;
+function isPro(){ return devMode || proUnlocked; }
+function unlockProLocal(){
+  proUnlocked=true;
+  try{ localStorage.setItem(PRO_KEY,"1"); }catch(e){}
+  updateSlotUi();
+}
+function applyInviteCode(raw){
+  const code=String(raw||"").trim().toUpperCase();
+  if(code===INVITE_CODE){ unlockProLocal(); return true; }
+  return false;
+}
+function handleProUrlParams(){
+  let unlocked=false;
+  try{
+    const usp=new URLSearchParams(location.search);
+    const pu=String(usp.get("pro_unlock")||"").trim();
+    const inv=usp.get("invite");
+    if(pu===PRO_UNLOCK_TOKEN || (inv!==null && String(inv).trim().toUpperCase()===INVITE_CODE)){
+      proUnlocked=true;
+      try{ localStorage.setItem(PRO_KEY,"1"); }catch(e){}
+      usp.delete("pro_unlock"); usp.delete("invite");
+      const qs=usp.toString();
+      try{ history.replaceState(null,"",(location.pathname||"")+(qs?("?"+qs):"")+(location.hash||"")); }catch(e){}
+      unlocked=true;
+    }
+  }catch(e){}
+  return unlocked;
+}
+function loadSlots(){
+  try{ const raw=localStorage.getItem(SLOT_KEY); const arr=raw?JSON.parse(raw):[];
+    return Array.isArray(arr)?arr.filter(s=>s&&typeof s==="object"&&typeof s.id==="string"):[]; }catch(e){ return []; }
+}
+function saveSlots(arr){
+  try{ localStorage.setItem(SLOT_KEY, JSON.stringify(arr)); return true; }
+  catch(e){ toast("保存できませんでした（ブラウザの保存容量を確認）"); return false; }
+}
+function slotSnapshot(){ return { params:Object.assign({},P), course:cloneCourse(custom) }; }
+function pad2(n){ return (n<10?"0":"")+n; }
+function fmtSlotTime(ts){
+  if(!ts)return ""; const d=new Date(ts); if(isNaN(d.getTime()))return "";
+  return (d.getMonth()+1)+"/"+d.getDate()+" "+pad2(d.getHours())+":"+pad2(d.getMinutes());
+}
+function defaultSlotName(slots){
+  for(let i=1;i<200;i++){ const n="案"+i; if(!slots.some(s=>s.name===n))return n; }
+  return "案"+(slots.length+1);
+}
+function applySlot(slot){
+  const pr=slot.params||{};
+  for(const s of SLIDERS){ const v=pr[s.k]; if(typeof v==="number"&&isFinite(v)) P[s.k]=Math.max(s.min,Math.min(s.max,v)); }
+  if(slot.course && Array.isArray(slot.course.openings) && Array.isArray(slot.course.cliffs)){
+    custom={ seed:slot.course.seed||0, openings:slot.course.openings.slice(), cliffs:slot.course.cliffs.slice(),
+      holes:Array.isArray(slot.course.holes)?slot.course.holes.map(h=>({cell:[h.cell[0],h.cell[1]],x:h.x,z:h.z,radius:h.radius,center:!!h.center})):[] };
+  }
+  presetName=matchPreset();
+  applyCustom(); refreshPanel(); updateSlotUi();
+  toast("💾『"+(slot.name||"保存")+"』を呼び出しました");
+}
+function renderSlotList(slots, unlimited){
+  const list=document.getElementById("slotList"); list.innerHTML="";
+  if(!slots.length){
+    const d=document.createElement("div"); d.className="slotEmpty";
+    d.textContent="まだ保存がありません。「💾 新規保存」で今の設定とコースを保存できます。";
+    list.appendChild(d); return;
+  }
+  slots.forEach(slot=>{
+    const row=document.createElement("div"); row.className="slotRow";
+    const top=document.createElement("div"); top.className="slotTop";
+    const nm=document.createElement("input"); nm.type="text"; nm.className="slotName"; nm.maxLength=20;
+    nm.value=slot.name||""; nm.setAttribute("aria-label","保存名");
+    nm.addEventListener("change",()=>{
+      const cur=loadSlots(); const t=cur.find(x=>x.id===slot.id); if(!t)return;
+      const v=(nm.value||"").trim()||defaultSlotName(cur.filter(x=>x.id!==slot.id));
+      if(v===t.name){ nm.value=t.name; return; }
+      t.name=v; if(!saveSlots(cur)){ nm.value=slot.name||""; return; }
+      toast("✏️ 名前を「"+v+"」に変更しました"); updateSlotUi();
+    });
+    nm.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); nm.blur(); } });
+    top.appendChild(nm);
+    const meta=document.createElement("div"); meta.className="slotMeta";
+    meta.textContent="更新 "+(fmtSlotTime(slot.updatedAt)||"--")+" ・ 調整値＋コース";
+    const btns=document.createElement("div"); btns.className="slotBtns";
+    const bLoad=document.createElement("button"); bLoad.type="button"; bLoad.className="btn primary"; bLoad.textContent="▶ 呼び出し";
+    bLoad.onclick=()=>loadSlot(slot.id);
+    const bOver=document.createElement("button"); bOver.type="button"; bOver.className="btn"; bOver.textContent="💾 上書き";
+    bOver.onclick=()=>overwriteSlot(slot.id);
+    const bDel=document.createElement("button"); bDel.type="button"; bDel.className="btn warn"; bDel.textContent="🗑 削除";
+    bDel.onclick=()=>deleteSlot(slot.id);
+    btns.appendChild(bLoad); btns.appendChild(bOver); btns.appendChild(bDel);
+    row.appendChild(top); row.appendChild(meta); row.appendChild(btns);
+    list.appendChild(row);
+  });
+  void unlimited;
+}
+function updateSlotUi(){
+  const slots=loadSlots(); const unlimited=isPro(); const count=slots.length;
+  const badge=unlimited?"PRO・無制限":("無料 "+count+"/"+FREE_SLOTS+"枠");
+  const ba=document.getElementById("btnSlotsAdjust"); if(ba)ba.textContent="💾 保存・呼び出し（"+badge+"）";
+  const be=document.getElementById("btnSlotsEdit"); if(be)be.textContent="💾 保存・呼び出し（"+badge+"）";
+  const st=document.getElementById("slotStatus");
+  if(st)st.textContent = unlimited
+    ? (devMode ? "⭐ 開発者モード（?dev=1）＝ PRO 解放中：保存枠は無制限です（今 "+count+" 枠）"
+               : "⭐ PRO 解放中：保存枠は無制限です（今 "+count+" 枠）")
+    : "無料版：保存できるのは "+FREE_SLOTS+" 枠まで（今 "+count+"/"+FREE_SLOTS+" 枠）。3枠目からは PRO 機能（無制限）です。";
+  renderSlotList(slots, unlimited);
+  updateProToolsVisibility();
+}
+function openSlotsModal(){ updateSlotUi(); document.getElementById("slotsModal").classList.add("show"); }
+function closeSlotsModal(){ document.getElementById("slotsModal").classList.remove("show"); }
+function newSlotSave(){
+  const slots=loadSlots();
+  if(!isPro() && slots.length>=FREE_SLOTS){
+    toast("⭐ 3つ以上の保存（無制限）は PRO 機能です");
+    openProModal("slots");
+    return;
+  }
+  const input=document.getElementById("slotName");
+  let name=(input.value||"").trim().slice(0,20);
+  if(!name)name=defaultSlotName(slots);
+  const slot=Object.assign({ id:"s"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36), name, updatedAt:Date.now() }, slotSnapshot());
+  if(!saveSlots(slots.concat([slot])))return;
+  input.value="";
+  updateSlotUi();
+  toast("💾『"+name+"』を保存しました");
+}
+function overwriteSlot(id){
+  const slots=loadSlots(); const i=slots.findIndex(s=>s.id===id); if(i<0)return;
+  const name=slots[i].name||"保存";
+  slots[i]=Object.assign({}, slots[i], slotSnapshot(), { updatedAt:Date.now() });
+  if(!saveSlots(slots))return;
+  updateSlotUi(); toast("💾『"+name+"』に上書きしました");
+}
+function deleteSlot(id){
+  const slots=loadSlots(); const i=slots.findIndex(s=>s.id===id); if(i<0)return;
+  const name=slots[i].name||"保存"; slots.splice(i,1);
+  if(!saveSlots(slots))return;
+  updateSlotUi(); toast("🗑『"+name+"』を削除しました");
+}
+function loadSlot(id){
+  const slot=loadSlots().find(s=>s.id===id); if(!slot)return;
+  closeSlotsModal(); applySlot(slot);
+}
+
+/* ------------------------- PRO：データ・画面読込テスト（ジャイロ確認） ------------------------- */
+let proPreviewOpen=false, proPreviewKind="";
+const PRO_FILE_MAX=8*1024*1024;
+function updateProToolsVisibility(){
+  const show=isPro();
+  for(const id of ["btnProLoadAdjust","btnProLoadEdit"]){ const b=document.getElementById(id); if(b)b.style.display=show?"":"none"; }
+}
+function openProFilePicker(){ if(!isPro()){ openProModal(); return; } document.getElementById("proFileInput").click(); }
+function proResetPreview(){
+  const stage=document.getElementById("proPreviewStage");
+  stage.classList.remove("show-img","show-html","show-json");
+  const img=document.getElementById("proPreviewImg"); if(img.getAttribute("src"))img.removeAttribute("src");
+  const fr=document.getElementById("proPreviewFrame"); fr.removeAttribute("srcdoc"); try{ fr.src="about:blank"; }catch(e){}
+  document.getElementById("proPreviewJson").innerHTML="";
+  document.getElementById("proPreviewName").textContent="📂 データ・画面読込テスト（PRO）";
+  proPreviewKind="";
+}
+function closeProPreview(){
+  if(!proPreviewOpen)return;
+  proPreviewOpen=false; proPreviewKind="";
+  document.getElementById("proPreview").classList.remove("show");
+  proResetPreview();
+  touch.active=false; touch.id=null; mouseDown=false;
+  outTilt={x:0,y:0}; req={x:0,y:0};
+  resize(); requestAnimationFrame(resize);
+  toast("↩️ 元に戻す：迷路に戻りました");
+}
+function findJsonParams(obj){
+  const out=[]; const seen={}; const names=SLIDERS.map(s=>s.k);
+  const walk=(o,depth)=>{
+    if(!o||typeof o!=="object"||depth>4)return;
+    for(const k in o){
+      const sd=names.includes(k)?SLIDERS.find(s=>s.k===k):null;
+      if(sd && typeof o[k]==="number" && isFinite(o[k])){
+        if(!seen[k]){ seen[k]=1; out.push([k,Math.max(sd.min,Math.min(sd.max,o[k]))]); }
+      } else if(o[k] && typeof o[k]==="object") walk(o[k],depth+1);
+    }
+  };
+  walk(obj,0); return out;
+}
+function handleProFile(file){
+  if(!file)return;
+  if(!isPro()){ openProModal(); return; }
+  if(file.size>PRO_FILE_MAX){ toast("ファイルが大きすぎます（8MBまで）"); return; }
+  const name=file.name||"ファイル"; const lower=name.toLowerCase();
+  const isImg=(file.type||"").startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|svg)$/.test(lower);
+  const isHtml=/\.(html?|xhtml)$/.test(lower) || file.type==="text/html";
+  const isJson=/\.json$/.test(lower) || file.type==="application/json";
+  if(!isImg && !isHtml && !isJson){ toast("対応していないファイル形式です（画像 / HTML / JSON）"); return; }
+  const reader=new FileReader();
+  reader.onerror=()=>toast("ファイルを読み込めませんでした");
+  reader.onload=()=>{
+    const result=reader.result;
+    proResetPreview();
+    const stage=document.getElementById("proPreviewStage");
+    if(isImg){
+      proPreviewKind="img";
+      document.getElementById("proPreviewImg").src=String(result);
+      stage.classList.add("show-img");
+    } else if(isHtml){
+      proPreviewKind="html";
+      document.getElementById("proPreviewFrame").srcdoc=String(result);
+      stage.classList.add("show-html");
+    } else {
+      proPreviewKind="json";
+      let parsed=null, ok=true;
+      try{ parsed=JSON.parse(String(result)); }catch(e){ ok=false; }
+      const pre=document.getElementById("proPreviewJson"); pre.innerHTML="";
+      if(ok){
+        const found=findJsonParams(parsed);
+        const note=document.createElement("div"); note.className="jsonNote";
+        note.textContent="📊 JSONバランスデータ： "+name+(found.length?"（調整パラメータ "+found.length+" 件を検出）":"（調整パラメータは見つかりませんでした）");
+        pre.appendChild(note);
+        const code=document.createElement("div"); code.textContent=JSON.stringify(parsed,null,2); pre.appendChild(code);
+        if(found.length){
+          const btn=document.createElement("button"); btn.type="button"; btn.className="btn primary";
+          btn.style.cssText="margin-top:10px;pointer-events:auto;width:auto;min-height:38px;padding:7px 12px;font-size:12.5px";
+          btn.textContent="🎚 この値を調整パネルに反映";
+          btn.onclick=()=>{ for(const [k,v] of found)P[k]=v; presetName=matchPreset(); refreshPanel(); updateSlotUi(); toast("🎚 JSONの値を調整パネルに反映しました"); };
+          pre.appendChild(btn);
+        }
+      } else {
+        pre.textContent="⚠️ JSONとして解析できませんでした。\n\n"+String(result).slice(0,20000);
+      }
+      stage.classList.add("show-json");
+    }
+    document.getElementById("proPreviewName").textContent="📂 "+name+"（PRO ジャイロ確認）";
+    proPreviewOpen=true;
+    document.getElementById("proPreview").classList.add("show");
+    updateProPreviewHud(); resize();
+  };
+  if(isImg) reader.readAsDataURL(file); else reader.readAsText(file);
+}
+function updateProPreviewHud(){
+  if(!proPreviewOpen)return;
+  const ring=document.getElementById("tiltRing"), ball=document.getElementById("tiltBall"), read=document.getElementById("proPreviewRead");
+  if(!ring||!ball||!read)return;
+  const R=Math.max(20,(ring.clientWidth||132)/2-18);
+  const x=Math.max(-1,Math.min(1,outTilt.x)), y=Math.max(-1,Math.min(1,outTilt.y));
+  ball.style.transform="translate("+(x*R).toFixed(1)+"px,"+(y*R).toFixed(1)+"px)";
+  const mag=Math.hypot(x,y);
+  const deg=(P.MAX_ANGLE*Math.min(1,mag)*180/Math.PI).toFixed(1);
+  read.textContent="傾き x="+x.toFixed(2)+" y="+y.toFixed(2)+" ・ "+Math.round(mag*100)+"% ("+deg+"°)";
+  if(proPreviewKind==="html"){
+    try{ const fr=document.getElementById("proPreviewFrame"); if(fr.contentWindow)fr.contentWindow.postMessage({type:"tiltotil-tilt",tiltX:x,tiltY:y,magnitude:mag,angleDeg:Number(deg)}, "*"); }catch(e){}
+  }
+}
+function bindProPreviewInput(){
+  const stage=document.getElementById("proPreviewStage"), ring=document.getElementById("tiltRing");
+  const start=(cx,cy)=>{ touch.active=true; touch.id="pro"; touch.sx=cx; touch.sy=cy; touch.x=cx; touch.y=cy; };
+  const move=(cx,cy)=>{ if(touch.active){ touch.x=cx; touch.y=cy; } };
+  const end=()=>{ touch.active=false; touch.id=null; };
+  stage.addEventListener("touchstart",(e)=>{
+    if(!proPreviewOpen)return;
+    if(proPreviewKind==="json" && e.target && e.target.closest && e.target.closest("#proPreviewJson"))return;
+    if(proPreviewKind==="html" && e.target && e.target.id==="proPreviewFrame")return;
+    const t=e.touches[0]; if(!t)return; start(t.clientX,t.clientY); e.preventDefault();
+  },{passive:false});
+  stage.addEventListener("touchmove",(e)=>{ if(!proPreviewOpen||!touch.active)return; const t=e.touches[0]; if(t){ move(t.clientX,t.clientY); } e.preventDefault(); },{passive:false});
+  stage.addEventListener("touchend",end); stage.addEventListener("touchcancel",end);
+  ring.addEventListener("touchstart",(e)=>{ if(!proPreviewOpen)return; const t=e.touches[0]; if(t){ start(t.clientX,t.clientY); } e.preventDefault(); },{passive:false});
+  ring.addEventListener("touchmove",(e)=>{ if(!proPreviewOpen||!touch.active)return; const t=e.touches[0]; if(t){ move(t.clientX,t.clientY); } e.preventDefault(); },{passive:false});
+  ring.addEventListener("touchend",end); ring.addEventListener("touchcancel",end);
+  let pd=false;
+  const mdown=(e)=>{
+    if(!proPreviewOpen)return; pd=true; start(e.clientX,e.clientY); e.preventDefault();
+  };
+  stage.addEventListener("mousedown",(e)=>{
+    if(!proPreviewOpen)return;
+    if(proPreviewKind==="json" && e.target && e.target.closest && e.target.closest("#proPreviewJson"))return;
+    if(proPreviewKind==="html" && e.target && e.target.id==="proPreviewFrame")return;
+    mdown(e);
+  });
+  ring.addEventListener("mousedown",mdown);
+  window.addEventListener("mousemove",(e)=>{ if(pd)move(e.clientX,e.clientY); });
+  window.addEventListener("mouseup",()=>{ if(pd){ pd=false; end(); } });
+}
+
+/* ------------------------- モード切替（調整／コース編集／遊ぶ） ------------------------- */
+function isPanelOpen(){ return mode==="adjust"; }
+function setMode(next){
+  mode=next;
+  const toastEl=document.getElementById("toast"); if(toastEl){ toastEl.classList.remove("show"); clearTimeout(toastEl._t); }
+  const panel=document.getElementById("panel"), editor=document.getElementById("editor"), actions=document.getElementById("actions");
+  panel.classList.toggle("open", mode==="adjust");
+  editor.classList.toggle("open", mode==="edit");
+  actions.style.display=(mode==="edit")?"none":"";
+  document.querySelectorAll("#modebar .tab").forEach(b=>b.classList.toggle("on", b.dataset.mode===mode));
+  if(mode==="edit"){
+    touch.active=false; touch.id=null; mouseDown=false; editTouch=null; editMouse=null;
+    outTilt={x:0,y:0}; req={x:0,y:0};
+    resetBall(); banner("",0);
+    updateEditorInfo();
+  }
+  if(mode==="adjust"){ panel.scrollTop=0; }
+  resize(); requestAnimationFrame(resize);
+}
+
+/* ------------------------- コースURL共有 ------------------------- */
+async function copyCourseUrl(){
+  const url=makeShareUrl();
+  const code=encodeCourse(custom,P);
+  try{ history.replaceState(null,"", (location.pathname||"")+"?c="+code+(devMode?"&dev=1":"")); }catch(e){}
+  let ok=false;
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ await navigator.clipboard.writeText(url); ok=true; } }catch(e){}
+  if(!ok){
+    try{ const ta=document.createElement("textarea"); ta.value=url; ta.style.position="fixed"; ta.style.opacity="0"; ta.style.top="0"; ta.style.left="0";
+      document.body.appendChild(ta); ta.focus(); ta.select(); ok=document.execCommand("copy"); document.body.removeChild(ta); }catch(e){}
+  }
+  const so=document.getElementById("shareOut"); if(so){ so.textContent=url; so.classList.add("show"); }
+  resize(); requestAnimationFrame(resize);
+  toast(ok?"🔗 コースURLをコピーしました！":"コピーできませんでした。下のURLを長押しでコピーしてください");
+}
+
+/* ------------------------- コース編集：タップ判定 ------------------------- */
+const EDGE_STRONG=0.20, EDGE_SOFT=0.42, OUTSIDE_MAX=1.10, HOLE_GRACE=0.06;
+function updateEditorInfo(){
+  const el=document.getElementById("editorInfo"); if(!el||!custom)return;
+  let closed=0, open=0;
+  for(let y=0;y<ROWS;y++)for(let x=1;x<COLS;x++){ if((custom.openings[y*COLS+(x-1)]>>1)&1)open++; else closed++; }
+  for(let y=1;y<ROWS;y++)for(let x=0;x<COLS;x++){ if((custom.openings[(y-1)*COLS+x]>>2)&1)open++; else closed++; }
+  const cliffs=custom.cliffs.reduce((a,b)=>a+(b?1:0),0);
+  const hasPath=!!(L&&L.path&&L.path.length>0);
+  el.innerHTML="壁 閉じ"+closed+"/開通"+open+" ・ 穴 "+custom.holes.length+" ・ 崖 "+cliffs+
+    " ・ ゴール "+(hasPath?"<b style='color:#7ff0dc'>道あり</b>":"<b style='color:#ff9a7a'>道なし</b>");
+}
+function screenToWorldOnPlane(cx, cy, planeY){
+  const cw=window.innerWidth||1, ch=window.innerHeight||1;
+  const ndcX=(cx/cw)*2-1, ndcY=1-(cy/ch)*2;
+  const m=viewProj;
+  const a11=m[0], a12=m[8], b1=ndcX-m[4]*planeY-m[12];
+  const a21=m[1], a22=m[9], b2=ndcY-m[5]*planeY-m[13];
+  const det=a11*a22-a12*a21;
+  if(Math.abs(det)<1e-12)return [0,0];
+  return [(b1*a22-a12*b2)/det, (a11*b2-b1*a21)/det];
+}
+function distToSeg(px,pz, ax,az, bx,bz){
+  const dx=bx-ax, dz=bz-az; const l2=dx*dx+dz*dz;
+  let t=l2>0?((px-ax)*dx+(pz-az)*dz)/l2:0; t=Math.max(0,Math.min(1,t));
+  const qx=ax+dx*t, qz=az+dz*t;
+  return Math.hypot(px-qx,pz-qz);
+}
+function nearestBoundary(wx,wz){
+  let best=null; const x0=-WIDTH/2, z0=-DEPTH/2;
+  for(let x=0;x<COLS;x++){
+    for(const [side,z] of [["top",z0],["bottom",DEPTH/2]]){
+      const d=distToSeg(wx,wz, x0+x*CELL, z, x0+(x+1)*CELL, z);
+      if(!best||d<best.dist)best={side, idx:x, dist:d};
+    }
+  }
+  for(let y=0;y<ROWS;y++){
+    for(const [side,x] of [["left",x0],["right",WIDTH/2]]){
+      const d=distToSeg(wx,wz, x, z0+y*CELL, x, z0+(y+1)*CELL);
+      if(!best||d<best.dist)best={side, idx:y, dist:d};
+    }
+  }
+  return best;
+}
+function toggleCliffAt(side, idx){
+  const bit=boundaryBit(side,idx); const on=!custom.cliffs[bit]; custom.cliffs[bit]=on?1:0;
+  applyCustom(); toast(on?"⚠️ 抜ける壁（崖）に変更":"🧱 通常の壁に戻しました");
+}
+function toggleInternalEdge(x,y,dir){
+  let msg="";
+  if(dir==="V"){
+    const a=y*COLS+(x-1), b=y*COLS+x; const open=((custom.openings[a]>>1)&1)!==0;
+    if(open){ custom.openings[a]&=~(1<<1); custom.openings[b]&=~(1<<3); msg="🧱 壁を設置"; }
+    else { custom.openings[a]|=1<<1; custom.openings[b]|=1<<3; msg="⭕ 壁を開通（通路にしました）"; }
+  } else {
+    const a=(y-1)*COLS+x, b=y*COLS+x; const open=((custom.openings[a]>>2)&1)!==0;
+    if(open){ custom.openings[a]&=~(1<<2); custom.openings[b]&=~(1<<0); msg="🧱 壁を設置"; }
+    else { custom.openings[a]|=1<<2; custom.openings[b]|=1<<0; msg="⭕ 壁を開通（通路にしました）"; }
+  }
+  applyCustom(); toast(msg);
+}
+function doEdgeTap(cx,cy,dir){
+  if(dir==="L"){ if(cx===0)return toggleCliffAt("left",cy); return toggleInternalEdge(cx,cy,"V"); }
+  if(dir==="R"){ if(cx===COLS-1)return toggleCliffAt("right",cy); return toggleInternalEdge(cx+1,cy,"V"); }
+  if(dir==="T"){ if(cy===0)return toggleCliffAt("top",cx); return toggleInternalEdge(cx,cy,"H"); }
+  if(dir==="B"){ if(cy===ROWS-1)return toggleCliffAt("bottom",cx); return toggleInternalEdge(cx,cy+1,"H"); }
+}
+function doHoleHit(h){
+  const i=custom.holes.indexOf(h); if(i<0)return;
+  custom.holes.splice(i,1); applyCustom(); toast("🕳 落とし穴を削除しました");
+}
+function doCellTap(cx,cy,wx,wz){
+  const existing=custom.holes.findIndex(h=>h.cell[0]===cx&&h.cell[1]===cy);
+  if(existing>=0){ custom.holes.splice(existing,1); applyCustom(); toast("🕳 落とし穴を削除しました"); return; }
+  if((cx===START[0]&&cy===START[1])||(cx===GOAL[0]&&cy===GOAL[1])){ toast("🚫 スタート／ゴールには落とし穴を置けません"); return; }
+  const ccx=(cx+0.5)*CELL-WIDTH*0.5, ccz=(cy+0.5)*CELL-DEPTH*0.5;
+  let dx=wx-ccx, dz=wz-ccz; const r=Math.hypot(dx,dz);
+  if(r<=0.20){ custom.holes.push({cell:[cx,cy], x:ccx, z:ccz, radius:CENTER_HOLE_RADIUS, center:true});
+    applyCustom(); toast("🕳 落とし穴を設置（セル中央）"); return; }
+  const MAXOFF=0.45;
+  if(r>MAXOFF){ dx=dx/r*MAXOFF; dz=dz/r*MAXOFF; }
+  custom.holes.push({cell:[cx,cy], x:ccx+dx, z:ccz+dz, radius:HOLE_RADIUS, center:false});
+  applyCustom(); toast("🕳 落とし穴を設置");
+}
+function handleEditorTap(cx,cy){
+  if(mode!=="edit")return;
+  const w=screenToWorldOnPlane(cx,cy,0.15); const wx=w[0], wz=w[1];
+  const x0=-WIDTH/2, z0=-DEPTH/2;
+  const inside=(wx>x0&&wx<WIDTH/2&&wz>z0&&wz<DEPTH/2);
+  if(!inside){
+    const b=nearestBoundary(wx,wz);
+    if(b&&b.dist<=OUTSIDE_MAX)toggleCliffAt(b.side,b.idx);
+    return;
+  }
+  const u=(wx-x0)/CELL, v=(wz-z0)/CELL;
+  const cxi=Math.min(COLS-1,Math.max(0,Math.floor(u)));
+  const cyi=Math.min(ROWS-1,Math.max(0,Math.floor(v)));
+  const du=u-cxi, dv=v-cyi;
+  const cands=[{d:du*CELL,dir:"L"},{d:(1-du)*CELL,dir:"R"},{d:dv*CELL,dir:"T"},{d:(1-dv)*CELL,dir:"B"}].sort((a,b)=>a.d-b.d);
+  const near=cands[0];
+  let hitHole=null, hitMargin=1e9;
+  for(const h of custom.holes){ const dd=Math.hypot(wx-h.x,wz-h.z)-h.radius; if(dd<hitMargin){ hitMargin=dd; hitHole=h; } }
+  if(hitMargin>HOLE_GRACE)hitHole=null;
+  if(near.d<=EDGE_STRONG){ doEdgeTap(cxi,cyi,near.dir); return; }
+  if(hitHole){ doHoleHit(hitHole); return; }
+  if(near.d<=EDGE_SOFT){ doEdgeTap(cxi,cyi,near.dir); return; }
+  doCellTap(cxi,cyi,wx,wz);
+}
+
+/* ------------------------- 起動 ------------------------- */
+function boot(){
+  if(!gl){ document.getElementById("status").textContent="WebGL が使えません"; return; }
+  resize();
+  ballBuf=buildSphere(); discBuf=buildUnitDisc();
+  try{ devMode = new URLSearchParams(location.search).get("dev")==="1"; }catch(e){ devMode=false; }
+  try{ proUnlocked = localStorage.getItem(PRO_KEY)==="1"; }catch(e){ proUnlocked=false; }
+  let urlProUnlocked=false;
+  try{ urlProUnlocked=handleProUrlParams(); }catch(e){ urlProUnlocked=false; }
+  buildPanel(); bindButtons();
+  initialCourse=customFromLayout(makeLayout(SEEDS[0]), SEEDS[0]);
+  custom=cloneCourse(initialCourse);
+  let loaded=false, urlBad=false;
+  try{ loaded=loadCourseFromUrl(); }catch(e){ urlBad=true; console.warn("maze-tuner course url:",e); }
+  if(!loaded)custom=cloneCourse(initialCourse);
+  L=layoutFromCustom(custom);
+  staticBuf=uploadGeo(buildStatic(L)); staticBufCount=staticBuf.count;
+  resetBall(); banner("",0);
+  refreshPanel(); updateEditorInfo(); updateSlotUi(); setMode("play");
+  if(loaded)toast("🔗 共有コースを読み込みました");
+  else if(urlBad)toast("⚠️ このURLのコースは読み込めませんでした（初期コースを表示）");
+  if(urlProUnlocked)toast("🎉 PRO機能が解放されました！");
+  requestAnimationFrame(frame);
+  // フォント読込やレイアウト確定で HUD の高さが変わっても盤面の収まりがずれないよう合わせ直す
+  requestAnimationFrame(resize);
+  window.addEventListener("load", resize);
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(()=>resize()).catch(()=>{}); }
+}
+boot();
+</script>
 </body>
 </html>
