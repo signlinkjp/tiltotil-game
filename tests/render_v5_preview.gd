@@ -68,7 +68,7 @@ func run()->void:
 		for c in gv.critters:
 			if bool(c.active):
 				var cx:=float(c.root.position.x)
-				if absf(cx)<3.0 and absf(cx)>1.6: active_mid=true
+				if absf(cx)<0.45: active_mid=true
 		if active_mid:
 			critter_shot=true
 			break
