@@ -5,6 +5,7 @@ extends SceneTree
 #  3. in-play guidance: frameless 3D arrow only, green / yellow / red by state
 #  4. gravity maze: wall-less cliff zones are visibly cliffs (no red guardrail)
 #  5. gravity maze: widened-room round hole in the centre
+#  6. gravity maze: user-confirmed Safari tuner values + maze-only input profile
 const Coach=preload("res://scripts/live_coach.gd")
 const Catalog=preload("res://scripts/catalog.gd")
 const Stage=preload("res://scripts/stage.gd")
@@ -12,8 +13,11 @@ const BalanceSim=preload("res://scripts/balance_sim.gd")
 const GlideSim=preload("res://scripts/glide_sim.gd")
 const MazeLayout=preload("res://scripts/maze_layout.gd")
 const MazeVisual=preload("res://scripts/maze_visual.gd")
+const MazeBall=preload("res://scripts/maze_ball.gd")
+const Motion=preload("res://scripts/motion.gd")
 const Guide=preload("res://scripts/guide_arrow_3d.gd")
 const DT:=1.0/60.0
+const NEUTRAL:=Vector3(0,0,-9.8)
 var passed:=0
 var failed:=0
 
@@ -242,6 +246,12 @@ func test_guide_arrow()->void:
 	app.update_hud()
 	check(ag.command==Vector2.LEFT,"v5 app play: physical inversion flips the arrow command")
 	app.motion.invert_x=false
+	# v5 maze tuning: the tuned input profile applies only while the gravity
+	# maze is selected; glass carry and the other eight keep the shared filter.
+	app.select_game(game_by_id("maze")); await process_frame
+	check(app.motion.tilt_limit_deg==Motion.MAZE_TILT_LIMIT_DEG and app.motion.sensitivity_override==Motion.MAZE_SENSITIVITY,"v5 app: maze selection activates the tuned input profile (30 deg / 1.5)")
+	app.select_game(game_by_id("glass")); await process_frame
+	check(app.motion.tilt_limit_deg==Motion.TILT_LIMIT_DEG and app.motion.sensitivity_override<0.0 and app.motion.sensitivity==app.settings.values.sensitivity,"v5 app: glass carry keeps shared 16 deg profile and player sensitivity")
 	app.home(); await process_frame
 	app.sound.shutdown_audio(); app.queue_free(); await process_frame
 	await create_timer(0.3).timeout
@@ -318,10 +328,49 @@ func test_maze_v5()->void:
 	check(zone_ok,"v5 cliff zones are built from abyss, edge, hazard stripes and arrows")
 	await free_stage(hi)
 
+# ---------------------------------------------------------------- 6. maze tuned v5
+func test_maze_tuned()->void:
+	check(is_equal_approx(MazeBall.MAX_ANGLE,1.3) and is_equal_approx(MazeBall.MAX_SPEED,12.0) and is_equal_approx(MazeBall.ROLL_RESIST,0.16) and is_equal_approx(MazeBall.TILT_RESPONSE,40.0),"v5 tuned maze ball constants (MAX_ANGLE 1.3 / MAX_SPEED 12 / ROLL_RESIST 0.16 / TILT_RESPONSE 40)")
+	root.size=Vector2i(540,960)
+	var st:=new_stage("maze","low",123)
+	var ball=st.maze_visual.ball
+	check(is_equal_approx(ball.linear_damp,0.12) and is_equal_approx(ball.angular_damp,0.085),"v5 tuned maze damping (linear_damp 0.12 / angular_damp 0.085)")
+	check(is_equal_approx(ball.physics_material_override.friction,1.2) and is_equal_approx(ball.physics_material_override.bounce,0.4),"v5 tuned maze ball material (friction 1.2 / bounce 0.4)")
+	var floor_pm=st.maze_visual.floor_body.physics_material_override
+	check(is_equal_approx(floor_pm.friction,1.2),"v5 tuned maze floor friction 1.2")
+	var wall_pm=st.maze_visual.walls_body.physics_material_override
+	# Godot adds both colliders' bounce: ball 0.4 + wall 0.0 = tuned wall restitution 0.4.
+	check(is_equal_approx(wall_pm.bounce+ball.physics_material_override.bounce,0.4),"v5 tuned maze wall restitution combines to 0.4")
+	await free_stage(st)
+	# Maze-only input profile: TILT_LIMIT_DEG=30, sensitivity=1.5; other games unchanged.
+	var m:=Motion.new()
+	m.sensitivity=1.0
+	for i in 70: m.feed(NEUTRAL,NEUTRAL,Vector3.ZERO,DT)
+	var a16:=deg_to_rad(16.0)
+	var tilt16:=Vector3(sin(a16)*9.8,0,-cos(a16)*9.8)
+	for i in 20: m.feed(tilt16,tilt16,Vector3.ZERO,DT)
+	check(m.output.length()>=0.95,"v5 default input profile unchanged (16 deg saturates with standard sensitivity)")
+	m.set_maze_profile(true)
+	m.reset()
+	for i in 70: m.feed(NEUTRAL,NEUTRAL,Vector3.ZERO,DT)
+	for i in 20: m.feed(tilt16,tilt16,Vector3.ZERO,DT)
+	check(m.tilt_limit_deg==30.0 and m.sensitivity_override==1.5,"v5 maze input profile constants (TILT_LIMIT_DEG 30 / sensitivity 1.5)")
+	check(absf(m.output.length()-(16.0/30.0)*1.5)<0.05,"v5 maze profile: 16 deg tilt gives 0.8 response (30 deg limit x 1.5)")
+	var a20:=deg_to_rad(20.0)
+	var tilt20:=Vector3(sin(a20)*9.8,0,-cos(a20)*9.8)
+	for i in 20: m.feed(tilt20,tilt20,Vector3.ZERO,DT)
+	check(m.output.length()>=0.95,"v5 maze profile: 20 deg tilt saturates")
+	m.set_maze_profile(false)
+	m.reset()
+	for i in 70: m.feed(NEUTRAL,NEUTRAL,Vector3.ZERO,DT)
+	for i in 20: m.feed(tilt16,tilt16,Vector3.ZERO,DT)
+	check(m.tilt_limit_deg==Motion.TILT_LIMIT_DEG and m.sensitivity_override<0.0 and m.output.length()>=0.95,"v5 leaving maze restores shared input profile")
+
 func run()->void:
 	await test_glass_v5()
 	await test_animal_facing()
 	await test_guide_arrow()
 	await test_maze_v5()
+	await test_maze_tuned()
 	print("RESULT ",passed," passed / ",failed," failed")
 	quit(0 if failed==0 else 1)

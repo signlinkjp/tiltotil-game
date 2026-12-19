@@ -175,10 +175,13 @@ func build_board()->void:
 			for rv in [Vector3(cx-x*0.10,0.045,cz),Vector3(cx,0.045,cz-z*0.10),Vector3(cx-x*0.24,0.045,cz),Vector3(cx,0.045,cz-z*0.24)]:
 				shape(self,"sphere",rv,Vector3(0.055,0.03,0.055),copper)
 	floor_body=StaticBody3D.new();floor_body.add_to_group("maze_floor");add_child(floor_body)
-	var fpm:=PhysicsMaterial.new();fpm.friction=0.82;fpm.bounce=0.03;floor_body.physics_material_override=fpm
+	# v5 tuner values: floor friction 1.2. Godot adds both colliders' bounce,
+	# so the ball carries bounce 0.4 (maze_ball.gd) and surfaces add 0 to reach
+	# the tuned wall restitution of 0.4.
+	var fpm:=PhysicsMaterial.new();fpm.friction=1.2;fpm.bounce=0.0;floor_body.physics_material_override=fpm
 	collision(floor_body,Vector3(0,-0.12,0),Vector3(Layout.WIDTH+0.48,0.24,Layout.DEPTH+0.48))
 	walls_body=StaticBody3D.new();walls_body.add_to_group("maze_wall");add_child(walls_body)
-	var wpm:=PhysicsMaterial.new();wpm.friction=0.45;wpm.bounce=0.18;walls_body.physics_material_override=wpm
+	var wpm:=PhysicsMaterial.new();wpm.friction=0.45;wpm.bounce=0.0;walls_body.physics_material_override=wpm
 	for d in layout.wall_runs:collision(walls_body,d.p,d.size)
 	wall_multimesh=multi_wall(walnut,false)
 	cap_multimesh=multi_wall(cap_finish,true)

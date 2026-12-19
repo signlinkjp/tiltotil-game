@@ -493,6 +493,7 @@ func home() -> void:
 	pending_resume=false
 	clear_stage()
 	motion.reset()
+	motion.set_maze_profile(false)
 	home_land = device_landscape()
 	orient_page(home_land)
 	page(true, ACCENT_LANDSCAPE if home_land else ACCENT_PORTRAIT)
@@ -597,6 +598,7 @@ func open_calibration(resume: bool) -> void:
 	sound.prepare_game(selected.id,settings.values)
 	motion.reset()
 	motion.sensitivity=settings.values.sensitivity
+	motion.set_maze_profile(selected.id=="maze")
 	motion.invert_x=settings.values.invert_x
 	motion.invert_y=settings.values.invert_y
 	# Apply fitted axes only in the isolated device QA build. Product defaults remain unchanged.
@@ -1239,6 +1241,7 @@ func reset_axis_qa()->void:
 	motion.reset()
 	motion.axis_mode=0
 	motion.sensitivity=1.0
+	motion.set_maze_profile(false)
 	motion.invert_x=false
 	motion.invert_y=false
 
