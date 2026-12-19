@@ -1,0 +1,45 @@
+# One-shot release of the already validated V11 source; no recurring uploads.
+name: TILTOTIL No002C Build 16 internal
+on:
+  push:
+    branches: [release/no002c-build16]
+    paths: ['.github/workflows/no002c-build16-once.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ios-testflight-tiltotil
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.repository == 'signlinkjp/tiltotil-game' && github.event.before == '65c5a80d31e41a757cce0b554ed394ecc78aeb72' && github.event.head_commit.message == 'Release gate: TILTOTIL V11 internal QA build 16'
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Existing manual signature, archive, internal TestFlight upload
+        env:
+          SIGNING: manual
+          UPLOAD: 'yes'
+          DEVICE_QA: 'yes'
+          BUNDLE_ID: jp.signlink.Tiltotil
+          MARKETING_VERSION: '1.0'
+          BUILD_NUMBER: '16'
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_NAME: ${{ secrets.IOS_PROVISIONING_PROFILE_NAME }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: bash tools/ios-testflight.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TILTOTIL-iOS-Build16-No002C
+          path: ${{ runner.temp }}/artifacts/
+          retention-days: 7
+          if-no-files-found: warn
