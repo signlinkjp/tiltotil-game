@@ -35,13 +35,42 @@
   .btn.close:active{transform:scale(.97)}
   .btn.closeMode{background:linear-gradient(180deg,#ffa13d,#e2541a);border-color:#ffd9a8;color:#fff;
     box-shadow:0 0 0 2px rgba(255,200,120,.35), 0 3px 12px rgba(255,140,60,.45)}
-  #panel{pointer-events:auto;background:rgba(6,15,25,.95);border:1px solid rgba(120,220,235,.3);border-radius:16px;
+  #panel,#editor{pointer-events:auto;background:rgba(6,15,25,.95);border:1px solid rgba(120,220,235,.3);border-radius:16px;
     padding:0 10px 10px;max-height:56vh;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;touch-action:pan-y}
-  #panel.open{display:block}
-  #panelHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  #panel.open,#editor.open{display:block}
+  #panelHead,#editorHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;
     margin:0 -10px 8px;padding:8px 10px;background:#060f19;border-bottom:1px solid rgba(120,220,235,.22);
     border-radius:15px 15px 0 0}
-  #panelTitle{font-size:12px;font-weight:800;color:#9fe8dc;letter-spacing:.04em}
+  #panelTitle,#editorTitle{font-size:12px;font-weight:800;color:#9fe8dc;letter-spacing:.04em}
+  #editorHint{font-size:11px;color:#a9d4e0;line-height:1.4;margin:0 2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #editorHint b{color:#ffe28a}
+  #editorTools{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  #editorTools .btn{min-height:36px;padding:6px 4px;font-size:12px;border-radius:12px;white-space:nowrap}
+  #editorInfo{font-size:11px;color:#93b9c6;margin-top:6px;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #editor.open{padding-bottom:8px}
+  #editor #editorHead{margin-bottom:6px;padding:6px 10px}
+  #editor #editorHead .btn.close{min-height:40px;padding:8px 12px;font-size:14px}
+  #shareOut{display:none;margin-top:6px;padding:6px 8px;border:1px solid rgba(120,220,235,.3);border-radius:10px;background:rgba(4,12,20,.8);
+    font-size:11px;color:#bfe9ff;word-break:break-all;-webkit-user-select:text;user-select:text;line-height:1.4}
+  #shareOut.show{display:block}
+  #modebar{pointer-events:auto;display:flex;gap:4px;background:rgba(6,16,26,.82);border:1px solid rgba(120,220,235,.3);
+    border-radius:16px;padding:4px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #modebar .tab{flex:1;min-height:44px;padding:8px 4px;border-radius:12px;border:1px solid transparent;background:transparent;
+    color:#cfeef7;font-size:13px;font-weight:800;font-family:inherit}
+  #modebar .tab.on{background:linear-gradient(180deg,#1aa58f,#0d6f63);border-color:#8df5e4;color:#fff;box-shadow:0 2px 8px rgba(30,200,170,.35)}
+  #modebar .tab:active{transform:scale(.97)}
+  #btnPro{font-size:12px}
+  .modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(2,8,14,.74);
+    pointer-events:auto;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  .modal.show{display:flex}
+  .modalCard{width:100%;max-width:340px;background:#071521;border:1px solid rgba(120,220,235,.45);border-radius:18px;padding:16px 16px 14px;
+    box-shadow:0 12px 40px rgba(0,0,0,.6);color:#e9f7fb}
+  .modalCard h3{margin:0 0 8px;font-size:15px;color:#9fe8dc;letter-spacing:.02em}
+  .modalCard p{margin:0 0 8px;font-size:12.5px;line-height:1.65;color:#d6eef5}
+  .modalCard .soon{display:inline-block;margin:2px 0 8px;padding:5px 10px;border-radius:999px;background:rgba(255,170,60,.16);
+    border:1px solid #ffb45a;color:#ffd9a0;font-weight:800;font-size:12.5px}
+  .modalCard .small{font-size:11.5px;color:#9fb9c6}
+  .modalCard .btn{width:100%;margin-top:4px;min-height:44px}
   #presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
   #presets .btn{min-height:36px;padding:6px 10px;font-size:12px}
   #presets .btn.on{background:rgba(160,110,20,.85);border-color:#ffd66a}
@@ -79,7 +108,22 @@
       </div>
       <div id="presets"></div>
       <div id="sliders"></div>
-      <p class="note">※ 数値は『TILTOTIL!!』の重力迷路と同じ変数名です。「📋 数値をコピー」で今の値をコピーしてチャットにそのまま送れます。</p>
+      <p class="note" id="panelNote">※ 数値は『TILTOTIL!!』の重力迷路と同じ変数名です。「📋 数値をコピー」で今の値をコピーしてチャットにそのまま送れます。</p>
+    </div>
+    <div id="editor">
+      <div id="editorHead">
+        <span id="editorTitle">🛠 コース編集</span>
+        <button class="btn close" id="btnEditClose" type="button">✕ 閉じて試遊</button>
+      </div>
+      <div id="editorHint"><b>線</b>=壁の開通/設置 ／ <b>セル</b>=落とし穴 ／ <b>外周</b>=抜ける壁（崖）</div>
+      <div id="editorTools">
+        <button class="btn" id="btnRandom" type="button">🎲 ランダム生成</button>
+        <button class="btn" id="btnResetCourse" type="button">↩️ 初期コースに戻す</button>
+        <button class="btn" id="btnClearWalls" type="button">🧹 壁を全部消す（更地）</button>
+        <button class="btn primary" id="btnShare" type="button">🔗 コースURLをコピー</button>
+      </div>
+      <div id="editorInfo"></div>
+      <div id="shareOut"></div>
     </div>
     <div id="actions">
       <button class="btn primary" id="btnGyro">📱 ジャイロで遊ぶ</button>
@@ -87,12 +131,26 @@
       <button class="btn" id="btnRecal">基準リセット</button>
       <button class="btn" id="btnRestart">やり直し</button>
       <button class="btn" id="btnCopy">📋 数値をコピー</button>
-      <button class="btn" id="btnPanel" type="button" aria-expanded="false">調整 ▾</button>
+      <button class="btn" id="btnPro" type="button">📦 実装用データ＆コード出力（PRO）</button>
+    </div>
+    <div id="modebar">
+      <button class="tab" id="tabAdjust" data-mode="adjust" type="button">🎚 調整</button>
+      <button class="tab" id="tabEdit" data-mode="edit" type="button">🛠 コース編集</button>
+      <button class="tab on" id="tabPlay" data-mode="play" type="button">▶ 遊ぶ</button>
     </div>
   </div>
 </div>
 <div id="toast"></div>
 <div id="banner"></div>
+<div id="proModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="proTitle">
+  <div class="modalCard">
+    <h3 id="proTitle">📦 実装用データ＆コード出力（PRO）</h3>
+    <p>Godot / Unity / Web JS の実装コード＆コースJSONを書き出す <b>PRO機能</b> です。</p>
+    <p class="soon">🚧 準備中（決済連携予定）</p>
+    <p class="small">正確なパラメータ値・コースJSONの書き出しは、決済連携後にここから使えるようになります。</p>
+    <button class="btn primary" id="btnProClose" type="button">閉じる</button>
+  </div>
+</div>
 <script>
 "use strict";
 /* =====================================================================
@@ -107,7 +165,11 @@ const BUILD12 = { TILT_LIMIT_DEG:16.0, sensitivity:1.00, MAX_ANGLE:0.76, MAX_SPE
   tilt_response:22.0, linear_damp:0.070, angular_damp:0.040, friction:0.96, bounce:0.16 };
 const SNAPPY = { TILT_LIMIT_DEG:12.0, sensitivity:1.15, MAX_ANGLE:0.95, MAX_SPEED:9.4, ROLL_RESIST:0.05,
   tilt_response:30.0, linear_damp:0.035, angular_damp:0.020, friction:0.92, bounce:0.12 };
+// トモアキ基準：ユーザーが決めたカスタム値（デフォルト）
+const TOMOAKI = { TILT_LIMIT_DEG:30.0, sensitivity:1.50, MAX_ANGLE:1.30, MAX_SPEED:12.0, ROLL_RESIST:0.16,
+  tilt_response:40.0, linear_damp:0.120, angular_damp:0.085, friction:1.20, bounce:0.40 };
 const PRESETS = {
+  tomoaki:{ label:"トモアキ基準", values:TOMOAKI },
   build12:{ label:"Build 12 基準", values:BUILD12 },
   snappy:{ label:"キビキビ基準（案）", values:SNAPPY }
 };
@@ -123,8 +185,16 @@ const SLIDERS = [
   { k:"friction",       label:"床の摩擦 friction",        min:0.10, max:1.20, step:0.01, fmt:v=>v.toFixed(2) },
   { k:"bounce",         label:"壁の反発 bounce",          min:0, max:0.40, step:0.01, fmt:v=>v.toFixed(2) }
 ];
-const P = Object.assign({}, BUILD12);
-let presetName = "build12";
+const P = Object.assign({}, TOMOAKI);
+let presetName = "tomoaki";
+// 通常表示用の大雑把な４軸（言葉＋バー）。正確な変数名・数値は ?dev=1 の開発者モードだけに出す。
+const COARSE_AXES = [
+  { key:"react",  label:"反応の敏感さ",   words:["ゆるめ","標準","キビキビ"], params:{ TILT_LIMIT_DEG:[30.0,12.0], sensitivity:[0.60,1.50], tilt_response:[4.0,40.0] } },
+  { key:"speed",  label:"転がりスピード", words:["ゆっくり","普通","速い"], params:{ MAX_SPEED:[4.0,12.0], MAX_ANGLE:[0.45,1.30], friction:[0.85,1.20] } },
+  { key:"weight", label:"重さ・減速",     words:["軽い","標準","重め"],   params:{ ROLL_RESIST:[0.04,0.45], linear_damp:[0.025,0.25], angular_damp:[0.015,0.20] } },
+  { key:"bounce", label:"跳ね返り",       words:["弱","中","強"],         params:{ bounce:[0.02,0.40] } }
+];
+const coarseEls={};
 
 /* 入力共通のフィルタ定数（scripts/motion.gd） */
 const DEADZONE_ENTER = 0.028, DEADZONE_EXIT = 0.012;
@@ -255,11 +325,183 @@ function makeLayout(seed){
     }
   }
   // --- merged wall runs
+  buildWallRuns(L);
+  return L;
+}
+
+/* ------------------------- カスタムコース（コース編集） ------------------------- */
+const BOUNDARY_COUNT = COLS*2 + ROWS*2; // top(5) + bottom(5) + left(8) + right(8) = 26
+function boundaryBit(side, idx){
+  if(side==="top")return idx;
+  if(side==="bottom")return COLS+idx;
+  if(side==="left")return COLS*2+idx;
+  return COLS*2+ROWS+idx;
+}
+function cliffsToZones(cl){
+  const zones=[];
+  const runs=(side,off,n)=>{ let i=0; while(i<n){ if(!cl[off+i]){i++;continue;} const s=i; while(i<n&&cl[off+i])i++; zones.push({side,from:s,to:i-1}); } };
+  runs("top",0,COLS); runs("bottom",COLS,COLS); runs("left",COLS*2,ROWS); runs("right",COLS*2+ROWS,ROWS);
+  return zones;
+}
+function buildWallRuns(L){
+  L.wallRuns=[];
+  const hwall=(x,y)=>{ if(y===0)return !L.inZone("top",x); if(y===ROWS)return !L.inZone("bottom",x); return !L.isOpen([x,y],0); };
+  const vwall=(x,y)=>{ if(x===0)return !L.inZone("left",y); if(x===COLS)return !L.inZone("right",y); return !L.isOpen([x,y],3); };
   for(let y=0;y<=ROWS;y++){ let x=0; while(x<COLS){ if(!hwall(x,y)){x++;continue;} const first=x; while(x<COLS&&hwall(x,y))x++;
     L.wallRuns.push({p:[(first+x)*0.5*CELL-WIDTH*0.5, HEIGHT*0.5, y*CELL-DEPTH*0.5], size:[(x-first)*CELL+WALL, HEIGHT, WALL]}); } }
   for(let x=0;x<=COLS;x++){ let y=0; while(y<ROWS){ if(!vwall(x,y)){y++;continue;} const first=y; while(y<ROWS&&vwall(x,y))y++;
     L.wallRuns.push({p:[x*CELL-WIDTH*0.5, HEIGHT*0.5, (first+y)*0.5*CELL-DEPTH*0.5], size:[WALL, HEIGHT, (y-first)*CELL+WALL]}); } }
+}
+function customFromLayout(G, seed){
+  const cliffs=new Array(BOUNDARY_COUNT).fill(0);
+  for(const z of G.zones){ for(let i=z.from;i<=z.to;i++)cliffs[boundaryBit(z.side,i)]=1; }
+  return { seed:(seed!==undefined?seed:G.seed), openings:G.openings.slice(), cliffs,
+    holes:G.holes.map(h=>({cell:[h.cell[0],h.cell[1]], x:h.x, z:h.z, radius:h.radius, center:!!h.center})) };
+}
+function makeBlankCourse(){
+  const openings=new Array(COLS*ROWS).fill(0);
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    let m=0; if(y>0)m|=1; if(x<COLS-1)m|=2; if(y<ROWS-1)m|=4; if(x>0)m|=8; openings[y*COLS+x]=m;
+  }
+  return { seed:0, openings, cliffs:new Array(BOUNDARY_COUNT).fill(0), holes:[] };
+}
+function layoutFromCustom(C){
+  const L={ seed:C.seed||0, custom:true, openings:C.openings.slice(), wallRuns:[],
+    holes:C.holes.map(h=>({cell:[h.cell[0],h.cell[1]], x:h.x, z:h.z, radius:h.radius, center:!!h.center})), zones:cliffsToZones(C.cliffs) };
+  const ix=(c)=>c[1]*COLS+c[0];
+  const valid=(c)=>c[0]>=0&&c[0]<COLS&&c[1]>=0&&c[1]<ROWS;
+  const center=(c)=>[(c[0]+0.5)*CELL-WIDTH*0.5, (c[1]+0.5)*CELL-DEPTH*0.5];
+  L.valid=valid; L.center=center;
+  const isOpen=(c,d)=>valid(c)&&((L.openings[ix(c)]>>d)&1)!==0;
+  L.isOpen=isOpen;
+  L.shortest=function(start,target){
+    if(!valid(start)||!valid(target))return [];
+    const prev=new Array(COLS*ROWS).fill(-1); const q=[start]; prev[ix(start)]=ix(start); let k=0;
+    while(k<q.length){ const c=q[k++]; if(c[0]===target[0]&&c[1]===target[1])break;
+      for(let d=0;d<4;d++){ const n=[c[0]+DIRS[d][0],c[1]+DIRS[d][1]]; if(valid(n)&&isOpen(c,d)&&prev[ix(n)]<0){prev[ix(n)]=ix(c);q.push(n);} } }
+    if(prev[ix(target)]<0)return [];
+    const out=[]; let n=target;
+    while(!(n[0]===start[0]&&n[1]===start[1])){ out.unshift(n); const p=prev[ix(n)]; n=[p%COLS,Math.floor(p/COLS)]; }
+    out.unshift(start); return out;
+  };
+  L.inZone=(side,idx)=>L.zones.some(z=>z.side===side&&idx>=z.from&&idx<=z.to);
+  L.boundaryZone=(cell,d)=>{ if(valid([cell[0]+DIRS[d][0],cell[1]+DIRS[d][1]]))return false;
+    if(d===0)return L.inZone("top",cell[0]); if(d===2)return L.inZone("bottom",cell[0]);
+    if(d===3)return L.inZone("left",cell[1]); if(d===1)return L.inZone("right",cell[1]); return false; };
+  L.path=L.shortest(START,GOAL);
+  buildWallRuns(L);
   return L;
+}
+function cloneCourse(C){ return JSON.parse(JSON.stringify(C)); }
+
+/* --- 共有URL ?c=... エンコード（壁・穴・崖＋物理設定） --- */
+const B64U="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+function bytesToB64u(bytes){
+  let out="";
+  for(let i=0;i<bytes.length;i+=3){
+    const b0=bytes[i], b1=i+1<bytes.length?bytes[i+1]:0, b2=i+2<bytes.length?bytes[i+2]:0;
+    out+=B64U[b0>>2]+B64U[((b0&3)<<4)|(b1>>4)];
+    if(i+1<bytes.length)out+=B64U[((b1&15)<<2)|(b2>>6)];
+    if(i+2<bytes.length)out+=B64U[b2&63];
+  }
+  return out;
+}
+function b64uToBytes(str){
+  const clean=String(str).replace(/[^A-Za-z0-9_-]/g,"");
+  if(clean.length%4===1)throw new Error("bad length");
+  const out=[];
+  for(let i=0;i<clean.length;i+=4){
+    const c0=B64U.indexOf(clean[i]), c1=B64U.indexOf(clean[i+1]);
+    const c2=i+2<clean.length?B64U.indexOf(clean[i+2]):-1;
+    const c3=i+3<clean.length?B64U.indexOf(clean[i+3]):-1;
+    if(c0<0||c1<0)throw new Error("bad char");
+    out.push((c0<<2)|(c1>>4));
+    if(c2>=0)out.push(((c1&15)<<4)|(c2>>2));
+    if(c3>=0)out.push(((c2&3)<<6)|c3);
+  }
+  return out;
+}
+const INT_EDGE_V=(COLS-1)*ROWS;          // 内部の縦壁 32本
+const INT_EDGE_H=COLS*(ROWS-1);          // 内部の横壁 35本
+const EDGE_BIT_COUNT=INT_EDGE_V+INT_EDGE_H; // 67 bits -> 9 bytes
+const WALL_BYTES=Math.ceil(EDGE_BIT_COUNT/8);
+const CLIFF_BYTES=Math.ceil(BOUNDARY_COUNT/8);
+function encodeCourse(C, params){
+  const b=[1]; // version
+  const wallBytes=new Array(WALL_BYTES).fill(0);
+  const setBit=(arr,i)=>{ arr[i>>3]|=1<<(i&7); };
+  // 縦の内部辺 V(x,y): セル(x-1,y)の右ビット(bit1)が開いていれば開通
+  for(let y=0;y<ROWS;y++)for(let x=1;x<COLS;x++){ if((C.openings[y*COLS+(x-1)]>>1)&1)setBit(wallBytes, y*(COLS-1)+(x-1)); }
+  // 横の内部辺 H(x,y): セル(x,y-1)の下ビット(bit2)が開いていれば開通
+  for(let y=1;y<ROWS;y++)for(let x=0;x<COLS;x++){ if((C.openings[(y-1)*COLS+x]>>2)&1)setBit(wallBytes, INT_EDGE_V+(y-1)*COLS+x); }
+  for(const w of wallBytes)b.push(w);
+  const cliffBytes=new Array(CLIFF_BYTES).fill(0);
+  for(let i=0;i<BOUNDARY_COUNT;i++)if(C.cliffs[i])cliffBytes[i>>3]|=1<<(i&7);
+  for(const w of cliffBytes)b.push(w);
+  const holes=C.holes.slice(0,COLS*ROWS);
+  b.push(holes.length);
+  for(const h of holes){
+    const cxi=Math.max(0,Math.min(COLS-1,h.cell[0])), cyi=Math.max(0,Math.min(ROWS-1,h.cell[1]));
+    const cx=(cxi+0.5)*CELL-WIDTH*0.5, cz=(cyi+0.5)*CELL-DEPTH*0.5;
+    const qx=Math.max(0,Math.min(24,Math.round((h.x-cx)/0.05)+12));
+    const qz=Math.max(0,Math.min(24,Math.round((h.z-cz)/0.05)+12));
+    b.push(cyi*COLS+cxi, qx, qz);
+  }
+  for(const s of SLIDERS){ b.push(Math.max(0,Math.min(255,Math.round((params[s.k]-s.min)/s.step)))); }
+  return bytesToB64u(b);
+}
+function decodeCourse(code){
+  const b=b64uToBytes(code); let p=0;
+  if(b[p++]!==1)throw new Error("version");
+  if(b.length < p+WALL_BYTES+CLIFF_BYTES+1+SLIDERS.length)throw new Error("short");
+  const wallBytes=b.slice(p,p+WALL_BYTES); p+=WALL_BYTES;
+  const cliffBytes=b.slice(p,p+CLIFF_BYTES); p+=CLIFF_BYTES;
+  const bit=(arr,i)=>((arr[i>>3]>>(i&7))&1);
+  const openings=new Array(COLS*ROWS).fill(0);
+  const openEdge=(c,d)=>{ const n=[c[0]+DIRS[d][0], c[1]+DIRS[d][1]];
+    if(!(n[0]>=0&&n[0]<COLS&&n[1]>=0&&n[1]<ROWS))return;
+    openings[c[1]*COLS+c[0]]|=1<<d; openings[n[1]*COLS+n[0]]|=1<<((d+2)%4); };
+  for(let y=0;y<ROWS;y++)for(let x=1;x<COLS;x++){ if(bit(wallBytes,y*(COLS-1)+(x-1)))openEdge([x-1,y],1); }
+  for(let y=1;y<ROWS;y++)for(let x=0;x<COLS;x++){ if(bit(wallBytes,INT_EDGE_V+(y-1)*COLS+x))openEdge([x,y-1],2); }
+  const cliffs=new Array(BOUNDARY_COUNT).fill(0);
+  for(let i=0;i<BOUNDARY_COUNT;i++)if(bit(cliffBytes,i))cliffs[i]=1;
+  const nHoles=b[p++];
+  if(nHoles>COLS*ROWS)throw new Error("holes");
+  if(b.length < p+nHoles*3+SLIDERS.length)throw new Error("short holes");
+  const holes=[]; const seen={};
+  for(let i=0;i<nHoles;i++){
+    const cellIdx=b[p++], qx=b[p++], qz=b[p++];
+    if(cellIdx>=COLS*ROWS||qx>24||qz>24)throw new Error("hole range");
+    if(seen[cellIdx])throw new Error("dup hole"); seen[cellIdx]=1;
+    const cxi=cellIdx%COLS, cyi=Math.floor(cellIdx/COLS);
+    const dx=(qx-12)*0.05, dz=(qz-12)*0.05; const cent=(qx===12&&qz===12);
+    holes.push({cell:[cxi,cyi], x:(cxi+0.5)*CELL-WIDTH*0.5+dx, z:(cyi+0.5)*CELL-DEPTH*0.5+dz,
+      radius:cent?CENTER_HOLE_RADIUS:HOLE_RADIUS, center:cent});
+  }
+  const params={};
+  for(const s of SLIDERS){ const v=b[p++]; const val=s.min+v*s.step;
+    params[s.k]=Math.round(Math.max(s.min,Math.min(s.max,val))*10000)/10000; }
+  return { course:{ seed:0, openings, cliffs, holes }, params };
+}
+function matchPreset(){
+  for(const key in PRESETS){ const vals=PRESETS[key].values; let same=true;
+    for(const s of SLIDERS){ if(Math.abs(P[s.k]-vals[s.k])>1e-6){ same=false; break; } }
+    if(same)return key; }
+  return "custom";
+}
+function loadCourseFromUrl(){
+  let code=null;
+  try{ code=new URLSearchParams(location.search).get("c"); }catch(e){}
+  if(!code)return false;
+  const dec=decodeCourse(code);
+  custom={ seed:0, openings:dec.course.openings, cliffs:dec.course.cliffs, holes:dec.course.holes };
+  for(const s of SLIDERS)P[s.k]=dec.params[s.k];
+  presetName=matchPreset();
+  return true;
+}
+function makeShareUrl(){
+  const base=(location.origin&&location.origin!=="null") ? (location.origin+location.pathname) : location.href.split("?")[0].split("#")[0];
+  return base+"?c="+encodeCourse(custom,P);
 }
 
 /* ------------------------- WebGL 描画 ------------------------- */
@@ -524,6 +766,10 @@ let outTilt={x:0,y:0};       // motion 出力
 let gyro={on:false, calibrated:false, samples:0, sum:[0,0,0], neutral:[0,0,1], right:[1,0,0], down:[0,1,0],
   lastT:0, inDeadzone:true, raw:null};
 let touch={active:false, id:null, sx:0, sy:0, x:0, y:0};
+let mode="play";                 // "play" | "adjust" | "edit"
+let devMode=false;                // ?dev=1 のときだけ true（開発者モード）
+let custom=null, initialCourse=null;
+let editTouch=null, editMouse=null;
 
 function resetBall(){
   const c=L.center(START);
@@ -531,7 +777,14 @@ function resetBall(){
   sim.state="ready"; sim.time=ROUND_DURATION; sim.fallT=0; sim.fallKind=""; sim.clearT=0;
   outTilt={x:0,y:0}; req={x:0,y:0};
 }
-function newMaze(idx){ seedIdx=(idx+SEEDS.length)%SEEDS.length; L=makeLayout(SEEDS[seedIdx]); staticBuf=uploadGeo(buildStatic(L)); staticBufCount=staticBuf.count; resetBall(); banner("",0); }
+function applyCustom(){
+  L=layoutFromCustom(custom);
+  if(staticBuf){ try{ gl.deleteBuffer(staticBuf); }catch(e){} }
+  staticBuf=uploadGeo(buildStatic(L)); staticBufCount=staticBuf.count;
+  resetBall(); banner("",0);
+  updateEditorInfo();
+  try{ history.replaceState(null,"", (location.pathname||"")+"?c="+encodeCourse(custom,P)+(devMode?"&dev=1":"")); }catch(e){}
+}
 function banner(text, hold){ const b=document.getElementById("banner"); if(text){ b.innerHTML=text; b.classList.add("show"); } else b.classList.remove("show"); }
 function setStatus(t){ document.getElementById("status").textContent=t; }
 function toast(t){ const el=document.getElementById("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("show"),1500); }
@@ -591,16 +844,28 @@ async function enableGyro(){
 
 /* ------------------------- 入力：タッチ傾け ------------------------- */
 function touchStart(e){
-  if(isPanelOpen()){ setPanel(false); e.preventDefault(); return; }
-  const t=e.changedTouches[0]; touch.active=true; touch.id=t.identifier; touch.sx=t.clientX; touch.sy=t.clientY; touch.x=t.clientX; touch.y=t.clientY;
+  if(mode==="adjust"){ setMode("play"); e.preventDefault(); return; }
+  const t=e.changedTouches[0];
+  if(mode==="edit"){ editTouch={id:t.identifier, sx:t.clientX, sy:t.clientY, moved:false}; e.preventDefault(); return; }
+  touch.active=true; touch.id=t.identifier; touch.sx=t.clientX; touch.sy=t.clientY; touch.x=t.clientX; touch.y=t.clientY;
   e.preventDefault();
 }
 function touchMove(e){
+  if(mode==="edit"){
+    if(editTouch){ for(const t of e.changedTouches){ if(t.identifier===editTouch.id){ if(Math.hypot(t.clientX-editTouch.sx,t.clientY-editTouch.sy)>12)editTouch.moved=true; } } e.preventDefault(); }
+    return;
+  }
   if(!touch.active)return;
   for(const t of e.changedTouches){ if(t.identifier===touch.id){ touch.x=t.clientX; touch.y=t.clientY; } }
   e.preventDefault();
 }
 function touchEnd(e){
+  if(e.type==="touchcancel"){ editTouch=null; }
+  if(mode==="edit"){
+    if(editTouch){ for(const t of e.changedTouches){ if(t.identifier===editTouch.id){ const et=editTouch; editTouch=null;
+      if(!et.moved && e.type!=="touchcancel")handleEditorTap(t.clientX,t.clientY); } } e.preventDefault(); }
+    return;
+  }
   if(!touch.active)return;
   for(const t of e.changedTouches){ if(t.identifier===touch.id){ touch.active=false; touch.id=null; } }
 }
@@ -610,9 +875,19 @@ canvas.addEventListener("touchend",touchEnd,{passive:false});
 canvas.addEventListener("touchcancel",touchEnd,{passive:false});
 // マウス（PC確認用）
 let mouseDown=false;
-canvas.addEventListener("mousedown",e=>{ if(isPanelOpen()){ setPanel(false); return; } mouseDown=true; touch.active=true; touch.sx=e.clientX; touch.sy=e.clientY; touch.x=e.clientX; touch.y=e.clientY; });
-window.addEventListener("mousemove",e=>{ if(mouseDown){ touch.x=e.clientX; touch.y=e.clientY; } });
-window.addEventListener("mouseup",()=>{ mouseDown=false; touch.active=false; });
+canvas.addEventListener("mousedown",e=>{
+  if(mode==="adjust"){ setMode("play"); return; }
+  if(mode==="edit"){ editMouse={sx:e.clientX, sy:e.clientY, moved:false}; e.preventDefault(); return; }
+  mouseDown=true; touch.active=true; touch.sx=e.clientX; touch.sy=e.clientY; touch.x=e.clientX; touch.y=e.clientY;
+});
+window.addEventListener("mousemove",e=>{
+  if(mode==="edit"){ if(editMouse && Math.hypot(e.clientX-editMouse.sx,e.clientY-editMouse.sy)>12)editMouse.moved=true; return; }
+  if(mouseDown){ touch.x=e.clientX; touch.y=e.clientY; }
+});
+window.addEventListener("mouseup",e=>{
+  if(mode==="edit"){ if(editMouse){ const em=editMouse; editMouse=null; if(!em.moved)handleEditorTap(e.clientX,e.clientY); } return; }
+  mouseDown=false; touch.active=false;
+});
 
 /* ------------------------- 物理（maze_ball.gd の移植） ------------------------- */
 const G=9.81;
@@ -697,6 +972,7 @@ function collideWalls(){
 
 /* ------------------------- 毎フレームの入力処理 ------------------------- */
 function updateInput(dt){
+  if(mode==="edit"){ outTilt.x=0; outTilt.y=0; req.x=0; req.y=0; return; }
   // 目標の傾き（req）を決める
   if(gyro.on && gyro.calibrated && gyro.target){
     // motion.gd の出力段（rise/fall でなめらかに）
@@ -814,18 +1090,37 @@ function updateHud(){
   timerEl.textContent = sim.state==="falling" ? "落下" : sim.state==="clear" ? "クリア" : sim.state==="timeup" ? "終了" : Math.max(0,sim.time).toFixed(1)+"s";
   const m=Math.hypot(outTilt.x,outTilt.y);
   let st="";
-  if(sim.state==="ready") st = gyro.on && !gyro.calibrated ? "静止して基準を調整中…" : "傾けてスタート（タッチでもOK）";
+  if(mode==="edit") st = "🛠 コース編集：線=壁／セル=穴／外周=崖";
+  else if(sim.state==="ready") st = gyro.on && !gyro.calibrated ? "静止して基準を調整中…" : "傾けてスタート（タッチでもOK）";
   else if(sim.state==="run") st = m<0.08 ? "安定中（まっすぐ）" : (m>0.80 ? "大きく傾けています" : "操作中");
   else if(sim.state==="falling") st = sim.fallKind==="hole" ? "落下！ 落とし穴" : "落下！ 壁なしの崖";
   else if(sim.state==="clear") st = "クリア！ タイム "+(ROUND_DURATION-sim.time).toFixed(2)+" 秒"+(sim.best!==null?"（ベスト "+sim.best.toFixed(2)+" 秒）":"");
   else if(sim.state==="timeup") st = "タイムアップ";
   const stEl=document.getElementById("status");
   if(stEl.textContent!==st) stEl.textContent=st;
-  document.getElementById("tiltRead").textContent = "tilt x="+outTilt.x.toFixed(2)+"  y="+outTilt.y.toFixed(2)+"   /  "+(gyro.on?"ジャイロ":"タッチ")+(gyro.on&&!gyro.calibrated?"（基準調整中）":"")+"   /  コース seed="+L.seed+"  ｜  β "+(gyro.raw?gyro.raw[0].toFixed(0):"--")+"°  γ "+(gyro.raw?gyro.raw[1].toFixed(0):"--")+"°";
+  const courseLabel="コース "+(L.seed?("seed="+L.seed):"カスタム");
+  document.getElementById("tiltRead").textContent = devMode
+    ? "tilt x="+outTilt.x.toFixed(2)+"  y="+outTilt.y.toFixed(2)+"   /  "+(gyro.on?"ジャイロ":"タッチ")+(gyro.on&&!gyro.calibrated?"（基準調整中）":"")+"   /  コース "+(L.seed?("seed="+L.seed):"カスタム")+"  ｜  β "+(gyro.raw?gyro.raw[0].toFixed(0):"--")+"°  γ "+(gyro.raw?gyro.raw[1].toFixed(0):"--")+"°"
+    : courseLabel+"   /   "+(mode==="edit"?"タップで編集":"タッチで傾けてスタート");
 }
 
 /* ------------------------- UI ------------------------- */
 const sliderEls={};
+function axisT(axis){
+  let sum=0, n=0;
+  for(const k in axis.params){ const lo=axis.params[k][0], hi=axis.params[k][1]; let t=(P[k]-lo)/(hi-lo); t=Math.max(0,Math.min(1,t)); sum+=t; n++; }
+  return n?sum/n:0;
+}
+function coarseWord(axis,t){ return t<0.30?axis.words[0]:(t>=0.66?axis.words[2]:axis.words[1]); }
+function applyAxis(axis,t){
+  for(const k in axis.params){
+    const lo=axis.params[k][0], hi=axis.params[k][1];
+    const sdef=SLIDERS.find(s=>s.k===k); let v=lo+(hi-lo)*t;
+    if(sdef){ v=Math.max(sdef.min,Math.min(sdef.max,v)); v=sdef.min+Math.round((v-sdef.min)/sdef.step)*sdef.step; }
+    P[k]=Math.round(v*10000)/10000;
+  }
+  presetName=matchPreset();
+}
 function buildPanel(){
   const pres=document.getElementById("presets");
   for(const key in PRESETS){
@@ -833,24 +1128,47 @@ function buildPanel(){
     b.onclick=()=>applyPreset(key); pres.appendChild(b);
   }
   const sliders=document.getElementById("sliders");
-  for(const sdef of SLIDERS){
-    const row=document.createElement("div"); row.className="row";
-    const nm=document.createElement("span"); nm.className="nm"; nm.textContent=sdef.label;
-    const val=document.createElement("span"); val.className="val";
-    const inp=document.createElement("input"); inp.type="range"; inp.min=sdef.min; inp.max=sdef.max; inp.step=sdef.step; inp.value=P[sdef.k];
-    inp.oninput=()=>{ P[sdef.k]=parseFloat(inp.value); presetName="custom"; refreshPanel(); };
-    row.appendChild(nm); row.appendChild(val); row.appendChild(inp); sliders.appendChild(row);
-    sliderEls[sdef.k]={val,inp,sdef};
+  if(devMode){
+    // 開発者モード（?dev=1）：従来の正確なパラメータ名・数値スライダー
+    for(const sdef of SLIDERS){
+      const row=document.createElement("div"); row.className="row";
+      const nm=document.createElement("span"); nm.className="nm"; nm.textContent=sdef.label;
+      const val=document.createElement("span"); val.className="val";
+      const inp=document.createElement("input"); inp.type="range"; inp.min=sdef.min; inp.max=sdef.max; inp.step=sdef.step; inp.value=P[sdef.k];
+      inp.oninput=()=>{ P[sdef.k]=parseFloat(inp.value); presetName=matchPreset(); refreshPanel(); };
+      row.appendChild(nm); row.appendChild(val); row.appendChild(inp); sliders.appendChild(row);
+      sliderEls[sdef.k]={val,inp,sdef};
+    }
+    document.getElementById("panelNote").textContent="※ 開発者モード（?dev=1）：数値は『TILTOTIL!!』の重力迷路と同じ変数名です。「📋 数値をコピー」で今の値をコピーできます。";
+  } else {
+    // 通常表示：大雑把な言葉＋バー表現だけ（正確な変数名・数値は出さない）
+    for(const axis of COARSE_AXES){
+      const row=document.createElement("div"); row.className="row";
+      const nm=document.createElement("span"); nm.className="nm"; nm.textContent=axis.label;
+      const val=document.createElement("span"); val.className="val";
+      const inp=document.createElement("input"); inp.type="range"; inp.min=0; inp.max=100; inp.step=1; inp.value=0;
+      inp.setAttribute("aria-label", axis.label);
+      inp.oninput=()=>{ applyAxis(axis, parseFloat(inp.value)/100); refreshPanel(); };
+      row.appendChild(nm); row.appendChild(val); row.appendChild(inp); sliders.appendChild(row);
+      coarseEls[axis.key]={val,inp,axis};
+    }
+    document.getElementById("panelNote").textContent="※ 言葉とバーの位置で、転がり方の印象をざっくり調整できます。正確な数値・実装コードの書き出しは PRO 機能（準備中）です。";
   }
   refreshPanel();
 }
 function refreshPanel(){
-  for(const k in sliderEls){ const e=sliderEls[k]; e.inp.value=P[k]; e.val.textContent=e.sdef.fmt(P[k]); }
+  if(devMode){
+    for(const k in sliderEls){ const e=sliderEls[k]; e.inp.value=P[k]; e.val.textContent=e.sdef.fmt(P[k]); }
+  } else {
+    for(const key in coarseEls){ const e=coarseEls[key]; const t=axisT(e.axis); e.inp.value=Math.round(t*100); e.val.textContent=coarseWord(e.axis,t); }
+  }
   document.querySelectorAll("#presets .btn").forEach(b=>{ b.classList.toggle("on", b.dataset.preset===presetName); });
 }
 function applyPreset(key){
   const v=PRESETS[key].values; for(const k in v)P[k]=v[k]; presetName=key; refreshPanel(); toast(PRESETS[key].label+" にしました");
 }
+function openProModal(){ document.getElementById("proModal").classList.add("show"); }
+function closeProModal(){ document.getElementById("proModal").classList.remove("show"); }
 function paramsText(){
   const order=["TILT_LIMIT_DEG","sensitivity","MAX_ANGLE","MAX_SPEED","ROLL_RESIST","tilt_response","linear_damp","angular_damp","friction","bounce"];
   const lines=order.map(k=>k+"="+P[k]);
@@ -873,21 +1191,166 @@ function bindButtons(){
   document.getElementById("btnRecal").onclick=recalibrateGyro;
   document.getElementById("btnRestart").onclick=()=>{ resetBall(); banner("",0); toast("やり直し"); };
   document.getElementById("btnCopy").onclick=copyParams;
-  const bp=document.getElementById("btnPanel");
-  document.getElementById("btnPanelClose").onclick=()=>setPanel(false);
-  bp.onclick=()=>setPanel(!isPanelOpen());
+  document.getElementById("btnPro").onclick=openProModal;
+  document.getElementById("btnProClose").onclick=closeProModal;
+  document.getElementById("proModal").onclick=(e)=>{ if(e.target===e.currentTarget)closeProModal(); };
+  document.getElementById("btnCopy").style.display = devMode ? "" : "none";
+  document.getElementById("btnPro").style.display = devMode ? "none" : "";
+  document.getElementById("btnPanelClose").onclick=()=>setMode("play");
+  document.getElementById("btnEditClose").onclick=()=>setMode("play");
   document.getElementById("btnTouch").onclick=()=>{ toast("盤面をドラッグして傾けます（ジョイスティック）"); document.getElementById("btnTouch").classList.add("on"); };
+  document.querySelectorAll("#modebar .tab").forEach(b=>{ b.onclick=()=>setMode(b.dataset.mode); });
+  document.getElementById("btnRandom").onclick=()=>{
+    let s=1+Math.floor(Math.random()*99998); if(s===custom.seed)s=(s%99998)+1;
+    custom=customFromLayout(makeLayout(s), s); applyCustom(); toast("🎲 ランダム生成しました（seed="+s+"）");
+  };
+  document.getElementById("btnClearWalls").onclick=()=>{ custom=makeBlankCourse(); applyCustom(); toast("🧹 更地にしました（内壁・穴・崖を全消去）"); };
+  document.getElementById("btnResetCourse").onclick=()=>{ custom=cloneCourse(initialCourse); applyCustom(); toast("↩️ 初期コースに戻しました"); };
+  document.getElementById("btnShare").onclick=copyCourseUrl;
 }
 
-/* ------------------------- 調整パネルの開閉 ------------------------- */
-function isPanelOpen(){ return document.getElementById("panel").classList.contains("open"); }
-function setPanel(open){
-  const panel=document.getElementById("panel"), bp=document.getElementById("btnPanel");
-  panel.classList.toggle("open", open);
-  bp.classList.toggle("closeMode", open);
-  bp.textContent = open ? "閉じる ✕" : "調整 ▾";
-  bp.setAttribute("aria-expanded", open ? "true" : "false");
-  if(open) panel.scrollTop=0;
+/* ------------------------- モード切替（調整／コース編集／遊ぶ） ------------------------- */
+function isPanelOpen(){ return mode==="adjust"; }
+function setMode(next){
+  mode=next;
+  const toastEl=document.getElementById("toast"); if(toastEl){ toastEl.classList.remove("show"); clearTimeout(toastEl._t); }
+  const panel=document.getElementById("panel"), editor=document.getElementById("editor"), actions=document.getElementById("actions");
+  panel.classList.toggle("open", mode==="adjust");
+  editor.classList.toggle("open", mode==="edit");
+  actions.style.display=(mode==="edit")?"none":"";
+  document.querySelectorAll("#modebar .tab").forEach(b=>b.classList.toggle("on", b.dataset.mode===mode));
+  if(mode==="edit"){
+    touch.active=false; touch.id=null; mouseDown=false; editTouch=null; editMouse=null;
+    outTilt={x:0,y:0}; req={x:0,y:0};
+    resetBall(); banner("",0);
+    updateEditorInfo();
+  }
+  if(mode==="adjust"){ panel.scrollTop=0; }
+  resize(); requestAnimationFrame(resize);
+}
+
+/* ------------------------- コースURL共有 ------------------------- */
+async function copyCourseUrl(){
+  const url=makeShareUrl();
+  const code=encodeCourse(custom,P);
+  try{ history.replaceState(null,"", (location.pathname||"")+"?c="+code+(devMode?"&dev=1":"")); }catch(e){}
+  let ok=false;
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ await navigator.clipboard.writeText(url); ok=true; } }catch(e){}
+  if(!ok){
+    try{ const ta=document.createElement("textarea"); ta.value=url; ta.style.position="fixed"; ta.style.opacity="0"; ta.style.top="0"; ta.style.left="0";
+      document.body.appendChild(ta); ta.focus(); ta.select(); ok=document.execCommand("copy"); document.body.removeChild(ta); }catch(e){}
+  }
+  const so=document.getElementById("shareOut"); if(so){ so.textContent=url; so.classList.add("show"); }
+  toast(ok?"🔗 コースURLをコピーしました！":"コピーできませんでした。下のURLを長押しでコピーしてください");
+}
+
+/* ------------------------- コース編集：タップ判定 ------------------------- */
+const EDGE_STRONG=0.20, EDGE_SOFT=0.42, OUTSIDE_MAX=1.10, HOLE_GRACE=0.06;
+function updateEditorInfo(){
+  const el=document.getElementById("editorInfo"); if(!el||!custom)return;
+  let closed=0, open=0;
+  for(let y=0;y<ROWS;y++)for(let x=1;x<COLS;x++){ if((custom.openings[y*COLS+(x-1)]>>1)&1)open++; else closed++; }
+  for(let y=1;y<ROWS;y++)for(let x=0;x<COLS;x++){ if((custom.openings[(y-1)*COLS+x]>>2)&1)open++; else closed++; }
+  const cliffs=custom.cliffs.reduce((a,b)=>a+(b?1:0),0);
+  const hasPath=!!(L&&L.path&&L.path.length>0);
+  el.innerHTML="壁 閉じ"+closed+"/開通"+open+" ・ 穴 "+custom.holes.length+" ・ 崖 "+cliffs+
+    " ・ ゴール "+(hasPath?"<b style='color:#7ff0dc'>道あり</b>":"<b style='color:#ff9a7a'>道なし</b>");
+}
+function screenToWorldOnPlane(cx, cy, planeY){
+  const cw=window.innerWidth||1, ch=window.innerHeight||1;
+  const ndcX=(cx/cw)*2-1, ndcY=1-(cy/ch)*2;
+  const m=viewProj;
+  const a11=m[0], a12=m[8], b1=ndcX-m[4]*planeY-m[12];
+  const a21=m[1], a22=m[9], b2=ndcY-m[5]*planeY-m[13];
+  const det=a11*a22-a12*a21;
+  if(Math.abs(det)<1e-12)return [0,0];
+  return [(b1*a22-a12*b2)/det, (a11*b2-b1*a21)/det];
+}
+function distToSeg(px,pz, ax,az, bx,bz){
+  const dx=bx-ax, dz=bz-az; const l2=dx*dx+dz*dz;
+  let t=l2>0?((px-ax)*dx+(pz-az)*dz)/l2:0; t=Math.max(0,Math.min(1,t));
+  const qx=ax+dx*t, qz=az+dz*t;
+  return Math.hypot(px-qx,pz-qz);
+}
+function nearestBoundary(wx,wz){
+  let best=null; const x0=-WIDTH/2, z0=-DEPTH/2;
+  for(let x=0;x<COLS;x++){
+    for(const [side,z] of [["top",z0],["bottom",DEPTH/2]]){
+      const d=distToSeg(wx,wz, x0+x*CELL, z, x0+(x+1)*CELL, z);
+      if(!best||d<best.dist)best={side, idx:x, dist:d};
+    }
+  }
+  for(let y=0;y<ROWS;y++){
+    for(const [side,x] of [["left",x0],["right",WIDTH/2]]){
+      const d=distToSeg(wx,wz, x, z0+y*CELL, x, z0+(y+1)*CELL);
+      if(!best||d<best.dist)best={side, idx:y, dist:d};
+    }
+  }
+  return best;
+}
+function toggleCliffAt(side, idx){
+  const bit=boundaryBit(side,idx); const on=!custom.cliffs[bit]; custom.cliffs[bit]=on?1:0;
+  applyCustom(); toast(on?"⚠️ 抜ける壁（崖）に変更":"🧱 通常の壁に戻しました");
+}
+function toggleInternalEdge(x,y,dir){
+  let msg="";
+  if(dir==="V"){
+    const a=y*COLS+(x-1), b=y*COLS+x; const open=((custom.openings[a]>>1)&1)!==0;
+    if(open){ custom.openings[a]&=~(1<<1); custom.openings[b]&=~(1<<3); msg="🧱 壁を設置"; }
+    else { custom.openings[a]|=1<<1; custom.openings[b]|=1<<3; msg="⭕ 壁を開通（通路にしました）"; }
+  } else {
+    const a=(y-1)*COLS+x, b=y*COLS+x; const open=((custom.openings[a]>>2)&1)!==0;
+    if(open){ custom.openings[a]&=~(1<<2); custom.openings[b]&=~(1<<0); msg="🧱 壁を設置"; }
+    else { custom.openings[a]|=1<<2; custom.openings[b]|=1<<0; msg="⭕ 壁を開通（通路にしました）"; }
+  }
+  applyCustom(); toast(msg);
+}
+function doEdgeTap(cx,cy,dir){
+  if(dir==="L"){ if(cx===0)return toggleCliffAt("left",cy); return toggleInternalEdge(cx,cy,"V"); }
+  if(dir==="R"){ if(cx===COLS-1)return toggleCliffAt("right",cy); return toggleInternalEdge(cx+1,cy,"V"); }
+  if(dir==="T"){ if(cy===0)return toggleCliffAt("top",cx); return toggleInternalEdge(cx,cy,"H"); }
+  if(dir==="B"){ if(cy===ROWS-1)return toggleCliffAt("bottom",cx); return toggleInternalEdge(cx,cy+1,"H"); }
+}
+function doHoleHit(h){
+  const i=custom.holes.indexOf(h); if(i<0)return;
+  custom.holes.splice(i,1); applyCustom(); toast("🕳 落とし穴を削除しました");
+}
+function doCellTap(cx,cy,wx,wz){
+  const existing=custom.holes.findIndex(h=>h.cell[0]===cx&&h.cell[1]===cy);
+  if(existing>=0){ custom.holes.splice(existing,1); applyCustom(); toast("🕳 落とし穴を削除しました"); return; }
+  if((cx===START[0]&&cy===START[1])||(cx===GOAL[0]&&cy===GOAL[1])){ toast("🚫 スタート／ゴールには落とし穴を置けません"); return; }
+  const ccx=(cx+0.5)*CELL-WIDTH*0.5, ccz=(cy+0.5)*CELL-DEPTH*0.5;
+  let dx=wx-ccx, dz=wz-ccz; const r=Math.hypot(dx,dz);
+  if(r<=0.20){ custom.holes.push({cell:[cx,cy], x:ccx, z:ccz, radius:CENTER_HOLE_RADIUS, center:true});
+    applyCustom(); toast("🕳 落とし穴を設置（セル中央）"); return; }
+  const MAXOFF=0.45;
+  if(r>MAXOFF){ dx=dx/r*MAXOFF; dz=dz/r*MAXOFF; }
+  custom.holes.push({cell:[cx,cy], x:ccx+dx, z:ccz+dz, radius:HOLE_RADIUS, center:false});
+  applyCustom(); toast("🕳 落とし穴を設置");
+}
+function handleEditorTap(cx,cy){
+  if(mode!=="edit")return;
+  const w=screenToWorldOnPlane(cx,cy,0.15); const wx=w[0], wz=w[1];
+  const x0=-WIDTH/2, z0=-DEPTH/2;
+  const inside=(wx>x0&&wx<WIDTH/2&&wz>z0&&wz<DEPTH/2);
+  if(!inside){
+    const b=nearestBoundary(wx,wz);
+    if(b&&b.dist<=OUTSIDE_MAX)toggleCliffAt(b.side,b.idx);
+    return;
+  }
+  const u=(wx-x0)/CELL, v=(wz-z0)/CELL;
+  const cxi=Math.min(COLS-1,Math.max(0,Math.floor(u)));
+  const cyi=Math.min(ROWS-1,Math.max(0,Math.floor(v)));
+  const du=u-cxi, dv=v-cyi;
+  const cands=[{d:du*CELL,dir:"L"},{d:(1-du)*CELL,dir:"R"},{d:dv*CELL,dir:"T"},{d:(1-dv)*CELL,dir:"B"}].sort((a,b)=>a.d-b.d);
+  const near=cands[0];
+  let hitHole=null, hitMargin=1e9;
+  for(const h of custom.holes){ const dd=Math.hypot(wx-h.x,wz-h.z)-h.radius; if(dd<hitMargin){ hitMargin=dd; hitHole=h; } }
+  if(hitMargin>HOLE_GRACE)hitHole=null;
+  if(near.d<=EDGE_STRONG){ doEdgeTap(cxi,cyi,near.dir); return; }
+  if(hitHole){ doHoleHit(hitHole); return; }
+  if(near.d<=EDGE_SOFT){ doEdgeTap(cxi,cyi,near.dir); return; }
+  doCellTap(cxi,cyi,wx,wz);
 }
 
 /* ------------------------- 起動 ------------------------- */
@@ -895,8 +1358,19 @@ function boot(){
   if(!gl){ document.getElementById("status").textContent="WebGL が使えません"; return; }
   resize();
   ballBuf=buildSphere(); discBuf=buildUnitDisc();
+  try{ devMode = new URLSearchParams(location.search).get("dev")==="1"; }catch(e){ devMode=false; }
   buildPanel(); bindButtons();
-  newMaze(0);
+  initialCourse=customFromLayout(makeLayout(SEEDS[0]), SEEDS[0]);
+  custom=cloneCourse(initialCourse);
+  let loaded=false, urlBad=false;
+  try{ loaded=loadCourseFromUrl(); }catch(e){ urlBad=true; console.warn("maze-tuner course url:",e); }
+  if(!loaded)custom=cloneCourse(initialCourse);
+  L=layoutFromCustom(custom);
+  staticBuf=uploadGeo(buildStatic(L)); staticBufCount=staticBuf.count;
+  resetBall(); banner("",0);
+  refreshPanel(); updateEditorInfo(); setMode("play");
+  if(loaded)toast("🔗 共有コースを読み込みました");
+  else if(urlBad)toast("⚠️ このURLのコースは読み込めませんでした（初期コースを表示）");
   requestAnimationFrame(frame);
   // フォント読込やレイアウト確定で HUD の高さが変わっても盤面の収まりがずれないよう合わせ直す
   requestAnimationFrame(resize);
