@@ -266,11 +266,13 @@ func _run_coach_app_tests(app)->void:
 		app.update_hud(); g3.advance(DT)
 		var lv2:int=int(sd2[5])
 		var col:Color=g3.COL_GREEN if lv2==0 else g3.COL_YELLOW if lv2==1 else g3.COL_RED
+		if String(sd2[6])=="hold":
+			# v6: a balanced log shows no arrow and no word.
+			check(g3.command.length()<0.05 and not g3.visible and not g3.text_node.visible,"log arrow landscape hold hides the guide (no direction needed)")
+			continue
 		check(g3.level==lv2 and g3.visible and g3.mat.albedo_color==col,"log arrow landscape level %d colour"%lv2)
-		if String(sd2[6])=="left":
-			check(absf(angle_difference(g3.arrow.rotation.z,PI*0.5))<0.25,"log arrow landscape level %d points left"%lv2)
-		else:
-			check(g3.command.length()<0.05,"log arrow landscape hold has no direction")
+		check(absf(angle_difference(g3.arrow.rotation.z,PI*0.5))<0.25,"log arrow landscape level %d points left"%lv2)
+		check(g3.text_node.visible and g3.text_node.text=="左!!" and g3.text_node.modulate==col,"log arrow landscape level %d shows coloured 左!!"%lv2)
 		var he2:Vector2=g3._layout()
 		check(g3.base_scale>he2.x*0.30 and g3.base_scale<he2.x*0.80,"log arrow landscape level %d large"%lv2)
 	# Arrow hides when the round ends (cue phase end).

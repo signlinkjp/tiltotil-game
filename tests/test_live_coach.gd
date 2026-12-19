@@ -98,15 +98,26 @@ func run()->void:
 		var cur:Dictionary=app.live_coach.current
 		var lv:int=int(cur.get("level",0))
 		var want_col:Color=g3.COL_GREEN if lv==0 else g3.COL_YELLOW if lv==1 else g3.COL_RED
-		check(g3.visible and g3.level==lv,game.id+" frameless 3D arrow shows the current cue")
-		check(g3.mat.albedo_color==want_col,game.id+" arrow colour matches state (green/yellow/red)")
+		if game.id=="maze":
+			# v6: Gravity Maze never shows a 3D guide arrow, even with hints ON.
+			check(not g3.visible and g3.mode=="off",game.id+" gravity maze hides the 3D guide arrow")
+		else:
+			check(g3.visible and g3.level==lv,game.id+" frameless 3D arrow shows the current cue")
+			check(g3.mat.albedo_color==want_col,game.id+" arrow colour matches state (green/yellow/red)")
+			if game.id=="log":
+				check(is_instance_valid(g3.text_node) and g3.text_node.visible,game.id+" log arrow shows the big coloured word")
 		check(inside(app.hud_card.get_global_rect(),root.get_visible_rect()),game.id+" HUD within logical safe screen")
 		check(app.guide==null,game.id+" no framed coach panel in play")
 		app.settings.values.language="en";app.update_hud()
 		root.size=Vector2i(1220,540) if game.land else Vector2i(540,1150)
 		await process_frame;await process_frame
 		g3.advance(DT)
-		check(g3.visible and app.guide==null,game.id+" English wide/tall screen keeps only the 3D arrow")
+		if game.id=="maze":
+			check(not g3.visible and app.guide==null,game.id+" English wide/tall screen keeps the maze arrow-free")
+		else:
+			check(g3.visible and app.guide==null,game.id+" English wide/tall screen keeps only the 3D arrow")
+			if game.id=="log":
+				check(g3.text_node.text==g3.LOG_TEXT_LEFT_EN or g3.text_node.text==g3.LOG_TEXT_RIGHT_EN,game.id+" log arrow word switches to English (LEFT!!/RIGHT!!)")
 		app.settings.values.language="ja";app.update_hud()
 		root.size=Vector2i(960,540) if game.land else Vector2i(540,960)
 		await process_frame;await process_frame

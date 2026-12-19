@@ -186,6 +186,32 @@ func test_guide_arrow()->void:
 		var g3=st.guide3d
 		check(g3!=null and g3.get_parent()==st.camera,"%s arrow floats as a camera-space 3D node"%g.id)
 		check(mesh_count(g3)>=2 and not (g3.arrow.get_child(0) is Control),"%s arrow is real 3D geometry"%g.id)
+		check(g3.outline_meshes.size()>=2 and g3.outline_meshes[0].material_override.cull_mode==BaseMaterial3D.CULL_FRONT,"%s arrow meshes carry a black inverted-hull outline"%g.id)
+		if g.id=="maze":
+			# v6: Gravity Maze never shows the guide arrow.
+			st.set_guide_state(Vector2.RIGHT,2,Vector2.ZERO,"run")
+			for i in 20: st.advance(DT,Vector2.ZERO)
+			check(not g3.visible and g3.mode=="off","maze never shows the 3D guide arrow even with a command")
+			await free_stage(st)
+			continue
+		if g.id=="log":
+			# v6: Log Balance is a single left/right arrow + big coloured word.
+			st.set_guide_state(Vector2.RIGHT,0,Vector2.ZERO,"run")
+			for i in 20: st.advance(DT,Vector2.ZERO)
+			check(g3.visible and g3.level==0 and g3.mat.albedo_color==Guide.COL_GREEN and g3.text_node.text=="右!!" and g3.text_node.modulate==Guide.COL_GREEN,"log arrow green with 右!! for a right tilt")
+			check(absf(angle_difference(g3.arrow.rotation.z,-PI*0.5))<0.2,"log arrow points right for a right tilt")
+			st.set_guide_state(Vector2.LEFT,1,Vector2.ZERO,"run")
+			for i in 20: st.advance(DT,Vector2.ZERO)
+			check(g3.visible and g3.level==1 and g3.mat.albedo_color==Guide.COL_YELLOW and g3.text_node.text=="左!!" and g3.text_node.modulate==Guide.COL_YELLOW,"log arrow yellow with 左!! for a left tilt")
+			check(absf(angle_difference(g3.arrow.rotation.z,PI*0.5))<0.2,"log arrow points left for a left tilt")
+			st.set_guide_state(Vector2(0,1),2,Vector2.ZERO,"run")
+			for i in 20: st.advance(DT,Vector2.ZERO)
+			check(not g3.visible and not g3.text_node.visible,"log guide ignores fore/aft-only commands")
+			st.set_guide_state(Vector2.RIGHT,2,Vector2.ZERO,"end")
+			for i in 2: st.advance(DT,Vector2.ZERO)
+			check(not g3.visible and not g3.text_node.visible,"log arrow hides when the cue phase is end")
+			await free_stage(st)
+			continue
 		st.set_guide_state(Vector2.RIGHT,0,Vector2.ZERO,"run")
 		for i in 20: st.advance(DT,Vector2.ZERO)
 		check(g3.visible and g3.level==0 and g3.mat.albedo_color==Guide.COL_GREEN and g3.mat.emission==Guide.COL_GREEN,"%s arrow green when stable"%g.id)

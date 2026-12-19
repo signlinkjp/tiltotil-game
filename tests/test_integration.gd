@@ -357,7 +357,14 @@ func run()->void:
 		app.start_game()
 		check(app.screen=="play" and only_pause_button(app.root),data.id+" play has only the pause button after guide overlay")
 		if is_instance_valid(app.stage.guide3d): app.stage.guide3d.advance(1.0/60.0)
-		check(app.guide==null and is_instance_valid(app.stage.guide3d) and app.stage.guide3d.visible,data.id+" v5 play guidance is the frameless 3D arrow (no coach card)")
+		if data.id=="maze":
+			# v6: Gravity Maze shows no guide arrow at all.
+			check(app.guide==null and is_instance_valid(app.stage.guide3d) and not app.stage.guide3d.visible,data.id+" v6 play: gravity maze shows no 3D guide arrow")
+		elif data.id=="log":
+			# v6: Log Balance shows its left/right arrow only while a correction is needed.
+			check(app.guide==null and is_instance_valid(app.stage.guide3d) and not app.stage.guide3d.visible,data.id+" v6 play: balanced log starts without an arrow")
+		else:
+			check(app.guide==null and is_instance_valid(app.stage.guide3d) and app.stage.guide3d.visible,data.id+" v5 play guidance is the frameless 3D arrow (no coach card)")
 		check(_glyphs_ok(font,app.root),data.id+" play glyphs renderable")
 		var hud_pos:Vector2=app.hud_card.get_global_rect().position
 		var cam:Camera3D=app.stage.camera

@@ -62,6 +62,7 @@ var time_bar: ProgressBar
 var hud_card: PanelContainer
 var home_land := false
 var settings_land := false
+var rules_from := "index"
 var _relayout_queued := false
 const TEXT:=Color("#f1f8fb")
 const MUTED:=Color("#a7c4d4")
@@ -536,6 +537,7 @@ func build_home_portrait() -> void:
 	home_header(v, ACCENT_PORTRAIT)
 	var sub := label(v, tr2("スマホが、そのままコントローラーになる。", "Your phone is the controller."), 20, true)
 	sub.custom_minimum_size.y = 30
+	rules_home_button(v)
 	section_header(v, false)
 	for data in Catalog.GAMES:
 		if not data.land:
@@ -554,6 +556,7 @@ func build_home_landscape() -> void:
 	var v := column()
 	home_header(v, ACCENT_LANDSCAPE)
 	label(v, tr2("スマホが、そのままコントローラーになる。カードをタップでスタート。", "Your phone is the controller. Tap a card to start."), 19, true)
+	rules_home_button(v)
 	var cols := HBoxContainer.new()
 	cols.mouse_filter = Control.MOUSE_FILTER_PASS
 	cols.add_theme_constant_override("separation", 14)
@@ -588,6 +591,29 @@ func select_game(data: Dictionary) -> void:
 	pending_resume=false
 	open_calibration(false)
 
+# v6: how-to-play / rules entry point on the home screen.
+func rules_home_button(parent: Node) -> Button:
+	var b := button(parent, tr2("遊び方・ルール（全10ゲーム）", "How to play · Rules (10 games)"), open_rules_index)
+	b.name = "RulesButton"
+	b.custom_minimum_size.y = 52
+	b.add_theme_font_size_override("font_size", 21)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.08, 0.20, 0.28, 0.92)
+	st.border_color = Color(0.62, 0.85, 0.92, 0.75)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(18)
+	st.content_margin_top = 8
+	st.content_margin_bottom = 8
+	st.shadow_color = Color(0.0, 0.02, 0.05, 0.35)
+	st.shadow_size = 8
+	st.shadow_offset = Vector2(0, 3)
+	b.add_theme_stylebox_override("normal", st)
+	var hv := st.duplicate()
+	hv.bg_color = Color(0.11, 0.28, 0.36, 0.96)
+	hv.border_color = Color(0.78, 0.93, 0.97, 0.9)
+	b.add_theme_stylebox_override("hover", hv)
+	return b
+
 func open_calibration(resume: bool) -> void:
 	pending_resume=resume
 	screen="calibrate"
@@ -617,6 +643,13 @@ func open_calibration(resume: bool) -> void:
 	badge.add_theme_color_override("font_color", Color(selected.color).lightened(0.35))
 	badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# v6: one tap opens this game's full rules; the short version is shown below.
+	var rules_btn := button(head, tr2("？ ルール", "? Rules"), open_rules.bind(selected, "calibrate"))
+	rules_btn.name = "CalibrateRulesButton"
+	rules_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	rules_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rules_btn.custom_minimum_size = Vector2(118, 46)
+	rules_btn.add_theme_font_size_override("font_size", 19)
 	var title := label(v, selected.ja if settings.values.language=="ja" else selected.en, 34 if selected.land else 36)
 	title.add_theme_color_override("font_color", Color(selected.color).lightened(0.42))
 	label(v, selected.desc if settings.values.language=="ja" else selected.de, 21 if selected.land else 23, true)
@@ -625,6 +658,10 @@ func open_calibration(resume: bool) -> void:
 	v.add_child(hint)
 	label(v, tr2("操作：スマホを前後左右に傾けるだけ。プレイ中のタップ操作はありません。", "Control only by tilting the phone. No taps during play."), 19 if selected.land else 21)
 	label(v, tr2("安全な場所で楽に持ち、静止してください。", "Hold the phone comfortably while staying still."), 19 if selected.land else 21, true)
+	# v6: the short rule card. Portrait shows it above the start row; landscape
+	# places it below the buttons so "タップして開始" never falls below the fold.
+	if not selected.land:
+		rules_short_card(v, selected)
 	status=label(v,tr2("センサー準備中","Preparing sensors"),24)
 	status.add_theme_color_override("font_color", Color("#e8fbff"))
 	meter=ProgressBar.new()
@@ -650,6 +687,8 @@ func open_calibration(resume: bool) -> void:
 	go.add_theme_stylebox_override("pressed", start_style)
 	go.add_theme_font_size_override("font_size", 25)
 	button(v,tr2("ゲーム選択へ","Game selection"),home)
+	if selected.land:
+		rules_short_card(v, selected)
 	if desktop:
 		status.text=tr2("実機のモーションセンサーが必要です。","A physical motion sensor is required.")
 
@@ -895,6 +934,8 @@ func update_hud() -> void:
 		var cue:=live_coach.update(stage)
 		var physical:=LiveCoach.physical_command(cue.command,motion.invert_x,motion.invert_y)
 		var tilt_vec:=LiveCoach.physical_command(motion.output,motion.invert_x,motion.invert_y)
+		# v6: hint switch (Settings) and arrow language follow the saved settings.
+		stage.set_guide_options(settings.values.language=="en",bool(settings.values.hints))
 		stage.set_guide_state(physical,int(cue.get("level",0)),tilt_vec,String(cue.get("phase","run")))
 
 func hide_world() -> void:
@@ -911,6 +952,10 @@ func pause_game() -> void:
 	hide_world()
 	sound.stop_transient()
 	motion.reset()
+	show_pause_menu()
+
+func show_pause_menu() -> void:
+	# Shared by pause_game() and by returning from the rules page.
 	screen="pause"
 	page(true, Color(selected.color))
 	var v := column()
@@ -918,7 +963,112 @@ func pause_game() -> void:
 	label(v,tr2("再開時は基準位置をもう一度調整します。","Recalibrate before resuming."),22,true)
 	button(v,tr2("再開する","Resume"),open_calibration.bind(true))
 	button(v,tr2("リスタート","Restart"),open_calibration.bind(false))
+	button(v,tr2("遊び方・ルール","How to play · Rules"),open_rules.bind(selected,"pause"))
 	button(v,tr2("ゲーム選択へ","Game selection"),home)
+
+# ---------------------------------------------------------------- v6: rules
+# Per-game rules: a short card before the run (goal / clear / fail) and a full
+# page (goal / how / clear / fail) reachable from home, pause and calibration.
+func rule_title(key: String) -> String:
+	match key:
+		"goal": return tr2("目的","GOAL")
+		"how": return tr2("操作","HOW TO PLAY")
+		"win": return tr2("クリア条件","CLEAR")
+		_: return tr2("失敗条件","FAIL")
+
+func rule_text(data: Dictionary, key: String) -> String:
+	var ja: bool = settings.values.language != "en"
+	return String(data.get(key + ("_ja" if ja else "_en"), ""))
+
+func rules_short_card(parent: Node, data: Dictionary) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.name = "RuleShortCard"
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	var col := Color(data.color)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.045, 0.11, 0.17, 0.80)
+	st.border_color = Color(col.r, col.g, col.b, 0.55)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(18)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 10
+	st.content_margin_bottom = 10
+	st.shadow_color = Color(0.0, 0.02, 0.05, 0.32)
+	st.shadow_size = 8
+	st.shadow_offset = Vector2(0, 3)
+	panel.add_theme_stylebox_override("panel", st)
+	parent.add_child(panel)
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 4)
+	panel.add_child(box)
+	var head := label(box, tr2("あそびかた", "How to play"), 19)
+	head.add_theme_color_override("font_color", col.lightened(0.35))
+	for key in ["goal", "win", "lose"]:
+		var row := label(box, rule_title(key) + tr2("：", ": ") + rule_text(data, key), 18)
+		row.add_theme_color_override("font_color", Color("#dcecf4"))
+	return panel
+
+func open_rules_index() -> void:
+	finish_qa_run("left")
+	screen = "rules_index"
+	var land := device_landscape()
+	orient_page(land)
+	page(true, ACCENT_LANDSCAPE if land else ACCENT_PORTRAIT)
+	var v := column()
+	var title := label(v, tr2("遊び方・ルール","How to play · Rules"), 34 if land else 38)
+	title.add_theme_color_override("font_color", (ACCENT_LANDSCAPE if land else ACCENT_PORTRAIT).lightened(0.28))
+	button(v, tr2("戻る","Back"), home)
+	label(v, tr2("ゲームを選ぶと、目的・操作・クリア条件・失敗条件を確認できます。","Choose a game to see its goal, controls, clear and fail conditions."), 19, true)
+	var ja: bool = settings.values.language != "en"
+	for data in Catalog.GAMES:
+		var b := button(v, String(data.ja if ja else data.en) + "\n" + String(data.desc if ja else data.de), open_rules.bind(data, "index"))
+		b.add_theme_color_override("font_color", Color(data.color).lightened(0.42))
+		b.add_theme_stylebox_override("normal", card_style(Color(data.color), "normal"))
+		b.add_theme_stylebox_override("hover", card_style(Color(data.color), "hover"))
+		b.add_theme_stylebox_override("pressed", card_style(Color(data.color), "pressed"))
+		b.add_theme_stylebox_override("focus", card_style(Color(data.color), "normal"))
+		b.add_theme_font_size_override("font_size", 20)
+		b.custom_minimum_size.y = 78 if land else 88
+
+func open_rules(data: Dictionary, from: String = "index") -> void:
+	finish_qa_run("left")
+	rules_from = from
+	screen = "rules"
+	var land: bool = device_landscape() if from == "index" else bool(data.get("land", false))
+	if from == "index": orient_page(land)
+	else: orient(land)
+	page(true, Color(data.color))
+	var v := column()
+	var back_label := tr2("戻る","Back")
+	button(v, back_label, rules_back)
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(head)
+	var mark := TiltIcon.new()
+	mark.label_hold = true
+	mark.configure("y" if land else "x", Color(data.color).lightened(0.2))
+	mark.custom_minimum_size = Vector2(54, 44)
+	head.add_child(mark)
+	var title := label(head, tr2("遊び方・ルール","How to play · Rules"), 22 if land else 24)
+	title.add_theme_color_override("font_color", Color(data.color).lightened(0.35))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var gname := label(v, String(data.ja if settings.values.language != "en" else data.en), 32 if land else 36)
+	gname.add_theme_color_override("font_color", Color(data.color).lightened(0.42))
+	label(v, String(data.desc if settings.values.language != "en" else data.de), 20 if land else 22, true)
+	for key in ["goal", "how", "win", "lose"]:
+		var box := settings_card(v, rule_title(key), Color(data.color))
+		var body := label(box, rule_text(data, key), 21 if land else 23)
+		body.name = "RuleText_" + key
+	button(v, back_label, rules_back)
+
+func rules_back() -> void:
+	match rules_from:
+		"calibrate": open_calibration(false)
+		"pause": show_pause_menu()
+		_: open_rules_index()
 
 func update_focus() -> void:
 	var now:=app_active and window_focused
@@ -1114,6 +1264,9 @@ func settings_sound(parent: Node, accent: Color) -> void:
 func settings_control(parent: Node, accent: Color) -> void:
 	var control_box := settings_card(parent, tr2("操作","Control"), accent)
 	toggle(control_box,"vibration",tr2("振動","Vibration"))
+	# v6: hint switch for the in-play 3D tilt-guide arrows (default ON).
+	toggle(control_box,"hints",tr2("ヒント（傾きガイド）","Hints (tilt guide)"))
+	label(control_box,tr2("プレイ中の3D矢印ガイドを表示します。OFFにすると全ゲームで矢印を出しません（ボール運びはもともと表示なし）。","Show the 3D tilt-guide arrows during play. OFF hides them in every game (Gravity Maze has no arrows anyway)."),18,true)
 	choices(control_box,"sensitivity",tr2("傾き感度","Tilt sensitivity"),[tr2("低","Low"),tr2("標準","Standard"),tr2("高","High")],[0.6,1.0,1.5])
 	toggle(control_box,"invert_x",tr2("左右の操作方向を反転","Invert horizontal axis"))
 	toggle(control_box,"invert_y",tr2("前後の操作方向を反転","Invert vertical axis"))

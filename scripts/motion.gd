@@ -27,7 +27,15 @@ var filtered := Vector3.ZERO
 var neutral := Vector3.ZERO
 var right := Vector3.RIGHT
 var down := Vector3.DOWN
+# v6: Godot 4.8 already rotates gravity/accelerometer into screen coordinates on
+# iOS and Android (x = screen right, y = screen up, z = out of the screen).
+# Rotating the horizontal axis again for landscape input double-rotated it:
+# in landscape the old screen_right=(0,-1,0) was parallel to the calibrated
+# neutral, so the axes collapsed to forward/back + depth and a right arrow sent
+# the player the wrong way (Log Balance). The tangent basis now always uses the
+# screen's own right axis; orientation is only recorded for reference.
 var screen_right := Vector3.RIGHT
+var screen_orientation := DisplayServer.SCREEN_PORTRAIT
 var stable_time := 0.0
 var missing_time := 0.0
 var calibration_sum := Vector3.ZERO
@@ -62,20 +70,12 @@ func reset() -> void:
 	source = "none"
 	in_deadzone = true
 
-# Screen-relative horizontal axis in device coordinates. Portrait: device X,
-# landscape: device Y (rotated with the locked screen orientation).
+# v6: the sensor packet is delivered in screen coordinates for every
+# orientation, so the screen's right axis is always +X. The orientation value is
+# kept for diagnostics/QA only and never rotates or flips the controls.
 func set_screen_orientation(orientation: int) -> void:
-	match orientation:
-		DisplayServer.SCREEN_PORTRAIT:
-			screen_right = Vector3.RIGHT
-		DisplayServer.SCREEN_REVERSE_PORTRAIT:
-			screen_right = Vector3.LEFT
-		DisplayServer.SCREEN_LANDSCAPE, DisplayServer.SCREEN_SENSOR_LANDSCAPE:
-			screen_right = Vector3(0, -1, 0)
-		DisplayServer.SCREEN_REVERSE_LANDSCAPE:
-			screen_right = Vector3(0, 1, 0)
-		_:
-			screen_right = Vector3.RIGHT
+	screen_orientation = orientation
+	screen_right = Vector3.RIGHT
 
 func usable(v: Vector3) -> bool:
 	return v.is_finite() and v.length() > 0.15 and v.length() < 30.0

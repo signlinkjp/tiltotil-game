@@ -135,10 +135,11 @@ func setup(data: Dictionary, p_quality: String, seed_value: int = 42) -> void:
 	camera.far = 1050 if id=="sky" else 650 if id=="space" else 370 if id in FLIGHT_IDS else 165 if id in GLIDE_IDS else 120
 	add_child(camera)
 	camera.current = true
-	# v5: frameless 3D tilt arrow floating in the play view (all 10 games).
+	# v5: frameless 3D tilt arrow floating in the play view (v6: per-game mode,
+	# black outline, hint switch; the gravity maze keeps no guide arrow).
 	guide3d=GuideArrow3D.new()
 	camera.add_child(guide3d)
-	guide3d.configure(camera,quality)
+	guide3d.configure(camera,quality,id)
 	actor = Node3D.new()
 	world.add_child(actor)
 	platform = Node3D.new()
@@ -298,6 +299,11 @@ func set_active(active: bool) -> void:
 
 func set_guide_state(cmd: Vector2, lv: int, tilt_vec: Vector2, cue_phase: String) -> void:
 	if is_instance_valid(guide3d): guide3d.set_state(cmd,lv,tilt_vec,cue_phase)
+
+func set_guide_options(is_english: bool, hints_on: bool) -> void:
+	if is_instance_valid(guide3d):
+		guide3d.set_language(is_english)
+		guide3d.set_hints_enabled(hints_on)
 
 func finish(won: bool) -> void:
 	if done:return

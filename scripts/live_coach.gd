@@ -38,8 +38,11 @@ static func evaluate(st)->Dictionary:
 		var b=st.balance_sim
 		match st.id:
 			"log":
-				var control:Vector2=Vector2(-b.player.x*1.4-b.player_vel.x*0.5-b.log_roll*0.6,-b.player.y-b.player_vel.y*0.3)
-				if control.length()>0.12:return steer("log_center","丸太の中央へ","Return to log centre",control,1 if b.danger>0.68 else 0)
+				# v6: Log Balance guidance is a single left/right signal. Only the roll
+				# (screen X) correction drives the arrow so it always answers "which
+				# way do I tilt now?" — never a depth/fore-aft arrow.
+				var control_x:float=-b.player.x*1.4-b.player_vel.x*0.5-b.log_roll*0.6
+				if absf(control_x)>0.12:return steer("log_center","丸太の中央へ","Return to log centre",Vector2(control_x,0.0),1 if b.danger>0.68 else 0)
 				return cue("log_hold","丸太の中央でバランス","Balance in the centre")
 			"glass":
 				if b.spill>0.12 or b.danger>0.74:return cue("glass_spill","水が揺れています","Water is sloshing",Vector2.ZERO,1)

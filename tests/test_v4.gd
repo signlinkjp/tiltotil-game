@@ -19,6 +19,7 @@ const MazeBall=preload("res://scripts/maze_ball.gd")
 const MazeVisual=preload("res://scripts/maze_visual.gd")
 const MazePilot=preload("res://tests/maze_pilot.gd")
 const Sound=preload("res://scripts/sound.gd")
+const Coach=preload("res://scripts/live_coach.gd")
 const DT:=1.0/60.0
 const NEUTRAL:=Vector3(0,0,-9.8)
 const CFG:="user://test-v4.cfg"
@@ -143,7 +144,12 @@ func test_pause_button(app)->void:
 		check(not br.intersects(app.hud_card.get_global_rect()),data.id+" pause button clear of HUD card")
 		# v5: the framed coach card is gone; play shows only the frameless 3D arrow.
 		app.stage.guide3d.advance(DT)
-		check(app.guide==null and app.stage.guide3d!=null and app.stage.guide3d.visible,data.id+" v5 play uses the frameless 3D arrow only")
+		if data.id=="maze":
+			check(app.guide==null and app.stage.guide3d!=null and not app.stage.guide3d.visible,data.id+" v6 play: maze shows no guide arrow")
+		elif data.id=="log":
+			check(app.guide==null and app.stage.guide3d!=null and not app.stage.guide3d.visible,data.id+" v6 play: balanced log starts arrow-free")
+		else:
+			check(app.guide==null and app.stage.guide3d!=null and app.stage.guide3d.visible,data.id+" v5 play uses the frameless 3D arrow only")
 		check(_glyphs_ok(font,btn),data.id+" pause button glyphs")
 		# Danger state turns the 3D arrow red (no card to collide with HUD/pause).
 		if data.id in ["log","tower","glass","surf"]:
@@ -542,53 +548,53 @@ func test_maze()->void:
 	check(st3.success and st3.score>0,"maze faster native ball still clears with reference pilot")
 	root.remove_child(st3); st3.free(); await process_frame
 
-# ---------------------------------------------------------------- 7. log 3D arrows
+# ---------------------------------------------------------------- 7. log guide (v6)
 func test_log_arrows()->void:
+	# v6: the v4 river/overhead 3D arrows are gone. Log Balance uses the single
+	# camera-space left/right arrow plus a big coloured word (左!! / 右!!) and a
+	# black outline — one clear "which way do I tilt now?" signal.
+	root.size=Vector2i(960,540)
 	var stage:=Stage.new(); root.add_child(stage)
 	stage.setup(game_by_id("log"),"low",123); stage.set_active(true)
 	var v=stage.balance_visual
+	var g3=stage.guide3d
+	check(not v.has_method("update_log_arrows") and not v.has_method("build_log_arrows"),"log v4 river-side 3D arrows removed")
+	check(g3!=null and g3.mode=="log","log uses the camera-space left/right guide")
+	check(is_instance_valid(g3.text_node) and g3.outline_meshes.size()>=2,"log guide has a big word and black outline meshes")
+	# Left tilt cue: arrow points left, word 左!!, level colour.
+	stage.set_guide_options(false,true)
+	stage.set_guide_state(Vector2.LEFT,0,Vector2.ZERO,"run")
+	for i in 24: stage.advance(DT,Vector2.ZERO)
+	check(g3.visible and absf(angle_difference(g3.arrow.rotation.z,PI*0.5))<0.25,"log arrow points left for a left tilt cue")
+	check(g3.text_node.visible and g3.text_node.text=="左!!","log shows the big 左!! word")
+	check(g3.mat.albedo_color==g3.COL_GREEN and g3.text_node.modulate==g3.COL_GREEN,"log calm guide arrow and word are green")
+	# Right tilt cue: arrow flips right, word 右!!, warning yellow.
+	stage.set_guide_state(Vector2.RIGHT,1,Vector2.ZERO,"run")
+	for i in 24: stage.advance(DT,Vector2.ZERO)
+	check(g3.visible and absf(angle_difference(g3.arrow.rotation.z,-PI*0.5))<0.25,"log arrow flips to point right for a right tilt cue")
+	check(g3.text_node.text=="右!!" and g3.text_node.modulate==g3.COL_YELLOW,"log warning arrow and word turn yellow with 右!!")
+	# Danger: both red and larger.
+	var calm_scale:float=g3.base_scale
+	stage.set_guide_state(Vector2.RIGHT,2,Vector2.ZERO,"run")
+	for i in 24: stage.advance(DT,Vector2.ZERO)
+	check(g3.mat.albedo_color==g3.COL_RED and g3.text_node.modulate==g3.COL_RED,"log danger arrow and word both turn red")
+	check(g3.base_scale>calm_scale,"log danger arrow grows")
+	# Vertical / depth commands are ignored: the log guide is only ever left or right.
+	stage.set_guide_state(Vector2(0,1),2,Vector2.ZERO,"run")
+	for i in 24: stage.advance(DT,Vector2.ZERO)
+	check(not g3.visible and not g3.text_node.visible,"log guide ignores vertical-only commands")
+	# Balanced (no command): arrow and word hide.
+	stage.set_guide_state(Vector2.ZERO,0,Vector2.ZERO,"run")
+	for i in 24: stage.advance(DT,Vector2.ZERO)
+	check(not g3.visible and not g3.text_node.visible,"log guide hides while balanced")
+	# The live coach drives only the horizontal correction (never a depth command).
 	var sim=stage.balance_sim
-	check(v.guide_arrow!=null and v.guide_left!=null and v.guide_right!=null,"log 3D guide arrows exist")
-	check(mesh_count(v.guide_arrow)>=3,"log guide arrow is a real 3D arrow mesh")
-	check(v.guide_arrow_mat.emission_enabled and v.guide_arrow_mat.emission_energy_multiplier>1.5,"log arrow glows brightly")
-	var base_scale:Vector3=v.guide_arrow.scale
-	check(base_scale.x>=1.0 and base_scale.x*1.16>1.0,"log arrow is huge")
-	# Right-heavy rider must be told to tilt LEFT: arrow points -X (rotation.y ~ PI).
 	sim.elapsed=5.0
-	sim.player=Vector2(0.55,0); sim.player_vel=Vector2.ZERO; sim.log_roll=0.0
-	sim.danger=0.6
-	v.update(sim,0.0)
-	check(v.arrow_shown and v.arrow_dir==-1 and v.guide_arrow.visible,"log arrow appears when the tilt must correct")
-	check(absf(angle_difference(v.guide_arrow.rotation.y,PI))<0.25,"log arrow points left (-X) for a right-heavy rider")
-	check(v.guide_left.visible and not v.guide_right.visible,"log side arrow highlights the needed river side")
-	var calm_col:Color=v.guide_arrow_mat.albedo_color
-	# Left-heavy rider -> arrow flips to +X and turns urgent red near the edge.
-	sim.player=Vector2(-0.72,0)
-	v.update(sim,0.0)
-	check(v.arrow_dir==1 and absf(angle_difference(v.guide_arrow.rotation.y,0.0))<0.25,"log arrow flips to point right (+X)")
-	check(v.guide_right.visible and not v.guide_left.visible,"log side arrow switches side")
-	check(v.guide_arrow_mat.albedo_color.r>0.8 and v.guide_arrow_mat.albedo_color.g<0.5,"log arrow glows red when danger is high")
-	check(v.guide_arrow_mat.albedo_color!=calm_col,"log arrow colour changes with urgency")
-	# Dynamic pulse/bob over time while keeping the node count fixed.
-	var nodes_before:=count_nodes(stage)
-	var shape_min:=99.0
-	var shape_max:=0.0
-	var y_min:=99.0
-	var y_max:=-99.0
-	for i in 24:
-		sim.elapsed+=DT
-		v.update(sim,DT)
-		shape_min=minf(shape_min,v.guide_arrow.scale.x)
-		shape_max=maxf(shape_max,v.guide_arrow.scale.x)
-		y_min=minf(y_min,v.guide_arrow.position.y)
-		y_max=maxf(y_max,v.guide_arrow.position.y)
-	check(shape_max-shape_min>0.06,"log arrow pulses dynamically in size")
-	check(y_max-y_min>0.05,"log arrow bobs dynamically above the log")
-	check(count_nodes(stage)==nodes_before,"log arrows keep a fixed node count")
-	# Balanced rider: arrows vanish.
-	sim.player=Vector2.ZERO; sim.player_vel=Vector2.ZERO; sim.log_roll=0.0
-	v.update(sim,DT)
-	check(not v.guide_arrow.visible and not v.guide_left.visible and not v.guide_right.visible,"log arrows hide while balanced")
+	sim.player=Vector2(0.55,2.2); sim.player_vel=Vector2.ZERO; sim.log_roll=0.0; sim.danger=0.6
+	var cue:=Coach.evaluate(stage)
+	check(cue.key=="log_center" and cue.command==Vector2.LEFT,"log cue asks for a left tilt even when the rider is near the log end")
+	sim.player=Vector2(0.0,-2.2); sim.player_vel=Vector2.ZERO; sim.log_roll=0.0
+	check(Coach.evaluate(stage).command==Vector2.ZERO,"log cue never asks for a fore/aft tilt")
 	# Camera stays level under tilt (anti-dizziness preserved).
 	var roll_ok:=true
 	for i in 16:

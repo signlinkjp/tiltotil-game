@@ -1,6 +1,6 @@
 extends RefCounted
 const PATH := "user://tilt_settings.cfg"
-const DEFAULTS := {"bgm":true,"sfx":true,"vibration":true,"bgm_volume":0.5,"sfx_volume":0.6,"sensitivity":1.0,"invert_x":false,"invert_y":false,"quality":"auto","language":"ja","axis_portrait":-1,"axis_landscape":-1}
+const DEFAULTS := {"bgm":true,"sfx":true,"vibration":true,"hints":true,"bgm_volume":0.5,"sfx_volume":0.6,"sensitivity":1.0,"invert_x":false,"invert_y":false,"quality":"auto","language":"ja","axis_portrait":-1,"axis_landscape":-1}
 var values: Dictionary
 var records := {}
 var path: String

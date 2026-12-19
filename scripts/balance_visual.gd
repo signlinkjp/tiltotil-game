@@ -60,13 +60,8 @@ var glass_root: Node3D
 var gush: Array[Dictionary] = []
 var gush_clock := 0.0
 var tip_burst_done := false
-var guide_arrow: Node3D
-var guide_left: Node3D
-var guide_right: Node3D
-var guide_arrow_mat: StandardMaterial3D
-var arrow_shown := false
-var arrow_dir := 0
-var arrow_pop := 0.0
+# v6: the v4 river-side 3D arrows were removed; Log Balance guidance is the
+# single camera-space left/right arrow + big word (guide_arrow_3d.gd).
 
 func setup(sim: Sim, p_quality: String, seed_value: int) -> void:
 	kind=sim.kind
@@ -404,35 +399,6 @@ func build_log() -> void:
 		var mz:=1.5-float(i)*3.4
 		primitive(self,"sphere",Vector3(side*(5.35+rng.randf_range(0.0,0.4)),0.04,mz),Vector3(0.85,0.42,0.72),mat("moss_stone",Color("#6c7d70"),0.92))
 		primitive(self,"sphere",Vector3(side*(5.38+rng.randf_range(0.0,0.3)),0.20,mz-0.05),Vector3(0.70,0.20,0.60),mat("moss_cap",Color("#4f8a52"),0.9))
-	build_log_arrows()
-
-func build_log_arrows() -> void:
-	# v4: huge glowing 3D arrow meshes that appear in the 3D world (above the log
-	# and at the river sides) and point to the tilt direction that saves the run.
-	guide_arrow_mat=emissive("log_arrow",Color("#5fe9d2"),2.3,0.32)
-	guide_arrow_mat.transparency=BaseMaterial3D.TRANSPARENCY_DISABLED
-	guide_arrow_mat.cull_mode=BaseMaterial3D.CULL_BACK
-	guide_arrow=make_3d_arrow(self,guide_arrow_mat,1.0)
-	guide_arrow.position=Vector3(0,3.15,0.15)
-	guide_left=make_3d_arrow(self,guide_arrow_mat,0.72)
-	guide_left.position=Vector3(-3.15,1.72,-0.6)
-	guide_right=make_3d_arrow(self,guide_arrow_mat,0.72)
-	guide_right.position=Vector3(3.15,1.72,-0.6)
-	guide_arrow.visible=false
-	guide_left.visible=false
-	guide_right.visible=false
-
-func make_3d_arrow(parent: Node3D, m: Material, s: float) -> Node3D:
-	# Arrow built pointing +X; scale s enlarges the whole mesh.
-	var a:=group(parent)
-	a.scale=Vector3(s,s,s)
-	var shaft:=primitive(a,"box",Vector3(0,0,0),Vector3(1.16,0.26,0.30),m)
-	var head:=primitive(a,"cone",Vector3(0.90,0,0),Vector3(1.0,0.86,1.0),m,Vector3(0,0,-90))
-	var tail:=primitive(a,"box",Vector3(-0.70,0,0),Vector3(0.20,0.16,0.52),m)
-	for n in [shaft,head,tail]:
-		n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	a.visible=false
-	return a
 
 func build_critters() -> void:
 	# v4: cute 3D critters (rabbit, squirrel, puppy) that dash across the park
@@ -524,45 +490,6 @@ func update_critters(dt: float, sim: Sim) -> void:
 		if travel>13.4:
 			c.active=false
 			root.visible=false
-
-func update_log_arrows(dt: float, sim: Sim) -> void:
-	if not is_instance_valid(guide_arrow): return
-	# Same correction law as the live coach: where the tilt should go to save the log.
-	var desired_x:float=-sim.player.x*1.4-sim.player_vel.x*0.5-sim.log_roll*0.6
-	var dir:=1 if desired_x>0.10 else (-1 if desired_x<-0.10 else 0)
-	if dir==0:
-		arrow_shown=false
-		arrow_dir=0
-		guide_arrow.visible=false
-		guide_left.visible=false
-		guide_right.visible=false
-		return
-	if not arrow_shown or dir!=arrow_dir:
-		arrow_pop=1.0
-	arrow_shown=true
-	if dir!=arrow_dir:
-		arrow_dir=dir
-	arrow_pop=maxf(0.0,arrow_pop-dt*3.2)
-	var t:float=sim.elapsed
-	var danger:float=clampf(maxf(absf(sim.player.x)/0.86,absf(sim.player.y)/2.45),0.0,1.0)
-	var col:Color=Color("#22e0c4").lerp(Color("#ffd21f"),clampf(danger*1.6,0.0,1.0)).lerp(Color("#ff3b30"),clampf((danger-0.52)*3.2,0.0,1.0))
-	guide_arrow_mat.albedo_color=col
-	guide_arrow_mat.emission=col
-	var pulse:=1.0+0.09*sin(t*9.0)+0.30*arrow_pop
-	# Emission stays under 1.0 gain so the saturated cyan/yellow/red colour reads
-	# clearly instead of clipping to white.
-	guide_arrow_mat.emission_energy_multiplier=0.80+0.22*sin(t*9.0)+0.75*arrow_pop
-	var ry:=0.0 if dir>0 else PI
-	guide_arrow.visible=true
-	guide_arrow.rotation.y=ry+sin(t*5.0)*0.10*float(dir)
-	guide_arrow.position=Vector3(float(dir)*(0.30+0.10*sin(t*7.0)),2.62+0.12*sin(t*5.0),0.15)
-	guide_arrow.scale=Vector3.ONE*pulse*1.02
-	guide_left.visible=dir<0
-	guide_right.visible=dir>0
-	var side_node:Node3D=guide_left if dir<0 else guide_right
-	side_node.rotation.y=ry
-	side_node.position.y=1.72+0.12*sin(t*6.0)
-	side_node.scale=Vector3.ONE*(0.72+0.06*sin(t*9.0)+0.16*arrow_pop)
 
 func build_glass(sim: Sim) -> void:
 	var floor_mat:=mat("path",Color("#cdbfa9"),0.66,0,"stone")
@@ -1111,7 +1038,6 @@ func update(sim: Sim, dt: float) -> void:
 				particle_clock=0.14
 				var spray_at:=rotor.position+Vector3(rng.randf_range(-1.15,1.15),-0.02,rng.randf_range(-1.7,1.3))
 				spawn_particles(spray_at,1,0.52,Color("#d6f5fb"))
-			update_log_arrows(dt,sim)
 			tick_ambient(dt,sim.elapsed)
 		"glass":
 			tray.position.x=sim.player.x
