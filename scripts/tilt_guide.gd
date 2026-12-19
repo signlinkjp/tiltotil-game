@@ -7,6 +7,7 @@ extends PanelContainer
 #   level 2 danger  -> red, extra large bold + drawn "!!" marks
 # Never interactive (no buttons are added during play).
 const TiltIcon = preload("res://scripts/tilt_icon.gd")
+const I18n = preload("res://scripts/i18n.gd")
 const CALM := Color("#5fe9d2")
 const WARN := Color("#ffd23f")
 const DANGER := Color("#ff5252")
@@ -23,9 +24,11 @@ var bold_warn: FontVariation
 var bold_danger: FontVariation
 var max_width := 486.0
 
-func setup(ja: String, en: String, p_english: bool, axes: String, p_accent: Color, font: Font, live:=false) -> void:
+func setup(ja: String, en: String, p_lang: Variant, axes: String, p_accent: Color, font: Font, live:=false) -> void:
 	accent = p_accent
-	english = p_english
+	# v8: accepts a language code ("ko", "th", ...) or the legacy English bool.
+	var lang_code := ("en" if bool(p_lang) else "ja") if (p_lang is bool) else String(p_lang)
+	english = lang_code == "en"
 	base_font = font
 	coach_mode=live
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -59,14 +62,14 @@ func setup(ja: String, en: String, p_english: bool, axes: String, p_accent: Colo
 		bold_danger.base_font = font
 		bold_danger.variation_embolden = 0.95
 		coach_title=Label.new()
-		coach_title.text="LIVE GUIDE" if p_english else "実況ガイド"
+		coach_title.text="LIVE GUIDE" if english else "実況ガイド"
 		coach_title.add_theme_font_override("font",font)
 		coach_title.add_theme_font_size_override("font_size",16)
 		coach_title.add_theme_color_override("font_color",CALM)
 		coach_title.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		stack.add_child(coach_title)
 	text_label = Label.new()
-	text_label.text = en if p_english else ja
+	text_label.text = I18n.t(ja, en, lang_code)
 	text_label.add_theme_font_override("font", font)
 	text_label.add_theme_font_size_override("font_size", 27 if live else 21)
 	text_label.add_theme_color_override("font_color", Color("#f4fbfd"))

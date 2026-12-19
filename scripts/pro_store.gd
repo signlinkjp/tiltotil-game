@@ -8,6 +8,7 @@ extends RefCounted
 #   is present. On desktop / headless test runs an injectable mock backend
 #   drives every state transition deterministically.
 # - No card data, no account, no receipt data is stored in the app.
+const I18n = preload("res://scripts/i18n.gd")
 const PRODUCT_ID := "jp.signlink.Tiltotil.pro"
 const PRICE_JPY := 200
 const PRICE_LABEL := "¥200"
@@ -255,24 +256,26 @@ func clear_entitlement() -> void:
 	settings.save_data()
 	state = S_IDLE
 
-func status_text(ja: bool) -> String:
+func status_text(lang: Variant) -> String:
+	# v8: accepts a language code ("ko", "th", ...) or the legacy ja bool.
+	var code := ("ja" if bool(lang) else "en") if (lang is bool) else String(lang)
 	match state:
 		S_OWNED:
-			return "PRO 購入済み" if ja else "PRO owned"
+			return I18n.t("PRO 購入済み", "PRO owned", code)
 		S_PURCHASING:
-			return "購入処理中…" if ja else "Purchasing…"
+			return I18n.t("購入処理中…", "Purchasing…", code)
 		S_RESTORING:
-			return "復元処理中…" if ja else "Restoring…"
+			return I18n.t("復元処理中…", "Restoring…", code)
 		S_CANCELLED:
-			return "購入をキャンセルしました。" if ja else "Purchase cancelled."
+			return I18n.t("購入をキャンセルしました。", "Purchase cancelled.", code)
 		S_NOT_FOUND:
-			return "復元できる購入が見つかりませんでした。" if ja else "No previous purchase found."
+			return I18n.t("復元できる購入が見つかりませんでした。", "No previous purchase found.", code)
 		S_UNAVAILABLE:
-			return "ストアに接続できません。時間をおいて再度お試しください。" if ja else "Store unavailable. Please try again later."
+			return I18n.t("ストアに接続できません。時間をおいて再度お試しください。", "Store unavailable. Please try again later.", code)
 		S_FAILED:
-			return "処理に失敗しました。もう一度お試しください。" if ja else "Something went wrong. Please try again."
+			return I18n.t("処理に失敗しました。もう一度お試しください。", "Something went wrong. Please try again.", code)
 		_:
-			return "未購入" if ja else "Not purchased"
+			return I18n.t("未購入", "Not purchased", code)
 
 static func is_pro_game(game_id: String) -> bool:
 	return game_id in PRO_GAME_IDS

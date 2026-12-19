@@ -1,0 +1,13 @@
+{
+"PRO owned": ["PRO 구매 완료", "已购买 PRO", "已購買 PRO", "PRO comprado", "PRO acheté", "PRO gekauft", "PRO comprado", "Đã mua PRO", "PRO aktif", "ซื้อ PRO แล้ว"],
+"Purchasing…": ["구매 처리 중…", "购买处理中…", "購買處理中…", "Procesando compra…", "Achat en cours…", "Kauf läuft…", "Processando compra…", "Đang xử lý mua…", "Memproses pembelian…", "กำลังดำเนินการซื้อ…"],
+"Restoring…": ["복원 처리 중…", "恢复处理中…", "恢復處理中…", "Restaurando…", "Restauration…", "Wiederherstellung läuft…", "Restaurando…", "Đang khôi phục…", "Memulihkan…", "กำลังกู้คืน…"],
+"Purchase cancelled.": ["구매를 취소했습니다.", "已取消购买。", "已取消購買。", "Compra cancelada.", "Achat annulé.", "Kauf abgebrochen.", "Compra cancelada.", "Đã hủy mua.", "Pembelian dibatalkan.", "ยกเลิกการซื้อแล้ว"],
+"No previous purchase found.": ["복원할 구매를 찾을 수 없었습니다.", "未找到可恢复的购买。", "找不到可恢復的購買。", "No se encontró ninguna compra anterior.", "Aucun achat précédent trouvé.", "Kein früherer Kauf gefunden.", "Nenhuma compra anterior encontrada.", "Không tìm thấy giao dịch trước đó.", "Tidak ditemukan pembelian sebelumnya.", "ไม่พบการซื้อก่อนหน้านี้"],
+"Store unavailable. Please try again later.": ["스토어에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.", "无法连接商店。请稍后再试。", "無法連線商店。請稍後再試。", "Tienda no disponible. Inténtalo de nuevo más tarde.", "Boutique indisponible. Réessaie plus tard.", "Store nicht erreichbar. Bitte später erneut versuchen.", "Loja indisponível. Tente novamente mais tarde.", "Cửa hàng không khả dụng. Vui lòng thử lại sau.", "Toko tidak tersedia. Silakan coba lagi nanti.", "ไม่สามารถเชื่อมต่อร้านค้าได้ กรุณาลองใหม่ภายหลัง"],
+"Something went wrong. Please try again.": ["처리에 실패했습니다. 다시 시도해 주세요.", "处理失败。请重试。", "處理失敗。請重試。", "Algo salió mal. Inténtalo de nuevo.", "Une erreur est survenue. Réessaie.", "Etwas ist schiefgelaufen. Bitte erneut versuchen.", "Algo deu errado. Tente novamente.", "Đã xảy ra lỗi. Vui lòng thử lại.", "Terjadi kesalahan. Silakan coba lagi.", "เกิดข้อผิดพลาด กรุณาลองใหม่"],
+"Not purchased": ["미구매", "未购买", "未購買", "No comprado", "Non acheté", "Nicht gekauft", "Não comprado", "Chưa mua", "Belum dibeli", "ยังไม่ซื้อ"],
+"RIGHT!!": ["오른쪽!!", "向右！！", "向右！！", "¡¡DERECHA!!", "DROITE !!", "RECHTS!!", "DIREITA!!", "PHẢI!!", "KANAN!!", "ขวา!!"],
+"LEFT!!": ["왼쪽!!", "向左！！", "向左！！", "¡¡IZQUIERDA!!", "GAUCHE !!", "LINKS!!", "ESQUERDA!!", "TRÁI!!", "KIRI!!", "ซ้าย!!"],
+"日本語": ["한국어", "简体中文", "繁體中文", "Español", "Français", "Deutsch", "Português", "Tiếng Việt", "Bahasa Indonesia", "ไทย"]
+}

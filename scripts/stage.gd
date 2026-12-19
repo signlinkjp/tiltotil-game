@@ -306,6 +306,10 @@ func set_guide_options(is_english: bool, hints_on: bool) -> void:
 		guide3d.set_language(is_english)
 		guide3d.set_hints_enabled(hints_on)
 
+func set_guide_language(lang_code: String) -> void:
+	if is_instance_valid(guide3d):
+		guide3d.set_language(lang_code)
+
 # v7: Settings > Effects (particles / flashy extras) ON/OFF.
 func set_effects_enabled(on: bool) -> void:
 	effects_enabled = on

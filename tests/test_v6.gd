@@ -88,15 +88,17 @@ func test_maze_and_outline_surface()->void:
 		st.setup(g,"low",123); st.set_active(true)
 		var g3=st.guide3d
 		check(g3!=null and g3.mode==("off" if g.id=="maze" else "log" if g.id=="log" else "arrow"),"%s guide mode is %s" % [g.id, g3.mode])
-		# Every coloured arrow mesh has a black outline twin.
+		# v8: one continuous coloured prism + one continuous solid black outline prism.
 		var coloured:=0
 		var outlined:=0
 		for ch in g3.arrow.get_children():
 			if ch is MeshInstance3D:
 				if ch.material_override==g3.mat: coloured+=1
 				elif ch.material_override==g3.outline_mat: outlined+=1
-		check(coloured==2 and outlined==2 and g3.outline_meshes.size()==2,"%s arrow has 2 meshes each with a black outline twin"%g.id)
-		check(g3.outline_mat.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED and g3.outline_mat.cull_mode==BaseMaterial3D.CULL_FRONT and g3.outline_mat.grow and g3.outline_mat.grow_amount>=0.10,"%s outline is an inverted-hull black shell"%g.id)
+		check(coloured==1 and outlined==1 and g3.outline_meshes.size()==1,"%s arrow is a continuous fill prism with a solid outline prism"%g.id)
+		check(g3.fill_mesh.mesh is ArrayMesh and g3.outline_mesh.mesh is ArrayMesh and g3.mesh_is_watertight(g3.fill_mesh.mesh) and g3.mesh_is_watertight(g3.outline_mesh.mesh),"%s fill and outline meshes are closed watertight solids"%g.id)
+		check(g3.outline_mat.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED and not g3.outline_mat.grow and is_equal_approx(g3.outline_mat.grow_amount,0.0) and is_equal_approx(g3.OUTLINE_GROW,0.0),"%s outline uses explicit geometry instead of normal inflation"%g.id)
+		check(g3.outline_polygon.size()==g3.fill_polygon.size() and g3.offset_polygon(g3.fill_polygon,g3.OUTLINE_MARGIN).size()==g3.fill_polygon.size(),"%s outline silhouette is offset from the continuous arrow polygon"%g.id)
 		check(g3.outline_mat.albedo_color.r<0.08 and g3.outline_mat.albedo_color.g<0.08 and g3.outline_mat.albedo_color.b<0.08,"%s outline colour is black"%g.id)
 		# hints ON, urgent command: maze must stay hidden, everyone else shows.
 		st.set_guide_options(false,true)

@@ -175,14 +175,14 @@ func open_lobby() -> void:
 	if notice != "":
 		var n: Label = app.label(v, notice, 20)
 		n.add_theme_color_override("font_color", Color("#ffb469"))
-	var qr_card: VBoxContainer = app.settings_card(v, _tr("QRコードで対戦", "Play by QR code"), _accent())
+	var qr_card: VBoxContainer = app.settings_card(v, _tr("QRコードで対戦", "Play by QR code"), _accent(), "neon")
 	app.label(qr_card, _tr("ルームを作るとQRコードが表示されます。相手はそれを読み取るか、コードを入力して参加します。", "Creating a room shows a QR code. The other player scans it or enters the code."), 18, true)
 	var qr_create: Button = app.button(qr_card, _tr("ルームを作成してQRを表示", "Create room & show QR"), create_room.bind("qr"))
 	qr_create.name = "VersusQrCreate"
 	qr_create.add_theme_color_override("font_color", _accent().lightened(0.25))
 	var qr_join: Button = app.button(qr_card, _tr("QRを読み取る・コード入力", "Scan QR / enter code"), open_join.bind("qr", ""))
 	qr_join.name = "VersusQrJoin"
-	var room_card: VBoxContainer = app.settings_card(v, _tr("ルームで対戦", "Play by room"), Color("#5fe3cb"))
+	var room_card: VBoxContainer = app.settings_card(v, _tr("ルームで対戦", "Play by room"), Color("#5fe3cb"), "neon")
 	app.label(room_card, _tr("6文字のルームコードで参加できます。", "Join with a 6-character room code."), 18, true)
 	var room_create: Button = app.button(room_card, _tr("ルームを作成", "Create room"), create_room.bind("room"))
 	room_create.name = "VersusRoomCreate"
@@ -256,11 +256,13 @@ func _build_host_wait() -> void:
 	var title: Label = app.label(v, _tr("ルームを作成しました", "Room created"), 34 if land else 38)
 	title.add_theme_color_override("font_color", _accent().lightened(0.25))
 	app.label(v, _tr("相手のスマホで「QRを読み取る・コード入力」または「ルームコードで参加」から、下のQR／コードを入力してください。", "On the other phone, use Scan QR / enter code (or Join with room code) and enter the QR / code below."), 19 if land else 21, true)
-	var card: VBoxContainer = app.settings_card(v, _tr("ルームコード", "Room code"), _accent())
+	var card: VBoxContainer = app.settings_card(v, _tr("ルームコード", "Room code"), _accent(), "gold")
 	var code_lbl: Label = app.label(card, room_code, 52 if land else 58)
 	code_lbl.name = "VersusRoomCode"
 	code_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	code_lbl.add_theme_color_override("font_color", Color("#fff4d6"))
+	code_lbl.add_theme_color_override("font_shadow_color", Color(1.0, 0.78, 0.25, 0.55))
+	code_lbl.add_theme_constant_override("shadow_outline_size", 8)
 	var payload: String = Protocol.encode_payload(room_code)
 	app.label(card, payload, 17, true)
 	var qr_panel := PanelContainer.new()
@@ -375,7 +377,7 @@ func _build_joining() -> void:
 	_header(v, _on_cancel_join, _accent())
 	var title: Label = app.label(v, _tr("ルームに参加", "Joining room"), 34 if land else 38)
 	title.add_theme_color_override("font_color", _accent().lightened(0.25))
-	var card: VBoxContainer = app.settings_card(v, _tr("ルームコード", "Room code"), _accent())
+	var card: VBoxContainer = app.settings_card(v, _tr("ルームコード", "Room code"), _accent(), "gold")
 	var code_lbl: Label = app.label(card, room_code, 52 if land else 58)
 	code_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_dynamic_label = app.label(v, _tr("ルームに参加しています… 相手の応答を待っています", "Joining the room… waiting for the host"), 22)
@@ -396,13 +398,12 @@ func _build_host_select() -> void:
 	app.page(true, _accent())
 	var v: Node = app.column()
 	_header(v, _on_cancel_room, _accent())
-	var title: Label = app.label(v, _tr("対戦種目を選ぶ（全10ゲーム）", "Choose the game (all 10)"), 32 if land else 36)
+	var title: Label = app.label(v, _tr("対戦種目を選ぶ（全10ゲーム）", "Choose the game (all 10)"), 30 if land else 32)
 	title.add_theme_color_override("font_color", _accent().lightened(0.25))
 	app.label(v, _tr("相手も同じ種目・同じコースで同時に挑戦します。タップで決定。", "Both players play the same game and course at the same time. Tap to choose."), 19 if land else 21, true)
-	var ja: bool = app.settings.values.language != "en"
 	for data in Catalog.GAMES:
 		var hold := _tr("（縦画面）", " (Portrait)") if not bool(data.land) else _tr("（横画面）", " (Landscape)")
-		var b: Button = app.button(v, String(data.ja if ja else data.en) + hold + "\n" + String(data.desc if ja else data.de), _on_host_pick.bind(String(data.id)))
+		var b: Button = app.button(v, Catalog.title(data, app.lang()) + hold + "\n" + Catalog.desc(data, app.lang()), _on_host_pick.bind(String(data.id)))
 		b.name = "VersusPick_" + String(data.id)
 		b.add_theme_color_override("font_color", Color(data.color).lightened(0.42))
 		b.add_theme_stylebox_override("normal", app.card_style(Color(data.color), "normal"))
@@ -441,13 +442,12 @@ func _build_ready() -> void:
 	var v: Node = app.column()
 	_header(v, _on_cancel_room if session.is_host() else _on_cancel_join, _accent())
 	var g: Dictionary = Protocol.game_by_id(session.game_id)
-	var ja: bool = app.settings.values.language != "en"
 	var title: Label = app.label(v, _tr("対戦準備", "Versus Ready"), 32 if land else 36)
 	title.add_theme_color_override("font_color", _accent().lightened(0.25))
 	var card: VBoxContainer = app.settings_card(v, _tr("対戦種目", "Game"), Color(String(g.get("color", "#ffd166"))))
-	var gname: Label = app.label(card, String(g.ja if ja else g.en), 30 if land else 34)
+	var gname: Label = app.label(card, Catalog.title(g, app.lang()), 30 if land else 34)
 	gname.add_theme_color_override("font_color", Color(g.color).lightened(0.4))
-	app.label(card, (String(g.desc if ja else g.de)) + "  " + (_tr("（縦画面）", " (Portrait)") if not bool(g.land) else _tr("（横画面）", " (Landscape)")), 19, true)
+	app.label(card, Catalog.desc(g, app.lang()) + "  " + (_tr("（縦画面）", " (Portrait)") if not bool(g.land) else _tr("（横画面）", " (Landscape)")), 19, true)
 	app.label(v, _tr("同じ種目・同じコースで2人が同時にスタートします。準備ができたら下のボタンを押してください。", "Both players start the same game and course at the same time. Tap Ready when you are set."), 19 if land else 21, true)
 	_dynamic_label = app.label(v, _tr("お互いに「準備完了」を押すとカウントダウンで同時スタートします。", "When both tap Ready, a countdown starts the game for both."), 21)
 	_dynamic_label.name = "VersusStatus"
@@ -530,10 +530,9 @@ func show_wait() -> void:
 	var v: Node = app.column()
 	_header(v, _on_result_home, _accent())
 	var g: Dictionary = Protocol.game_by_id(session.game_id)
-	var ja: bool = app.settings.values.language != "en"
 	var title: Label = app.label(v, _tr("対戦終了 — 相手の結果待ち", "Finished — waiting for opponent"), 30 if land else 34)
 	title.add_theme_color_override("font_color", _accent().lightened(0.25))
-	var card: VBoxContainer = app.settings_card(v, String(g.ja if ja else g.en), Color(String(g.get("color", "#ffd166"))))
+	var card: VBoxContainer = app.settings_card(v, Catalog.title(g, app.lang()), Color(String(g.get("color", "#ffd166"))))
 	app.label(card, _tr("あなた", "You") + ": " + _format_score(g, float(last_self_result.get("score", 0.0))) + "  " + (_tr("クリア！", "Cleared!") if bool(last_self_result.get("won", false)) else _tr("終了", "Ended")), 26)
 	_dynamic_label = app.label(v, _tr("相手の結果を待っています…", "Waiting for your opponent's result…"), 22)
 	_dynamic_label.name = "VersusStatus"
@@ -550,16 +549,19 @@ func show_result() -> void:
 	var v: Node = app.column()
 	_header(v, _on_result_home, _accent())
 	var g: Dictionary = Protocol.game_by_id(session.game_id)
-	var ja: bool = app.settings.values.language != "en"
 	var outcome := String(session.outcome)
 	var headline_text := _tr("勝利！", "Victory!") if outcome == "win" else (_tr("敗北…", "Defeat…") if outcome == "lose" else _tr("引き分け", "Draw"))
 	var headline_color := Color("#8af5e4") if outcome == "win" else (Color("#ff9b8a") if outcome == "lose" else Color("#ffe08a"))
 	var head: Label = app.label(v, headline_text, 52 if land else 58)
 	head.name = "VersusOutcome"
 	head.add_theme_color_override("font_color", headline_color)
+	head.add_theme_constant_override("outline_size", 8)
+	head.add_theme_color_override("font_outline_color", Color(headline_color.r, headline_color.g, headline_color.b, 0.35))
+	head.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+	head.add_theme_constant_override("shadow_offset_y", 5)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	app.label(v, String(g.ja if ja else g.en), 24, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var card: VBoxContainer = app.settings_card(v, _tr("両者の記録", "Both records"), Color(String(g.get("color", "#ffd166"))))
+	app.label(v, Catalog.title(g, app.lang()), 24, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var card: VBoxContainer = app.settings_card(v, _tr("両者の記録", "Both records"), Color(String(g.get("color", "#ffd166"))), "gold")
 	var self_res: Dictionary = session.self_result
 	var opp_res: Dictionary = session.opp_result
 	var self_line: Label = app.label(card, _tr("あなた", "You") + "   " + _format_score(g, float(self_res.get("score", 0.0))) + "  ·  " + (_tr("クリア！", "Cleared!") if bool(self_res.get("won", false)) else _tr("終了", "Ended")), 28)
@@ -608,9 +610,8 @@ func _on_share() -> void:
 	if session == null:
 		return
 	var g: Dictionary = Protocol.game_by_id(session.game_id)
-	var ja: bool = app.settings.values.language != "en"
 	var outcome_text := _tr("勝利！", "Victory!") if session.outcome == "win" else (_tr("敗北…", "Defeat…") if session.outcome == "lose" else _tr("引き分け", "Draw"))
-	var text: String = "TILTOTIL!! 2人対戦「" + String(g.ja if ja else g.en) + "」" + outcome_text + " 自分 " + _format_score(g, float(session.self_result.get("score", 0.0))) + " / 相手 " + _format_score(g, float(session.opp_result.get("score", 0.0))) + " #TILTOTIL #TiltGame " + String(app.SHARE_URL)
+	var text: String = "TILTOTIL!! " + _tr("2人対戦", "2-Player Versus") + " [" + Catalog.title(g, app.lang()) + "] " + outcome_text + " " + _tr("自分", "Me") + " " + _format_score(g, float(session.self_result.get("score", 0.0))) + " / " + _tr("相手", "Opponent") + " " + _format_score(g, float(session.opp_result.get("score", 0.0))) + " #TILTOTIL #TiltGame " + String(app.SHARE_URL)
 	var msg := _tr("対戦結果をコピーしました（X・LINEなどに貼り付け）", "Versus result copied (paste into X, LINE, etc.)")
 	app.copy_share_text(text, msg)
 	if is_instance_valid(_result_label):

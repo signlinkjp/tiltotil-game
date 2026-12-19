@@ -4,9 +4,9 @@ extends Control
 var mode := "page"
 var accent := Color("#5fe3cb")
 var accent2 := Color("#ffb566")
-var top_color := Color("#06111f")
-var mid_color := Color("#0b2638")
-var bottom_color := Color("#113a49")
+var top_color := Color("#050c1e")
+var mid_color := Color("#0a2744")
+var bottom_color := Color("#104057")
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -28,9 +28,10 @@ func _draw() -> void:
 	draw_polygon(PackedVector2Array([Vector2(0, mid_y), Vector2(w, mid_y), Vector2(w, h), Vector2(0, h)]),
 		PackedColorArray([mid_color, mid_color, bottom_color, bottom_color]))
 	# Soft glow orbs (concentric translucent discs) for a premium lit look.
-	_glow(Vector2(w * 0.88, h * 0.08), minf(w, h) * 0.62, Color(accent.r, accent.g, accent.b, 0.75))
-	_glow(Vector2(w * 0.06, h * 0.78), minf(w, h) * 0.74, Color(accent2.r, accent2.g, accent2.b, 0.5))
-	_glow(Vector2(w * 0.5, h * 0.42), minf(w, h) * 0.9, Color(0.25, 0.45, 0.85, 0.3))
+	_glow(Vector2(w * 0.88, h * 0.08), minf(w, h) * 0.66, Color(accent.r, accent.g, accent.b, 0.90))
+	_glow(Vector2(w * 0.06, h * 0.78), minf(w, h) * 0.78, Color(accent2.r, accent2.g, accent2.b, 0.62))
+	_glow(Vector2(w * 0.5, h * 0.42), minf(w, h) * 0.94, Color(0.25, 0.48, 0.92, 0.36))
+	_glow(Vector2(w * 0.12, h * 0.12), minf(w, h) * 0.34, Color(0.55, 0.90, 1.0, 0.42))
 	# Light diagonal beams add a glassy studio feel.
 	draw_polygon(PackedVector2Array([Vector2(w * 0.1, 0), Vector2(w * 0.34, 0), Vector2(w * 0.06, h), Vector2(0, h)]),
 		PackedColorArray([Color(1, 1, 1, 0.035), Color(1, 1, 1, 0.012), Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.0)]))
@@ -62,9 +63,9 @@ func _draw_frame(w: float, h: float) -> void:
 	draw_polygon(PackedVector2Array([Vector2(0, h), Vector2(w, h), Vector2(w, h * 0.86), Vector2(0, h * 0.86)]),
 		PackedColorArray([Color(0.02, 0.05, 0.09, 0.32), Color(0.02, 0.05, 0.09, 0.32), top, top]))
 	var inset := 16.0
-	var arm := minf(w, h) * 0.075
-	var c := Color(accent.r, accent.g, accent.b, 0.55)
-	var line := Color(accent.r, accent.g, accent.b, 0.22)
+	var arm := minf(w, h) * 0.085
+	var c := Color(accent.r, accent.g, accent.b, 0.85)
+	var line := Color(accent.r, accent.g, accent.b, 0.38)
 	for corner in 4:
 		var right := corner % 2 == 1
 		var bottom := corner >= 2
