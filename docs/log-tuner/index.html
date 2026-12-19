@@ -102,6 +102,58 @@
       width:min(48vw,430px);max-height:none!important;z-index:25;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
     body.panelOpen #panelHead{padding:6px 10px;margin-bottom:6px}
     #banner{font-size:24px}
+    #legalFooter{font-size:9.5px;gap:0 8px;padding-top:0}
+    #legalFooter a{padding:1px 2px}
+    body.panelOpen #legalFooter{margin-right:min(48vw,430px)}
+  }
+  /* ---- PRO モーダル・フッター（maze-tuner と共通仕様） ---- */
+  #btnPro{font-size:12px}
+  .modal{position:fixed;inset:0;z-index:46;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(2,8,14,.74);
+    pointer-events:auto;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  .modal.show{display:flex}
+  .modalCard{width:100%;max-width:340px;background:#071521;border:1px solid rgba(120,220,235,.45);border-radius:18px;padding:16px 16px 14px;
+    box-shadow:0 12px 40px rgba(0,0,0,.6);color:#e9f7fb;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+  .modalCard h3{margin:0 0 8px;font-size:15px;color:#9fe8dc;letter-spacing:.02em}
+  .modalCard p{margin:0 0 8px;font-size:12.5px;line-height:1.65;color:#d6eef5}
+  .modalCard .small{font-size:11.5px;color:#9fb9c6}
+  .modalCard .btn{width:100%;margin-top:4px;min-height:44px}
+  .modalCard .btnLink{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;line-height:1.25}
+  .modalCard .price{margin:2px 0 6px;font-size:14px;font-weight:900;color:#ffe28a;line-height:1.5}
+  .modalCard .price small{display:block;margin-top:2px;font-size:11px;font-weight:700;color:#9fb9c6}
+  .modalCard .owned{display:none;margin:2px 0 8px;padding:6px 9px;border-radius:10px;background:rgba(20,110,96,.35);border:1px solid #7ff0dc;color:#c9fff4;font-weight:800;font-size:12px;line-height:1.5}
+  .modalCard .owned.show{display:block}
+  .modalCard .legalLine{font-size:11px;color:#9fb9c6;margin:8px 0 8px;line-height:1.55}
+  .modalCard .legalLine a{color:#9fe8dc;text-decoration:underline;text-underline-offset:2px}
+  .inviteBox{margin:8px 0 6px;border:1px solid rgba(120,220,235,.28);border-radius:12px;background:rgba(4,12,20,.55);padding:0 10px}
+  .inviteBox summary{cursor:pointer;font-size:12px;font-weight:800;color:#9fe8dc;padding:9px 0;list-style:none;outline:none;-webkit-user-select:none;user-select:none}
+  .inviteBox summary::-webkit-details-marker{display:none}
+  .inviteBox summary:before{content:"▸ ";color:#8ff0e0}
+  .inviteBox[open] summary:before{content:"▾ "}
+  .inviteRow{display:flex;gap:6px;margin:0 0 6px}
+  #inviteCode{flex:1;min-width:0;background:rgba(4,12,20,.9);border:1px solid rgba(120,220,235,.4);border-radius:10px;color:#e9f7fb;padding:8px 10px;font-size:13px;font-family:inherit;-webkit-user-select:text;user-select:text;text-transform:uppercase}
+  #btnInviteApply{width:auto;margin-top:0;min-height:40px;padding:8px 12px;font-size:12.5px;white-space:nowrap;flex:0 0 auto}
+  .inviteMsg{font-size:11px;margin:0 0 8px;color:#9fb9c6;min-height:0}
+  .inviteMsg.err{color:#ffb1a1}
+  #legalFooter{pointer-events:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:1px 10px;
+    font-size:10.5px;line-height:1.4;color:#8fb4c2;padding-top:1px;text-shadow:0 1px 3px rgba(0,0,0,.65)}
+  #legalFooter a{color:#9fe8dc;text-decoration:underline;text-underline-offset:2px;padding:3px 2px}
+  /* ---- 横持ち低い画面：PROモーダルをコンパクトにしてスクロールなしで全項目見えるように ---- */
+  @media (orientation:landscape) and (max-height:480px){
+    .modal{padding:8px 12px}
+    .modalCard{max-height:calc(100vh - 12px);padding:10px 14px 9px}
+    .modalCard h3{margin-bottom:4px;font-size:13.5px}
+    .modalCard p{margin-bottom:5px;font-size:11.5px;line-height:1.45}
+    .modalCard .small{font-size:10.5px}
+    .modalCard .price{font-size:13px;margin:0 0 4px;line-height:1.35}
+    .modalCard .price small{font-size:10px}
+    .modalCard .btn{min-height:36px;margin-top:2px;font-size:12.5px}
+    .modalCard .owned{margin:0 0 5px;padding:4px 8px;font-size:11px}
+    .inviteBox{margin:5px 0 4px}
+    .inviteBox summary{padding:6px 0;font-size:11.5px}
+    .modalCard .legalLine{margin:5px 0;font-size:10.5px}
+    #inviteCode{padding:6px 8px;font-size:12px}
+    #btnInviteApply{min-height:34px}
+    .inviteMsg{margin-bottom:4px}
   }
 </style>
 </head>
@@ -130,22 +182,49 @@
       <pre id="copyOut"></pre>
       <div id="sliders"></div>
       <details id="extraBox"><summary>＋ 実コードの追加パラメータ（上級者向け）</summary><div id="slidersExtra"></div></details>
-      <p class="note" id="panelNote">※ 数値は『TILTOTIL!!』丸太バランス実コード（balance_sim.gd の tick_log / motion.gd / live_coach.gd）の変数名と実測値です。fall_angle は実コードの落下判定 |player.x|&gt;0.86m（丸太半径0.87m）を断面の角度に換算したもの（81.3°）。「📋 調整値をコピー」で今の値をコピーしてチャットに貼れます。</p>
+      <p class="note" id="panelNote">※ 言葉とバーの位置で、丸太の揺れ方の印象をざっくり調整できます。正確な数値のコピー・実装データの書き出しは PRO 機能です。</p>
     </div>
     <div id="actions">
       <button class="btn primary" id="btnGyro" type="button">📱 ジャイロで遊ぶ</button>
       <button class="btn" id="btnTouch" type="button">👆 タッチで傾ける</button>
       <button class="btn" id="btnRecal" type="button">🎯 基準リセット</button>
       <button class="btn" id="btnRestart" type="button">↻ やり直し</button>
+      <button class="btn" id="btnPro" type="button">📦 実験用データ＆コード出力（PRO）</button>
     </div>
     <div id="modebar">
       <button class="tab" id="tabAdjust" data-mode="adjust" type="button">🎚 調整 ▾</button>
       <button class="tab on" id="tabPlay" data-mode="play" type="button">▶ 遊ぶ</button>
     </div>
+    <div id="legalFooter">
+      <span>運営：T-maks Games</span>
+      <a href="../maze-tuner/tokushoho.html" id="linkTokushoho" target="_blank" rel="noopener">特定商取引法に基づく表記</a>
+      <a href="../maze-tuner/index.html" id="linkMazeTuner">🧩 重力迷路シミュレーターへ</a>
+    </div>
   </div>
 </div>
 <div id="banner"></div>
 <div id="toast"></div>
+<div id="proModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="proTitle">
+  <div class="modalCard">
+    <h3 id="proTitle">⭐ PRO 機能のご案内</h3>
+    <p><b>実装データ＆コード出力</b> が使える <b>PRO機能</b> です。</p>
+    <p class="small">・丸太バランスの実パラメータ（21項目）の実数値・JSONの書き出し＆コピー<br>・実装コード（balance_sim.gd / motion.gd / live_coach.gd）の変数名と実測値の確認</p>
+    <p class="owned" id="proOwned">✅ この端末ではPRO版は解放済みです</p>
+    <p class="price" id="proPrice">12月31日まで公開記念 ¥500（通常 ¥980・買い切り）<small>📱 iPhone Safari / Android Chrome 対応・買い切り（追加料金なし）</small></p>
+    <a class="btn primary btnLink" id="btnProBuy" href="https://buy.stripe.com/cNi00l1Pacueb9F02S9ws00" target="_blank" rel="noopener">⭐ ¥500でPRO版を購入する（Stripe）</a>
+    <p class="small" id="proBuyNote">決済ページ（Stripe）でお支払い後、この画面に戻るとPRO機能が自動で解放されます。解放後は「📦 実験用データ＆コード出力（PRO）」から実数値・JSON・コピーが使えます。</p>
+    <details class="inviteBox" id="inviteBox">
+      <summary>🔑 招待コードをお持ちの方</summary>
+      <div class="inviteRow">
+        <input id="inviteCode" type="text" placeholder="招待コードを入力" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="招待コード">
+        <button class="btn" id="btnInviteApply" type="button">適用</button>
+      </div>
+      <p class="inviteMsg" id="inviteMsg"></p>
+    </details>
+    <p class="legalLine">運営：T-maks Games ／ <a href="../maze-tuner/tokushoho.html" id="linkTokushohoPro" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p>
+    <button class="btn" id="btnProClose" type="button">閉じる</button>
+  </div>
+</div>
 <script>
 "use strict";
 /* =====================================================================
@@ -230,6 +309,29 @@ const SLIDERS = [
 const P = Object.assign({}, CURRENT);
 let presetName = "current";
 
+// 通常表示用の大雑把な感覚つまみ（言葉＋バー）。正確な変数名・実数値・実装ヒントは ?dev=1 の開発者モード／PRO 出力だけに出す。
+// params の [lo, hi] は「t=0（左端）→ t=1（右端）」に写す範囲。逆順にしたものは値が大きいほど左（おだやか・安定等）になる軸。
+const COARSE_AXES = [
+  { key: "react",   label: "反応の敏感さ",     words: ["ゆるめ", "標準", "キビキビ"],       params: { TILT_LIMIT_DEG: [30, 8], sensitivity: [0.6, 1.5], tilt_response: [10, 80] } },
+  { key: "control", label: "操作の効き",       words: ["やわらかめ", "ふつう", "しっかり"], params: { control_accel: [3, 12], depth_accel: [2, 10] } },
+  { key: "sway",    label: "丸太の揺れ",       words: ["おだやか", "ふつう", "激しい"],     params: { LOG_WAVE_SCALE: [0.2, 2.0], wave_amp1: [0, 1.6], wave_amp2: [0, 0.8], difficulty_gain: [0, 1.8] } },
+  { key: "recover", label: "立て直しやすさ",   words: ["シビア", "ふつう", "安定"],         params: { recovery: [1.0, 5.0], foot_drag: [1.0, 6.0], log_damping: [0.2, 4.0] } },
+  { key: "tumble",  label: "倒れやすさ",       words: ["安定", "ふつう", "スリル"],         params: { gravity_torque: [0, 2.2], rider_torque: [0, 3.0], roll_push: [0, 4.5], fall_angle: [88, 55] } },
+  { key: "guide",   label: "矢印ガイドの量",   words: ["こまめ", "ふつう", "おおざっぱ"],   params: { guide_threshold: [0.02, 0.6] } },
+  { key: "warn",    label: "警告の出やすさ",   words: ["ゆるめ", "ふつう", "早め"],         params: { danger_warn: [0.95, 0.3], danger_red: [1.0, 0.4] } },
+  { key: "grace",   label: "落ちるまでの猶予", words: ["シビア", "ふつう", "あまめ"],       params: { fall_hold: [0.02, 0.30] } },
+  { key: "goal",    label: "目標耐久時間",     words: ["みじかめ", "ふつう", "ながめ"],     params: { GOAL_SECONDS: [10, 60] } }
+];
+const coarseEls = {};
+
+/* ------------------------- PRO（maze-tuner と共通のキー・招待コード） ------------------------- */
+let devMode = false;   // ?dev=1 のときだけ true（開発者モード）
+let proUnlocked = false;
+const PRO_KEY = "tiltotil_maze_pro";
+const INVITE_CODE = "TMAK2026GIFT";
+const PRO_UNLOCK_TOKEN = "tmak2026pro";
+function isPro() { return devMode || proUnlocked; }
+
 /* ------------------------- 小物ユーティリティ ------------------------- */
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -260,6 +362,52 @@ let suppressTouchUntil = 0;
 function toast(msg) {
   toastEl.textContent = msg; toastEl.classList.add("show");
   clearTimeout(toastEl._t); toastEl._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+}
+/* ------------------------- PRO：モーダル・解放・招待コード ------------------------- */
+function openProModal() {
+  clearTimeout(toastEl._t); toastEl.classList.remove("show");
+  const owned = $("proOwned"); if (owned) owned.classList.toggle("show", proUnlocked && !devMode);
+  $("proModal").classList.add("show");
+}
+function closeProModal() { $("proModal").classList.remove("show"); }
+function unlockProLocal() {
+  proUnlocked = true;
+  try { localStorage.setItem(PRO_KEY, "1"); } catch (e) {}
+}
+function applyInviteCode(raw) {
+  const code = String(raw || "").trim().toUpperCase();
+  if (code === INVITE_CODE) { unlockProLocal(); return true; }
+  return false;
+}
+function submitInviteCode() {
+  const inp = $("inviteCode"), msg = $("inviteMsg");
+  const raw = (inp && inp.value) || "";
+  if (!raw.trim()) { if (msg) { msg.textContent = "招待コードを入力してください"; msg.className = "inviteMsg err"; } return; }
+  if (applyInviteCode(raw)) {
+    if (inp) inp.value = "";
+    if (msg) { msg.textContent = ""; msg.className = "inviteMsg"; }
+    closeProModal();
+    toast("🎉 PRO機能が解放されました！");
+  } else {
+    if (msg) { msg.textContent = "招待コードが正しくありません。もう一度ご確認ください。"; msg.className = "inviteMsg err"; }
+  }
+}
+function handleProUrlParams() {
+  let unlocked = false;
+  try {
+    const usp = new URLSearchParams(location.search);
+    const pu = String(usp.get("pro_unlock") || "").trim();
+    const inv = usp.get("invite");
+    if (pu === PRO_UNLOCK_TOKEN || (inv !== null && String(inv).trim().toUpperCase() === INVITE_CODE)) {
+      proUnlocked = true;
+      try { localStorage.setItem(PRO_KEY, "1"); } catch (e) {}
+      usp.delete("pro_unlock"); usp.delete("invite");
+      const qs = usp.toString();
+      try { history.replaceState(null, "", (location.pathname || "") + (qs ? ("?" + qs) : "") + (location.hash || "")); } catch (e) {}
+      unlocked = true;
+    }
+  } catch (e) {}
+  return unlocked;
 }
 function banner(html) {
   if (html) { bannerEl.innerHTML = html; bannerEl.classList.add("show"); }
@@ -854,7 +1002,7 @@ function drawGauge() {
   const S = STAGE;
   const w = Math.min(140, Math.max(86, S.w * 0.30)), h = 9;
   const x = S.x + 10, y = S.y + 10;
-  roundRectPath(x - 5, y - 5, w + 74, h + 10, 8); ctx.fillStyle = "rgba(6,16,26,.72)"; ctx.fill();
+  roundRectPath(x - 5, y - 5, w + (devMode ? 74 : 10), h + 10, 8); ctx.fillStyle = "rgba(6,16,26,.72)"; ctx.fill();
   const wWarn = clamp(P.danger_warn, 0, 1), wRed = clamp(P.danger_red, wWarn, 1);
   ctx.fillStyle = "rgba(47,224,74,.9)"; ctx.fillRect(x, y, w * wWarn, h);
   ctx.fillStyle = "rgba(255,210,31,.95)"; ctx.fillRect(x + w * wWarn, y, w * (wRed - wWarn), h);
@@ -862,9 +1010,11 @@ function drawGauge() {
   const dx = x + w * clamp(sim.danger, 0, 1);
   ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(dx, y - 3); ctx.lineTo(dx, y + h + 3); ctx.stroke();
-  ctx.font = "700 10px -apple-system,BlinkMacSystemFont,sans-serif";
-  ctx.fillStyle = "#dff3ff"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-  ctx.fillText(sim.danger.toFixed(2), x + w + 8, y + h / 2 + 0.5);
+  if (devMode) {
+    ctx.font = "700 10px -apple-system,BlinkMacSystemFont,sans-serif";
+    ctx.fillStyle = "#dff3ff"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(sim.danger.toFixed(2), x + w + 8, y + h / 2 + 0.5);
+  }
 }
 function drawArrowGuide() {
   if (!cue.visible) return;
@@ -929,7 +1079,7 @@ function updateStageRect() {
   const pr = panelEl.getBoundingClientRect();
   const br = bottomEl.getBoundingClientRect();
   let left = 0, right = w, top = tr.bottom + 2, bottom = br.top - 2;
-  if (landSide) { right = pr.left - 5; bottom = h - 6; }
+  if (landSide) { right = pr.left - 5; }
   top = Math.max(top, 0);
   STAGE = { x: left + 2, y: top, w: Math.max(60, right - left - 4), h: Math.max(40, bottom - top) };
   const key = Math.round(STAGE.w) + "x" + Math.round(STAGE.h) + "@" + Math.round(STAGE.x) + "," + Math.round(STAGE.y);
@@ -959,8 +1109,9 @@ function layoutPanel() {
     const topH = topEl.getBoundingClientRect().height;
     const actH = $("actions").getBoundingClientRect().height;
     const barH = $("modebar").getBoundingClientRect().height;
+    const footH = $("legalFooter").getBoundingClientRect().height;
     const pad = 14, gaps = 18, minStage = 120;
-    const avail = ch - pad - topH - actH - barH - gaps - minStage;
+    const avail = ch - pad - topH - actH - barH - footH - gaps - minStage;
     panelEl.style.maxHeight = Math.max(120, Math.min(Math.round(ch * 0.54), Math.round(avail))) + "px";
   } else {
     panelEl.style.maxHeight = "";
@@ -983,6 +1134,7 @@ function setMode(next) {
 // パネル外タップで閉じる
 document.addEventListener("pointerdown", e => {
   if (mode !== "adjust") return;
+  if ($("proModal").classList.contains("show")) return; // PROモーダル操作中はパネルを閉じない
   const t = e.target;
   if (t && t.closest && (t.closest("#panel") || t.closest("#tabAdjust"))) return;
   suppressTouchUntil = performance.now() + 250;
@@ -991,32 +1143,76 @@ document.addEventListener("pointerdown", e => {
 
 /* ------------------------- パネルUI ------------------------- */
 const sliderEls = {};
+function axisT(axis) {
+  let sum = 0, n = 0;
+  for (const k in axis.params) {
+    const lo = axis.params[k][0], hi = axis.params[k][1];
+    let t = (P[k] - lo) / (hi - lo); t = Math.max(0, Math.min(1, t)); sum += t; n++;
+  }
+  return n ? sum / n : 0;
+}
+function coarseWord(axis, t) { return t < 0.30 ? axis.words[0] : (t >= 0.66 ? axis.words[2] : axis.words[1]); }
+function applyAxis(axis, t) {
+  for (const k in axis.params) {
+    const lo = axis.params[k][0], hi = axis.params[k][1];
+    const sdef = SLIDERS.find(s => s.k === k); let v = lo + (hi - lo) * t;
+    if (sdef) { v = Math.max(sdef.min, Math.min(sdef.max, v)); v = sdef.min + Math.round((v - sdef.min) / sdef.step) * sdef.step; }
+    P[k] = r4(v);
+  }
+  presetName = matchPreset();
+}
 function buildPanel() {
   const pres = $("presets");
   for (const key in PRESETS) {
     const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = PRESETS[key].label; b.dataset.preset = key;
     b.onclick = () => applyPreset(key); pres.appendChild(b);
   }
-  for (const sdef of SLIDERS) {
-    const box = sdef.group === "main" ? $("sliders") : $("slidersExtra");
-    const row = document.createElement("div"); row.className = "row"; row.dataset.k = sdef.k;
-    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = sdef.label;
-    const sm = document.createElement("small"); sm.textContent = sdef.sub; nm.appendChild(sm);
-    const val = document.createElement("span"); val.className = "val"; val.id = "val_" + sdef.k;
-    const inp = document.createElement("input"); inp.type = "range"; inp.id = "sl_" + sdef.k; inp.dataset.k = sdef.k;
-    inp.min = sdef.min; inp.max = sdef.max; inp.step = sdef.step; inp.value = P[sdef.k];
-    inp.setAttribute("aria-label", sdef.label);
-    inp.oninput = () => {
-      const v = parseFloat(inp.value);
-      P[sdef.k] = r4(v); presetName = matchPreset(); refreshPanel();
-    };
-    row.appendChild(nm); row.appendChild(val); row.appendChild(inp); box.appendChild(row);
-    sliderEls[sdef.k] = { val, inp, sdef };
+  if (devMode) {
+    // 開発者モード（?dev=1）：従来の正確なパラメータ名・実測値スライダー21本
+    $("panelTitle").textContent = "🎚 丸太バランス 調整パラメータ";
+    $("extraBox").style.display = "";
+    $("panelNote").textContent = "※ 数値は『TILTOTIL!!』丸太バランス実コード（balance_sim.gd の tick_log / motion.gd / live_coach.gd）の変数名と実測値です。fall_angle は実コードの落下判定 |player.x|>0.86m（丸太半径0.87m）を断面の角度に換算したもの（81.3°）。「📋 調整値をコピー」で今の値をコピーしてチャットに貼れます。";
+    for (const sdef of SLIDERS) {
+      const box = sdef.group === "main" ? $("sliders") : $("slidersExtra");
+      const row = document.createElement("div"); row.className = "row"; row.dataset.k = sdef.k;
+      const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = sdef.label;
+      const sm = document.createElement("small"); sm.textContent = sdef.sub; nm.appendChild(sm);
+      const val = document.createElement("span"); val.className = "val"; val.id = "val_" + sdef.k;
+      const inp = document.createElement("input"); inp.type = "range"; inp.id = "sl_" + sdef.k; inp.dataset.k = sdef.k;
+      inp.min = sdef.min; inp.max = sdef.max; inp.step = sdef.step; inp.value = P[sdef.k];
+      inp.setAttribute("aria-label", sdef.label);
+      inp.oninput = () => {
+        const v = parseFloat(inp.value);
+        P[sdef.k] = r4(v); presetName = matchPreset(); refreshPanel();
+      };
+      row.appendChild(nm); row.appendChild(val); row.appendChild(inp); box.appendChild(row);
+      sliderEls[sdef.k] = { val, inp, sdef };
+    }
+  } else {
+    // 通常表示：大雑把な言葉＋バーだけ（実パラメータ名・実数値・実装ヒントは出さない）
+    $("panelTitle").textContent = "🎚 丸太バランス かんたん調整";
+    $("extraBox").style.display = "none";
+    $("panelNote").textContent = "※ 言葉とバーの位置で、丸太の揺れ方の印象をざっくり調整できます。正確な数値のコピー・実装データの書き出しは PRO 機能です。";
+    for (const axis of COARSE_AXES) {
+      const row = document.createElement("div"); row.className = "row"; row.dataset.axis = axis.key;
+      const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = axis.label;
+      const val = document.createElement("span"); val.className = "val"; val.id = "val_" + axis.key;
+      const inp = document.createElement("input"); inp.type = "range"; inp.id = "sl_" + axis.key; inp.dataset.axis = axis.key;
+      inp.min = 0; inp.max = 100; inp.step = 1; inp.value = 0;
+      inp.setAttribute("aria-label", axis.label);
+      inp.oninput = () => { applyAxis(axis, parseFloat(inp.value) / 100); refreshPanel(); };
+      row.appendChild(nm); row.appendChild(val); row.appendChild(inp); $("sliders").appendChild(row);
+      coarseEls[axis.key] = { val, inp, axis };
+    }
   }
   refreshPanel();
 }
 function refreshPanel() {
-  for (const k in sliderEls) { const e = sliderEls[k]; e.inp.value = P[k]; e.val.textContent = e.sdef.fmt(P[k]); }
+  if (devMode) {
+    for (const k in sliderEls) { const e = sliderEls[k]; e.inp.value = P[k]; e.val.textContent = e.sdef.fmt(P[k]); }
+  } else {
+    for (const key in coarseEls) { const e = coarseEls[key]; const t = axisT(e.axis); e.inp.value = Math.round(t * 100); e.val.textContent = coarseWord(e.axis, t); }
+  }
   document.querySelectorAll("#presets .btn").forEach(b => b.classList.toggle("on", b.dataset.preset === presetName));
 }
 function applyPreset(key) {
@@ -1035,6 +1231,7 @@ function paramsText() {
     "\n# JSON: " + json;
 }
 async function copyParams() {
+  if (!isPro()) { openProModal(); return; } // 無料（通常）モードでは実数値・コピーをブロック
   const txt = paramsText();
   let ok = false;
   try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(txt); ok = true; } } catch (e) {}
@@ -1047,12 +1244,25 @@ async function copyParams() {
   const out = $("copyOut"); out.textContent = txt; out.classList.add("show");
   toast(ok ? "📋 コピーしました！チャットに貼って送ってください" : "コピーできなかったので、下のテキストを長押しでコピーしてください");
 }
+async function proOutput() {
+  if (!isPro()) { openProModal(); return; }
+  if (mode !== "adjust") setMode("adjust"); // 実数値・JSONの出力を見せるためパネルを開く
+  await copyParams();
+  const out = $("copyOut"); try { out.scrollIntoView({ block: "nearest" }); } catch (e) {}
+}
 function bindButtons() {
   $("btnGyro").onclick = enableGyro;
   $("btnTouch").onclick = useTouch;
   $("btnRecal").onclick = recalibrateGyro;
   $("btnRestart").onclick = () => { resetRun(); toast("↻ やり直し"); };
-  $("btnCopy").onclick = copyParams;
+  $("btnCopy").onclick = () => { if (!isPro()) { openProModal(); return; } copyParams(); };
+  $("btnPro").onclick = proOutput;
+  $("btnProClose").onclick = closeProModal;
+  $("proModal").onclick = e => { if (e.target === e.currentTarget) closeProModal(); };
+  $("btnInviteApply").onclick = submitInviteCode;
+  $("inviteCode").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitInviteCode(); } });
+  $("btnCopy").style.display = "";
+  $("btnPro").style.display = devMode ? "none" : "";
   $("btnPanelClose").onclick = () => setMode("play");
   $("tabAdjust").onclick = () => setMode(mode === "adjust" ? "play" : "adjust");
   $("tabPlay").onclick = () => setMode("play");
@@ -1122,15 +1332,24 @@ function updateHud() {
   else if (sim.state === "falling") st = "落下！ 丸太から落ちました（まもなく自動リセット）";
   else st = "クリア！ " + (P.GOAL_SECONDS | 0) + "秒間バランスを取りきった！";
   const stEl = $("status"); if (stEl.textContent !== st) stEl.textContent = st;
-  const inTxt = inputMode === "gyro" ? (gyro.calibrated ? "ジャイロ" : "ジャイロ(基準調整中)") : inputMode === "touch" ? "タッチ" : "入力なし";
-  const tr = "tilt x=" + (outTilt.x >= 0 ? "+" : "") + outTilt.x.toFixed(2) + " y=" + (outTilt.y >= 0 ? "+" : "") + outTilt.y.toFixed(2) +
-    " ／ " + inTxt + " ／ 最大入力 " + sim.maxTiltIn.toFixed(2) + " ／ 丸太 " + (sim.roll * 180 / Math.PI).toFixed(0) + "°";
+  let tr;
+  if (devMode) {
+    const inTxt = inputMode === "gyro" ? (gyro.calibrated ? "ジャイロ" : "ジャイロ(基準調整中)") : inputMode === "touch" ? "タッチ" : "入力なし";
+    tr = "tilt x=" + (outTilt.x >= 0 ? "+" : "") + outTilt.x.toFixed(2) + " y=" + (outTilt.y >= 0 ? "+" : "") + outTilt.y.toFixed(2) +
+      " ／ " + inTxt + " ／ 最大入力 " + sim.maxTiltIn.toFixed(2) + " ／ 丸太 " + (sim.roll * 180 / Math.PI).toFixed(0) + "°";
+  } else {
+    // 通常モード：精密なデバッグ数値は出さず、大雑把な一言だけ
+    const ax = outTilt.x;
+    const tw = ax > 0.55 ? "右へ大きく" : ax > 0.08 ? "右へ少し" : ax < -0.55 ? "左へ大きく" : ax < -0.08 ? "左へ少し" : "まっすぐ";
+    const inW = inputMode === "gyro" ? (gyro.calibrated ? "ジャイロ" : "ジャイロ（基準調整中）") : inputMode === "touch" ? "ドラッグ（タッチ）" : "入力なし";
+    tr = "傾き：" + tw + " ／ 入力：" + inW;
+  }
   const trEl = $("tiltRead"); if (trEl.textContent !== tr) trEl.textContent = tr;
 }
 
 /* ------------------------- テスト・検証用フック ------------------------- */
 window.__LT = {
-  SLIDERS, PRESETS, CURRENT,
+  SLIDERS, PRESETS, CURRENT, COARSE_AXES,
   get state() { return sim.state; }, get elapsed() { return sim.elapsed; },
   get px() { return sim.px; }, get py() { return sim.py; }, get vx() { return sim.vx; }, get vy() { return sim.vy; },
   get roll() { return sim.roll; }, get omega() { return sim.omega; },
@@ -1141,6 +1360,8 @@ window.__LT = {
   get gyro() { return { on: gyro.on, calibrated: gyro.calibrated, target: gyro.target.slice(), neutral: gyro.neutral.slice(), stable: gyro.stable, hadEvent: gyro.hadEvent }; },
   get stage() { return Object.assign({}, STAGE); },
   get mode() { return mode; }, get inputMode() { return inputMode; },
+  get devMode() { return devMode; }, get proUnlocked() { return proUnlocked; }, isPro,
+  get coarse() { return COARSE_AXES.map(a => { const t = axisT(a); return { key: a.key, label: a.label, t, word: coarseWord(a, t) }; }); },
   paramsText, startRun, resetRun,
   setParam(k, v) { P[k] = r4(parseFloat(v)); presetName = matchPreset(); refreshPanel(); },
   applyPreset
@@ -1148,6 +1369,10 @@ window.__LT = {
 
 /* ------------------------- 起動 ------------------------- */
 (function boot() {
+  try { devMode = new URLSearchParams(location.search).get("dev") === "1"; } catch (e) { devMode = false; }
+  try { proUnlocked = localStorage.getItem(PRO_KEY) === "1"; } catch (e) { proUnlocked = false; }
+  let urlProUnlocked = false;
+  try { urlProUnlocked = handleProUrlParams(); } catch (e) { urlProUnlocked = false; }
   resizeCanvas();
   buildPanel();
   bindButtons();
@@ -1155,6 +1380,7 @@ window.__LT = {
   sim.heave = Math.sin(sim.wavePhase * 2.3) * 0.13;
   refreshPanel();
   layoutPanel();
+  if (urlProUnlocked) toast("🎉 PRO機能が解放されました！");
   requestAnimationFrame(frame);
   requestAnimationFrame(() => { layoutPanel(); });
   window.addEventListener("load", () => { layoutPanel(); });
