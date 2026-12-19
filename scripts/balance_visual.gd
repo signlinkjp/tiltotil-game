@@ -54,6 +54,12 @@ var ambient_clock := 0.0
 var critters: Array[Dictionary] = []
 var critter_clock := 1.2
 var critter_cursor := 0
+# v5: the glass (shell + rim + liquid) lives on its own root so a wild tilt can
+# tip it over and turn it upside down; separate pooled droplets for the gush.
+var glass_root: Node3D
+var gush: Array[Dictionary] = []
+var gush_clock := 0.0
+var tip_burst_done := false
 var guide_arrow: Node3D
 var guide_left: Node3D
 var guide_right: Node3D
@@ -81,6 +87,11 @@ func setup(sim: Sim, p_quality: String, seed_value: int) -> void:
 	drop_mat.emission_enabled=true
 	drop_mat.emission=Color("#7fd8f0")
 	drop_mat.emission_energy_multiplier=0.35
+	# v5: larger pooled droplets for the upside-down glass gush (fixed pool).
+	for i in (26 if quality=="high" else 18 if quality=="medium" else 12):
+		var gd:=primitive(self,"sphere",Vector3.ZERO,Vector3.ONE*0.10,mat("drop",Color("#a2e7f5"),0.19,0.10))
+		gd.visible=false
+		gush.append({"node":gd,"velocity":Vector3.ZERO,"life":0.0,"size":0.10})
 	update(sim,0.0)
 
 func mat(key: String, color: Color, roughness: float=0.7, metallic: float=0.0, texture_id: String="") -> StandardMaterial3D:
@@ -504,7 +515,9 @@ func update_critters(dt: float, sim: Sim) -> void:
 		var root:Node3D=c.root
 		var body:Node3D=c.body
 		root.position=Vector3(x,0.06+hop*0.44,float(c.z))
-		root.rotation.y=dir*PI*0.5+sin(float(c.t)*float(c.hop)*PI)*0.14*dir
+		# v5: the critter model faces +Z; dir=+1 runs toward -X, so the yaw is
+		# -dir*PI/2 (was +dir*PI/2, which made every critter run backwards).
+		root.rotation.y=-dir*PI*0.5+sin(float(c.t)*float(c.hop)*PI)*0.14*dir
 		var squash:=1.0-hop*0.12
 		body.scale=Vector3(1.0+hop*0.08,squash,1.0+hop*0.08)
 		body.rotation.x=-0.10+hop*0.22
@@ -630,8 +643,9 @@ func build_glass(sim: Sim) -> void:
 	rim_glass.rim=0.5
 	rim_glass.rim_tint=0.2
 	var profile:Array[Vector2]=[Vector2(0.01,0.02),Vector2(0.36,0.02),Vector2(0.42,0.08),Vector2(0.48,1.23),Vector2(0.48,1.31),Vector2(0.44,1.31),Vector2(0.42,1.24),Vector2(0.40,0.11),Vector2(0.01,0.10)]
-	glass_shell=lathe(tray,profile,glass_m,"glass")
-	lathe(tray,[Vector2(0.45,1.27),Vector2(0.49,1.27),Vector2(0.49,1.32),Vector2(0.44,1.32),Vector2(0.44,1.27),Vector2(0.45,1.27)],rim_glass,"glassrim")
+	glass_root=group(tray)
+	glass_shell=lathe(glass_root,profile,glass_m,"glass")
+	lathe(glass_root,[Vector2(0.45,1.27),Vector2(0.49,1.27),Vector2(0.49,1.32),Vector2(0.44,1.32),Vector2(0.44,1.27),Vector2(0.45,1.27)],rim_glass,"glassrim")
 	liquid_material=mat("liquid",Color(0.05,0.56,0.78,0.94),0.08,0.08)
 	liquid_material.emission_enabled=true
 	liquid_material.emission=Color(0.04,0.38,0.54)
@@ -653,7 +667,7 @@ func build_glass(sim: Sim) -> void:
 	liquid=MeshInstance3D.new()
 	liquid.mesh=liquid_mesh
 	liquid.material_override=liquid_material
-	tray.add_child(liquid)
+	glass_root.add_child(liquid)
 
 func rebuild_liquid(sim: Sim) -> void:
 	# Tilted top plane is clipped to the vessel. Bottom-to-top closed mesh.
@@ -1040,6 +1054,34 @@ func tick_particles(dt: float) -> void:
 		node.position+=vel*dt
 		node.visible=float(p.life)>0.0
 
+func spawn_gush(at: Vector3, out_dir: Vector3, n: int, strength: float) -> void:
+	# v5: droplets burst out of the overturned glass mouth and rain down.
+	var started:=0
+	for q in gush:
+		if started>=n: break
+		if float(q.life)>0.0: continue
+		var node:Node3D=q.node
+		var sz:float=rng.randf_range(0.07,0.145)
+		q.size=sz
+		node.position=at+Vector3(rng.randf_range(-0.20,0.20),rng.randf_range(-0.04,0.10),rng.randf_range(-0.20,0.20))
+		node.scale=Vector3.ONE*sz
+		node.visible=true
+		# mostly downward + sideways; keep z small so no drop flies into the camera
+		q.velocity=Vector3(out_dir.x*rng.randf_range(0.2,1.5)*strength,rng.randf_range(-1.1,0.15)*strength,rng.randf_range(-0.25,0.45)*strength+out_dir.z*0.4*strength)
+		q.life=rng.randf_range(0.32,0.62)
+		started+=1
+
+func tick_gush(dt: float) -> void:
+	for q in gush:
+		if float(q.life)<=0.0: continue
+		q.life=float(q.life)-dt
+		var node:Node3D=q.node
+		var vel:Vector3=q.velocity
+		vel.y-=9.81*dt
+		q.velocity=vel
+		node.position+=vel*dt
+		node.visible=float(q.life)>0.0
+
 func update(sim: Sim, dt: float) -> void:
 	frame+=1
 	if sim.terminal and not sim.won and not terminal_started: begin_collapse(sim)
@@ -1074,6 +1116,28 @@ func update(sim: Sim, dt: float) -> void:
 		"glass":
 			tray.position.x=sim.player.x
 			tray.rotation=Vector3(sim.tray_angle.y,0,sim.tray_angle.x)
+			# v5: upside-down tip-over + gush
+			if sim.glass_tipped:
+				var te:=clampf(sim.glass_tip,0.0,1.0)
+				var se:=te*te*(3.0-2.0*te)
+				var ang:=se*PI*1.04
+				var td:=sim.glass_tip_dir
+				glass_root.rotation=Vector3(td.y*ang,0.0,-td.x*ang)
+				glass_root.position=Vector3(td.x*0.30*se,1.50*se,td.y*0.30*se)
+				var mouth_world:Vector3=glass_root.to_global(Vector3(0,Sim.GLASS_RIM,0))
+				var mouth:=to_local(mouth_world)
+				var outw:=Vector3(td.x,0.0,td.y)
+				gush_clock-=dt
+				if not tip_burst_done:
+					tip_burst_done=true
+					spawn_gush(mouth,outw,16,2.2)
+				if sim.water>0.4 and gush_clock<=0.0:
+					gush_clock=0.035
+					spawn_gush(mouth,outw,4+int(se*3.0),1.5)
+			else:
+				glass_root.rotation=Vector3.ZERO
+				glass_root.position=Vector3.ZERO
+				tip_burst_done=false
 			if frame%3==1 or dt==0: rebuild_liquid(sim)
 			for i in tiles.size():
 				tiles[i].position.z=fposmod(sim.distance+float(i)*6.0,54.0)-47.0
@@ -1146,3 +1210,4 @@ func update(sim: Sim, dt: float) -> void:
 			var k:=sin(PI*clampf(age,0.0,1.0))
 			sn.scale=Vector3.ONE*float(s.size)*(0.30+1.25*k)+Vector3(0.05,0.05,0.05)*k
 	tick_particles(dt)
+	tick_gush(dt)

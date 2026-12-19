@@ -16,11 +16,14 @@ const GOAL:=Vector2i(COLS-1,0)
 const HOLE_RADIUS:=0.36
 const HOLE_OFFSET:=0.62
 const HOLE_TRIGGER:=0.24
+# v5: a widened room (bulge) on the path with a round hole right in its centre.
+const CENTER_HOLE_RADIUS:=0.40
 var openings:=PackedInt32Array()
 var path:Array[Vector2i]=[]
 var wall_runs:Array[Dictionary]=[]
 var holes:Array[Dictionary]=[]
 var no_wall_zones:Array[Dictionary]=[]
+var room:Dictionary={}
 var rng:=RandomNumberGenerator.new()
 var seed_value:=0
 var extra_openings:=0
@@ -126,6 +129,24 @@ func vertical_wall(x:int,y:int)->bool:
 	if x==COLS: return not in_no_wall("right",y)
 	return not is_open(Vector2i(x,y),3)
 
+# Directions from path[i] that are neither the path's entry nor exit direction
+# and still inside the grid (the sides a widened room would open).
+func center_hole_at(cell:Vector2i)->bool:
+	for h in holes:
+		if bool(h.get("center",false)) and h.cell==cell: return true
+	return false
+
+func room_free_sides(i:int)->Array:
+	var c:Vector2i=path[i]
+	var in_d:Vector2i=c-path[i-1]
+	var out_d:Vector2i=path[i+1]-c
+	var out:Array=[]
+	for d in 4:
+		var dv:Vector2i=DIRS[d]
+		if dv==in_d or dv==out_d: continue
+		if valid(c+dv): out.append(d)
+	return out
+
 func build_hazards()->void:
 	no_wall_zones.clear()
 	holes.clear()
@@ -153,6 +174,53 @@ func build_hazards()->void:
 				"right": zone_cells[Vector2i(COLS-1,zi)]=true
 				"top": zone_cells[Vector2i(zi,0)]=true
 				"bottom": zone_cells[Vector2i(zi,ROWS-1)]=true
+	# ---- v5: widened room + round hole in its centre ----
+	# Pick a path cell whose two unused sides are inside the grid; open both so
+	# the passage bulges into a small room, then drop a round hole at its centre.
+	# Revert when the shortcut would make the shortest path shorter than 12 cells.
+	room={}
+	var strict:Array[int]=[]
+	var relaxed:Array[int]=[]
+	for i in range(2,path.size()-2):
+		var rc:Vector2i=path[i]
+		if zone_cells.has(rc): continue
+		if room_free_sides(i).size()<2: continue
+		var interior:=true
+		var near_zone:=false
+		for d in 4:
+			var rn:Vector2i=rc+DIRS[d]
+			if not valid(rn): interior=false
+			if zone_cells.has(rn): near_zone=true
+		if interior and not near_zone: strict.append(i)
+		relaxed.append(i)
+	var room_done:=false
+	for pool in [strict,relaxed]:
+		var cands:Array=pool.duplicate()
+		var tries:=0
+		while not cands.is_empty() and tries<12 and not room_done:
+			tries+=1
+			var ci:int=cands[rng.randi_range(0,cands.size()-1)]
+			var c:Vector2i=path[ci]
+			var free:=room_free_sides(ci)
+			var fd:Array=[free[0],free[1]]
+			var nbrs:Array[Vector2i]=[]
+			for d in fd: nbrs.append(c+DIRS[d])
+			var saved:Array[int]=[openings[ix(c)]]
+			for n in nbrs: saved.append(openings[ix(n)])
+			for d in fd: open_edge(c,d)
+			var np:=shortest(START,GOAL)
+			if np.size()>=12:
+				path=np
+				var rcen:=center(c)
+				holes.append({"cell":c,"pos":Vector3(rcen.x,0.0,rcen.z),"radius":CENTER_HOLE_RADIUS,"center":true})
+				room={"cell":c,"open_dirs":fd}
+				room_done=true
+			else:
+				openings[ix(c)]=saved[0]
+				for k in nbrs.size(): openings[ix(nbrs[k])]=saved[k+1]
+				cands.erase(ci)
+		if room_done: break
+	var room_cell:Vector2i=room.get("cell",Vector2i(-9,-9))
 	var candidates:Array=[]
 	var on_path:={}
 	for i in path.size():
@@ -160,6 +228,7 @@ func build_hazards()->void:
 	for i in range(2,path.size()-2):
 		var c:Vector2i=path[i]
 		if zone_cells.has(c): continue
+		if absi(c.x-room_cell.x)+absi(c.y-room_cell.y)<=1: continue
 		var step_in:Vector2i=c-path[i-1]
 		var step_out:Vector2i=path[i+1]-c
 		if step_in!=step_out: continue
@@ -207,6 +276,7 @@ func build_hazards()->void:
 			var cy:=rng.randi_range(0,ROWS-1)
 			var cc:=Vector2i(cx,cy)
 			if cc==START or cc==GOAL or on_path.has(cc) or cc in placed or zone_cells.has(cc): continue
+			if absi(cc.x-room_cell.x)+absi(cc.y-room_cell.y)<=1: continue
 			var closed3:Array=[]
 			for d in 4:
 				if not is_open(cc,d) and valid(cc+DIRS[d]): closed3.append(d)

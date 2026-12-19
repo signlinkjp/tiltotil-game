@@ -218,59 +218,65 @@ func _run_urgency_tests()->void:
 		await process_frame
 
 func _run_coach_app_tests(app)->void:
-	var font:Font=app.theme.default_font
-	# Portrait: human tower goes calm -> careful -> danger.
+	# v5: in-play guidance is the frameless 3D arrow only (no card, no frame).
 	root.size=Vector2i(540,960)
 	app.home(); await process_frame
 	app.select_game(game_by_id("tower")); await process_frame
 	feed_motion(app); app.set_ready(true); app.start_game(); await process_frame
-	check(app.screen=="play" and app.guide.coach_mode,"tower enters play with live coach")
+	check(app.screen=="play" and app.guide==null and app.stage.guide3d!=null,"tower enters play with only the frameless 3D arrow")
 	var tsim=app.stage.balance_sim
+	var g3=app.stage.guide3d
 	var states:=[
-		[Vector2.ZERO,Vector2.ZERO,Vector2.ZERO,0.0,8.0,0,"このまま維持",27,"実況ガイド"],
-		[Vector2(-0.55,0),Vector2(-0.3,0),Vector2(-0.15,0),0.75,12.0,1,"もう少し右へ！",32,"注意・実況"],
-		[Vector2(-0.8,0),Vector2(-0.5,0),Vector2(-0.2,0),0.92,16.0,2,"右！！",40,"危険！！"]
+		[Vector2(-0.45,0),Vector2(-0.25,0),Vector2(-0.10,0),0.40,8.0,0,"#2fe04a"],
+		[Vector2(-0.55,0),Vector2(-0.30,0),Vector2(-0.15,0),0.75,12.0,1,"#ffd21f"],
+		[Vector2(-0.80,0),Vector2(-0.50,0),Vector2(-0.20,0),0.92,16.0,2,"#ff3b30"]
 	]
-	for s in states:
-		tsim.tower_com=s[0]; tsim.tower_offsets.fill(Vector2.ZERO); tsim.tower_vels.fill(Vector2.ZERO)
-		tsim.tower_offsets[0]=s[1]; tsim.tower_vels[0]=s[2]; tsim.danger=s[3]; tsim.elapsed=s[4]
-		tsim.terminal=false
+	for sd in states:
+		tsim.tower_com=sd[0]; tsim.tower_offsets.fill(Vector2.ZERO); tsim.tower_vels.fill(Vector2.ZERO)
+		tsim.tower_offsets[0]=sd[1]; tsim.tower_vels[0]=sd[2]; tsim.danger=float(sd[3]); tsim.elapsed=float(sd[4]); tsim.terminal=false
 		app.stage.balance_visual.update(tsim,0.0)
 		app.live_coach.reset(); app.update_hud()
-		await process_frame; await process_frame
-		var lv:int=int(s[5])
-		check(app.guide.level==lv and app.guide.text_label.get_theme_font_size("font_size")==int(s[7]),"tower coach portrait level %d styling"%lv)
-		check(app.guide.text_label.text.contains(String(s[6])) and app.guide.coach_title.text==String(s[8]),"tower coach portrait level %d wording"%lv)
-		check(_glyphs_ok(font,app.guide),"tower coach portrait level %d glyphs"%lv)
-		var full:Rect2=root.get_visible_rect()
-		check(inside(app.guide.get_global_rect(),full) and inside(app.hud_card.get_global_rect(),full),"tower coach level %d inside screen"%lv)
-		check(not app.guide.get_global_rect().intersects(app.hud_card.get_global_rect()),"tower coach level %d does not overlap HUD"%lv)
-		check(inside(app.guide.text_label.get_global_rect(),app.guide.get_global_rect()),"tower coach level %d text inside card"%lv)
-	# English danger state in portrait, then restore.
-	tsim.tower_com=Vector2(-0.8,0); tsim.tower_offsets[0]=Vector2(-0.5,0); tsim.tower_vels[0]=Vector2(-0.2,0); tsim.danger=0.92; tsim.elapsed=16.0
-	app.settings.values.language="en"; app.live_coach.reset(); app.update_hud(); await process_frame; await process_frame
-	check(app.guide.coach_title.text=="DANGER!!" and app.guide.text_label.text=="Right!!" and _glyphs_ok(font,app.guide),"tower coach danger English")
-	app.settings.values.language="ja"
+		for i in 20: g3.advance(DT)
+		app.update_hud(); g3.advance(DT)
+		var lv:int=int(sd[5])
+		var want:Color=Color(String(sd[6]))
+		check(g3.level==lv and g3.visible,"tower arrow portrait level %d active"%lv)
+		check(g3.mat.albedo_color==want and g3.mat.emission==want,"tower arrow portrait level %d colour %s"%[lv,String(sd[6])])
+		check(absf(angle_difference(g3.arrow.rotation.z,-PI*0.5))<0.22,"tower arrow portrait level %d points right"%lv)
+		var he:Vector2=g3._layout()
+		check(g3.base_scale>he.x*0.30 and g3.base_scale<he.x*0.80,"tower arrow portrait level %d is large"%lv)
+		check(g3.arrow_root.position.z<0.0 and g3.arrow_root.position.y<0.0,"tower arrow portrait level %d floats in the play view"%lv)
+	# No framed coach/guide control exists in the play tree any more.
+	check(app.root.find_children("*","TiltGuide",true,false).is_empty() and not _has_text(app.root,"実況ガイド") and not _has_text(app.root,"注意・実況"),"tower play has no framed coach card or panel")
+	check(g3.arrow.get_child_count()>=2,"arrow is built from 3D meshes")
 	app.home(); await process_frame
-	# Landscape: log goes calm -> careful -> danger with wide max width.
+	# Landscape: log calm → warning → danger colours + direction flip.
 	root.size=Vector2i(960,540); app.home(); await process_frame
 	app.select_game(game_by_id("log")); await process_frame
 	feed_motion(app); app.set_ready(true); app.start_game(); await process_frame
-	check(app.screen=="play" and app.guide.coach_mode,"log landscape enters play with live coach")
+	check(app.screen=="play" and app.guide==null and app.stage.guide3d!=null,"log landscape enters play with only the frameless 3D arrow")
 	var lsim=app.stage.balance_sim
-	var lstates:=[[0.0,0.0,0.0,0.0,8.0,0,"このまま維持",27,"実況ガイド"],["0.45",0,0,0.75,12.0,1,"もう少し左へ！",32,"注意・実況"],["0.70",0,0,0.93,16.0,2,"左！！",40,"危険！！"]]
-	for s in lstates:
-		lsim.player=Vector2(float(s[0]),0); lsim.player_vel=Vector2.ZERO; lsim.log_roll=0.0; lsim.danger=float(s[3]); lsim.elapsed=float(s[4])
+	g3=app.stage.guide3d
+	var lstates:=[[0.0,0.0,0.0,0.0,8.0,0,"hold"],[0.45,0,0,0.75,12.0,1,"left"],[0.70,0,0,0.93,16.0,2,"left"]]
+	for sd2 in lstates:
+		lsim.player=Vector2(float(sd2[0]),0); lsim.player_vel=Vector2.ZERO; lsim.log_roll=0.0; lsim.danger=float(sd2[3]); lsim.elapsed=float(sd2[4])
 		app.stage.balance_visual.update(lsim,0.0)
 		app.live_coach.reset(); app.update_hud()
-		await process_frame; await process_frame
-		var lv:int=int(s[5])
-		check(app.guide.level==lv and app.guide.text_label.get_theme_font_size("font_size")==int(s[7]),"log coach landscape level %d styling"%lv)
-		check(app.guide.text_label.text.contains(String(s[6])) and app.guide.coach_title.text==String(s[8]),"log coach landscape level %d wording"%lv)
-		var full2:Rect2=root.get_visible_rect()
-		check(inside(app.guide.get_global_rect(),full2) and inside(app.hud_card.get_global_rect(),full2),"log coach landscape level %d inside screen"%lv)
-		check(not app.guide.get_global_rect().intersects(app.hud_card.get_global_rect()),"log coach landscape level %d does not overlap HUD"%lv)
-		check(inside(app.guide.text_label.get_global_rect(),app.guide.get_global_rect()),"log coach landscape level %d text inside card"%lv)
+		for i in 20: g3.advance(DT)
+		app.update_hud(); g3.advance(DT)
+		var lv2:int=int(sd2[5])
+		var col:Color=g3.COL_GREEN if lv2==0 else g3.COL_YELLOW if lv2==1 else g3.COL_RED
+		check(g3.level==lv2 and g3.visible and g3.mat.albedo_color==col,"log arrow landscape level %d colour"%lv2)
+		if String(sd2[6])=="left":
+			check(absf(angle_difference(g3.arrow.rotation.z,PI*0.5))<0.25,"log arrow landscape level %d points left"%lv2)
+		else:
+			check(g3.command.length()<0.05,"log arrow landscape hold has no direction")
+		var he2:Vector2=g3._layout()
+		check(g3.base_scale>he2.x*0.30 and g3.base_scale<he2.x*0.80,"log arrow landscape level %d large"%lv2)
+	# Arrow hides when the round ends (cue phase end).
+	app.stage.set_guide_state(Vector2.RIGHT,0,Vector2.ZERO,"end")
+	g3.advance(DT)
+	check(not g3.visible,"arrow hides when the cue phase is end")
 	app.home(); await process_frame
 
 func _run_landscape_home_tests(app)->void:

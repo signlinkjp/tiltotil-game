@@ -76,3 +76,12 @@ Team IDはAppleの実際の10文字値、Bundle IDは承認済みの値に置き
 - 空・フォグ・主光源・リムライト・4分割ソフトシャドウの作品別シネマティックライティング、水面・キッチン・雪山・宇宙・鳥・重力迷路（真鍮インレー／金具／エメラルドゴール／鉄球）の質感強化、湯気・煙・花びら・ホタル・紙吹雪などの固定プール3Dパーティクル。
 - ホームのサムネイル10枚を MAX 版の実画面から更新。カメラ水平維持（ロールなし）・シェイク／フラッシュなしを全10作品でテスト。
 - テストは975件から **1208件** へ拡充（新規 `tests/test_v3_max.gd` 233件）。詳細は [No.001-K引継ぎ](docs/HANDOFF-No001K-ja.md)。
+
+## v5 実機フィードバック改善（2026-12-19 feat/v5-feedback-upgrade）
+
+- **Safari 重力迷路チューナー公開**：`https://signlinkjp.github.io/tiltotil-game/maze-tuner/`（`docs/maze-tuner/index.html`、GitHub Pages main /docs）。iPhone Safari のジャイロ許可（`DeviceOrientationEvent.requestPermission`）／画面タッチ傾けの両対応。`TILT_LIMIT_DEG`・`sensitivity`・`MAX_ANGLE`・`MAX_SPEED`・`ROLL_RESIST`・`tilt_response`・`linear_damp`・`angular_damp`・`friction`・`bounce` をスライダーでリアルタイム調整し、「Build 12 基準」「キビキビ基準（案）」プリセットを切替。📋数値を1タップでコピー。落とし穴・真ん中の丸穴（広めの部屋）・壁なし崖・ゴール入りの5×8迷路を本体と同じ物理式で再現。
+- **水運び**：縁（リム）近くまで満たし、少しの揺れでもこぼれる難易度に（`GLASS_FULL_DEPTH` 0.96→1.06、スロッシュばね・レートキック強化、溢れ速度 60→95）。大きく傾ける／急に振るとコップが倒れて逆さまになり（`glass_tipped` / `glass_tip` / `glass_tip_dir`）、水が一気にドバっと出て終了。
+- **動物の向き**：グラス運びの小動物（ウサギ・リス・子犬）が進行方向を頭に向けるよう `rotation.y` を修正（`-dir*PI/2`）。スキーの野生動物（キツネ・ウサギ・シカ）は向きを検証のうえテストで固定。
+- **傾け案内**：プレイ中の「実況ガイド」枠を撤去し、画面内に浮かぶ枠なしの大きな3D矢印（`scripts/guide_arrow_3d.gd`）だけに。安定=🟢 / 警告=🟡 / 危険（デタラメな傾き）=🔴。
+- **重力迷路**：壁なしゾーンを赤いガードレールから、床がスパッと切れて漆黒の奈落へ落ちる見た目に一新（明るい切断エッジ・黄黒ハザード帯・外へ向かう矢印）。通路を広げた部屋（膨らみ）の真ん中に丸い落とし穴（中央ホール）を追加。
+- テスト **1640件** 全PASS（新規 `tests/test_v5.gd` 184件、`tests/render_v5_preview.gd`）。

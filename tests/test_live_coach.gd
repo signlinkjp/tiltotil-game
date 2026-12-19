@@ -53,7 +53,7 @@ func run()->void:
 		app.set_ready(true);app.start_game()
 		await process_frame
 		var st:Stage=app.stage
-		check(st!=null and app.guide.coach_mode and app.active_quality=="high",game.id+" high mode/live coach integrated")
+		check(st!=null and app.guide==null and st.guide3d!=null and app.active_quality=="high",game.id+" high mode + frameless 3D arrow integrated (no coach card)")
 		check(root.msaa_3d==Viewport.MSAA_4X,game.id+" high 4x MSAA selected")
 		if st.balance_visual!=null:
 			check(st.balance_visual.segments==40,game.id+" upgraded high geometry")
@@ -93,21 +93,29 @@ func run()->void:
 				expected(st,font,"maze_goal",Vector2.ZERO)
 		app.live_coach.reset();app.update_hud()
 		await process_frame;await process_frame
-		var full:Rect2=root.get_visible_rect()
-		check(inside(app.guide.get_global_rect(),full) and inside(app.hud_card.get_global_rect(),full),game.id+" Japanese coach/HUD within logical safe screen")
-		check(not app.guide.get_global_rect().intersects(app.hud_card.get_global_rect()),game.id+" coach and HUD do not overlap")
-		check(inside(app.guide.text_label.get_global_rect(),app.guide.get_global_rect()),game.id+" guide text inside panel")
+		var g3=st.guide3d
+		g3.advance(DT);g3.advance(DT)
+		var cur:Dictionary=app.live_coach.current
+		var lv:int=int(cur.get("level",0))
+		var want_col:Color=g3.COL_GREEN if lv==0 else g3.COL_YELLOW if lv==1 else g3.COL_RED
+		check(g3.visible and g3.level==lv,game.id+" frameless 3D arrow shows the current cue")
+		check(g3.mat.albedo_color==want_col,game.id+" arrow colour matches state (green/yellow/red)")
+		check(inside(app.hud_card.get_global_rect(),root.get_visible_rect()),game.id+" HUD within logical safe screen")
+		check(app.guide==null,game.id+" no framed coach panel in play")
 		app.settings.values.language="en";app.update_hud()
 		root.size=Vector2i(1220,540) if game.land else Vector2i(540,1150)
 		await process_frame;await process_frame
-		check(inside(app.guide.get_global_rect(),root.get_visible_rect()) and inside(app.guide.text_label.get_global_rect(),app.guide.get_global_rect()) and not app.guide.get_global_rect().intersects(app.hud_card.get_global_rect()),game.id+" English coach fits wide/tall safe screen")
+		g3.advance(DT)
+		check(g3.visible and app.guide==null,game.id+" English wide/tall screen keeps only the 3D arrow")
 		app.settings.values.language="ja";app.update_hud()
-		# Dynamic warning changes only the text and color, not gameplay physics.
+		root.size=Vector2i(960,540) if game.land else Vector2i(540,960)
+		await process_frame;await process_frame
+		# Dynamic warning changes only the arrow state, not gameplay physics.
 		var before:=st.time
 		var command:=Coach.evaluate(st).command as Vector2
 		app.motion.invert_x=true;app.motion.invert_y=true
 		app.update_hud()
-		check(app.guide.icon.target==-command and st.time==before,game.id+" physical inversion and no simulation mutation")
+		check(g3.command==-command and st.time==before,game.id+" physical inversion and no simulation mutation")
 		app.motion.invert_x=false;app.motion.invert_y=false
 		var c:=Coach.new()
 		var first:=c.update(st)

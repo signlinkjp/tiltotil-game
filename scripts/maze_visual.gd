@@ -85,6 +85,10 @@ func mesh(key:String)->Mesh:
 				var c:=CylinderMesh.new()
 				c.height=1.0;c.bottom_radius=0.5;c.top_radius=0.5;c.radial_segments=32 if quality=="high" else 20
 				meshes[key]=c
+			"cone":
+				var cn:=CylinderMesh.new()
+				cn.height=1.0;cn.bottom_radius=0.5;cn.top_radius=0.0;cn.radial_segments=24 if quality=="high" else 14
+				meshes[key]=cn
 			_:
 				var b:=BoxMesh.new();b.size=Vector3.ONE;meshes[key]=b
 	return meshes[key]
@@ -224,13 +228,21 @@ func build_markers()->void:
 	clear_ring.visible=false
 
 func build_hazards()->void:
-	# v4: dark falling holes with a glowing rim, and glowing hazard bands along
-	# the wall-less outer boundary zones. Static, fixed node count.
+	# v5: dark falling holes (offset holes + the widened-room centre hole) and
+	# wall-less cliff zones. A cliff zone is NOT a red guardrail any more: the
+	# floor ends at the boundary with a bright cut edge, a pitch-black abyss lies
+	# beyond it, a yellow/black hazard band marks the floor and flat amber arrows
+	# point outward into the drop. Static nodes, fixed count.
 	var pit:=material("hole_pit",Color("#05080b"),0.98,0.0)
 	var deep:=material("hole_deep",Color("#000000"),1.0,0.0)
 	var rim:=material("hole_rim",Color("#ff6a1a"),0.35,0.12,0.42)
-	var stripe:=material("zone_stripe",Color("#d92b14"),0.42,0.12,0.42)
-	var post:=material("zone_post",Color("#ffb020"),0.4,0.15,0.35)
+	var center_ring:=material("hole_center_ring",Color("#ffb020"),0.4,0.1,0.48)
+	var abyss:=material("cliff_abyss",Color("#04070c"),0.98,0.0)
+	var abyss_deep:=material("cliff_deep",Color("#000000"),1.0,0.0)
+	var edge:=material("cliff_edge",Color("#ffe0a0"),0.35,0.1,0.95)
+	var haz_a:=material("cliff_hazard_a",Color("#ffcf33"),0.5,0.05,0.5)
+	var haz_b:=material("cliff_hazard_b",Color("#1a1d22"),0.8,0.05,0.0)
+	var arrow:=material("cliff_arrow",Color("#ff9d1c"),0.4,0.1,0.85)
 	for h in layout.holes:
 		var hp:Vector3=h.pos
 		var hr:float=h.radius
@@ -241,6 +253,10 @@ func build_hazards()->void:
 		var rg:=ring(self,hr+0.035,0.075,Vector3(hp.x,0.012,hp.z),rim)
 		rg.name="HoleRim"
 		hole_nodes.append(well)
+		if bool(h.get("center",false)):
+			# Widened-room centre hole: add an amber warning halo around the rim.
+			var cr:=ring(self,hr+0.155,0.036,Vector3(hp.x,0.011,hp.z),center_ring)
+			cr.name="HoleCenterRing"
 	for z in layout.no_wall_zones:
 		var zone:=Node3D.new()
 		add_child(zone)
@@ -248,34 +264,67 @@ func build_hazards()->void:
 		var a:=int(z.from)
 		var b:=int(z.to)
 		if side in ["left","right"]:
-			var x:float=-Layout.WIDTH*0.5 if side=="left" else Layout.WIDTH*0.5
+			var out:=1.0 if side=="right" else -1.0
+			var x:float=out*Layout.WIDTH*0.5
 			var za:float=float(a)*Layout.CELL-Layout.DEPTH*0.5
 			var zb:float=float(b+1)*Layout.CELL-Layout.DEPTH*0.5
 			var zc:float=(za+zb)*0.5
 			var zl:float=zb-za
-			shape(zone,"box",Vector3(x-signf(x)*0.22,0.016,zc),Vector3(0.26,0.024,zl-0.04),stripe)
-			for k in 3:
-				var cz:float=lerpf(za+0.3,zb-0.3,float(k)*0.5) if zl>0.6 else zc
-				var cn:=shape(zone,"cone",Vector3(x-signf(x)*0.46,0.07,cz),Vector3(0.46,0.56,0.14),stripe)
-				cn.rotation_degrees=Vector3(0,0,-signf(x)*90)
-			for zz in [za,zb]:
-				shape(zone,"cylinder",Vector3(x-signf(x)*0.16,0.26,zz),Vector3(0.14,0.52,0.14),post)
-				shape(zone,"sphere",Vector3(x-signf(x)*0.16,0.56,zz),Vector3(0.20,0.20,0.20),rim)
+			# Pitch-black abyss beyond the cut (covers the frame lip there).
+			var slab:=shape(zone,"box",Vector3(x+out*0.78,0.014,zc),Vector3(1.7,0.03,zl+0.22),abyss)
+			slab.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var core:=shape(zone,"box",Vector3(x+out*1.02,0.032,zc),Vector3(0.6,0.02,zl-0.08),abyss_deep)
+			core.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# The floor is cut exactly at the boundary: a thin bright edge line.
+			var el:=shape(zone,"box",Vector3(x,0.036,zc),Vector3(0.075,0.03,zl+0.08),edge)
+			el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# Yellow/black hazard band on the floor just inside the edge.
+			var band_w:=0.32
+			var n:=maxi(2,int(round(zl/0.17)))
+			for k in n:
+				var z0:float=lerpf(za,zb,float(k)/float(n))
+				var z1:float=lerpf(za,zb,float(k+1)/float(n))
+				var hb:=shape(zone,"box",Vector3(x-out*(band_w*0.5+0.04),0.03,(z0+z1)*0.5),Vector3(band_w,0.022,maxf(0.04,(z1-z0)*0.94)),haz_a if k%2==0 else haz_b)
+				hb.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# Flat amber arrows pointing outward into the abyss (visible from above).
+			var cnt:=3 if zl>2.2 else 2
+			for k in cnt:
+				var cz:float=lerpf(za+0.24,zb-0.24,(float(k)+0.5)/float(cnt)) if zl>0.7 else zc
+				var sh:=shape(zone,"box",Vector3(x+out*0.30,0.048,cz),Vector3(0.30,0.028,0.085),arrow)
+				sh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var hd:=shape(zone,"cone",Vector3(x+out*0.60,0.048,cz),Vector3(0.36,0.42,0.085),arrow)
+				hd.rotation_degrees=Vector3(0,0,-out*90.0)
+				hd.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			zone_nodes.append(zone)
 		else:
-			var zn:float=-Layout.DEPTH*0.5 if side=="top" else Layout.DEPTH*0.5
+			var outz:=1.0 if side=="bottom" else -1.0
+			var zn:float=outz*Layout.DEPTH*0.5
 			var xa:float=float(a)*Layout.CELL-Layout.WIDTH*0.5
 			var xb:float=float(b+1)*Layout.CELL-Layout.WIDTH*0.5
 			var xc:float=(xa+xb)*0.5
 			var xl:float=xb-xa
-			shape(zone,"box",Vector3(xc,0.016,zn-signf(zn)*0.22),Vector3(xl-0.04,0.024,0.26),stripe)
-			for k in 3:
-				var cx:float=lerpf(xa+0.3,xb-0.3,float(k)*0.5) if xl>0.6 else xc
-				var cn2:=shape(zone,"cone",Vector3(cx,0.07,zn-signf(zn)*0.46),Vector3(0.46,0.56,0.14),stripe)
-				cn2.rotation_degrees=Vector3(signf(zn)*90,0,0)
-			for xx in [xa,xb]:
-				shape(zone,"cylinder",Vector3(xx,0.26,zn-signf(zn)*0.16),Vector3(0.14,0.52,0.14),post)
-				shape(zone,"sphere",Vector3(xx,0.56,zn-signf(zn)*0.16),Vector3(0.20,0.20,0.20),rim)
-		zone_nodes.append(zone)
+			var slab2:=shape(zone,"box",Vector3(xc,0.014,zn+outz*0.78),Vector3(xl+0.22,0.03,1.7),abyss)
+			slab2.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var core2:=shape(zone,"box",Vector3(xc,0.032,zn+outz*1.02),Vector3(xl-0.08,0.02,0.6),abyss_deep)
+			core2.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var el2:=shape(zone,"box",Vector3(xc,0.036,zn),Vector3(xl+0.08,0.03,0.075),edge)
+			el2.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var band_w2:=0.32
+			var n2:=maxi(2,int(round(xl/0.17)))
+			for k in n2:
+				var x0:float=lerpf(xa,xb,float(k)/float(n2))
+				var x1:float=lerpf(xa,xb,float(k+1)/float(n2))
+				var hb2:=shape(zone,"box",Vector3((x0+x1)*0.5,0.03,zn-outz*(band_w2*0.5+0.04)),Vector3(maxf(0.04,(x1-x0)*0.94),0.022,band_w2),haz_a if k%2==0 else haz_b)
+				hb2.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var cnt2:=3 if xl>2.2 else 2
+			for k in cnt2:
+				var cx:float=lerpf(xa+0.24,xb-0.24,(float(k)+0.5)/float(cnt2)) if xl>0.7 else xc
+				var sh2:=shape(zone,"box",Vector3(cx,0.048,zn+outz*0.30),Vector3(0.085,0.028,0.30),arrow)
+				sh2.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var hd2:=shape(zone,"cone",Vector3(cx,0.048,zn+outz*0.60),Vector3(0.36,0.42,0.085),arrow)
+				hd2.rotation_degrees=Vector3(outz*90.0,0,0)
+				hd2.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			zone_nodes.append(zone)
 
 func in_hole(p:Vector3)->bool:
 	for h in layout.holes:
@@ -356,7 +405,9 @@ func update(dt:float)->void:
 	if falling: fall_elapsed+=dt
 	goal_material.emission_energy_multiplier=0.56+0.10*sin(motion_time*2.6)
 	if materials.has("hole_rim"): materials.hole_rim.emission_energy_multiplier=0.42+0.20*sin(motion_time*5.2)
-	if materials.has("zone_stripe"): materials.zone_stripe.emission_energy_multiplier=0.44+0.24*sin(motion_time*4.4+1.2)
+	if materials.has("hole_center_ring"): materials.hole_center_ring.emission_energy_multiplier=0.48+0.22*sin(motion_time*4.8+0.6)
+	if materials.has("cliff_edge"): materials.cliff_edge.emission_energy_multiplier=0.95+0.20*sin(motion_time*4.4+1.2)
+	if materials.has("cliff_arrow"): materials.cliff_arrow.emission_energy_multiplier=0.85+0.30*sin(motion_time*5.0+0.4)
 	# Sparkles orbit and bob gently above the emerald goal.
 	for sp in goal_sparkles:
 		var node:Node3D=sp.node
