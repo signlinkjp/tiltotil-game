@@ -1293,14 +1293,41 @@ func start_game() -> void:
 	# play view (stage.guide3d). The old framed "実況ガイド" card is gone.
 	guide = null
 	# v4: always-available stop/pause button, top-right, clear of HUD.
-	top.add_child(make_pause_button(accent))
+	var pause_button:=make_pause_button(accent)
+	top.add_child(pause_button)
 	if versus_active and is_instance_valid(versus) and versus.session != null:
 		var vbar := RichPanel.new()
 		vbar.name = "VersusBar"
 		vbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vbar.configure(Color("#ffd166"), "gold", 0.14, 10)
 		versus_bar = vbar
-		layout.add_child(vbar)
+		# Keep landscape status beside the score (never across the player).
+		# On portrait, group score/status on the left and pause/remote on the right.
+		var right_column:VBoxContainer=null
+		if bool(selected.land):
+			top.add_child(vbar)
+			top.move_child(vbar,1)
+			vbar.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			vbar.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+			spacer.hide()
+		else:
+			var left_column:=VBoxContainer.new()
+			left_column.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			left_column.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			left_column.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
+			left_column.add_theme_constant_override("separation",6)
+			top.add_child(left_column)
+			top.move_child(left_column,0)
+			hc.reparent(left_column,false)
+			left_column.add_child(vbar)
+			spacer.hide()
+			right_column=VBoxContainer.new()
+			right_column.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			right_column.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
+			right_column.add_theme_constant_override("separation",6)
+			top.add_child(right_column)
+			pause_button.reparent(right_column,false)
+			pause_button.size_flags_horizontal=Control.SIZE_SHRINK_END
 		var vbox := VBoxContainer.new()
 		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vbox.add_theme_constant_override("separation", 4)
@@ -1320,10 +1347,13 @@ func start_game() -> void:
 		var opponent_row:=HBoxContainer.new()
 		opponent_row.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		opponent_row.alignment=BoxContainer.ALIGNMENT_END
-		layout.add_child(opponent_row)
+		if right_column!=null:right_column.add_child(opponent_row)
+		else:layout.add_child(opponent_row)
 		opponent_view=VersusView.new()
 		opponent_row.add_child(opponent_view)
 		opponent_view.setup(selected,versus.session.seed_value,bool(selected.land),("P2" if versus.session.is_host() else "P1")+"  "+tr2("相手の3D画面","Opponent 3D"))
+		# Reserve the HUD's upper region for the maze only; prevent hiding a goal/hole.
+		if stage.maze_visual!=null:stage.set_maze_hud_reserve(0.32)
 		# Own gameplay remains full-screen. Opponent is a separate, read-only inset.
 		opponent_view.update_remote(versus.session,0.1,tr2("接続待ち","Waiting"),tr2("通信待ち","Signal lost"),tr2("同期中","Live"),tr2("終了","Finished"))
 	update_hud()

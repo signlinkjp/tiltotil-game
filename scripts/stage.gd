@@ -284,11 +284,18 @@ func build_maze(seed_value:int)->void:
 	resize_maze_camera()
 	get_viewport().size_changed.connect(resize_maze_camera)
 
+var maze_hud_reserve:=0.0
+
+func set_maze_hud_reserve(fraction:float)->void:
+	maze_hud_reserve=clampf(fraction,0.0,0.40)
+	resize_maze_camera()
+
 func resize_maze_camera()->void:
 	if not is_instance_valid(camera):return
 	var rect:=get_viewport().get_visible_rect()
 	var aspect:=maxf(0.35,rect.size.x/maxf(1.0,rect.size.y))
-	camera.size=maxf(MazeLayout.DEPTH+3.80,(MazeLayout.WIDTH+1.85)/aspect)
+	camera.size=maxf(MazeLayout.DEPTH+3.80,(MazeLayout.WIDTH+1.85)/aspect)/(1.0-maze_hud_reserve)
+	camera.v_offset=camera.size*maze_hud_reserve*0.5
 
 func set_active(active: bool) -> void:
 	if is_instance_valid(guide3d): guide3d.set_active(active)

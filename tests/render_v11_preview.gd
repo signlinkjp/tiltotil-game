@@ -86,6 +86,10 @@ func run()->void:
 		await process_frame
 		var bounds:Rect2=app.opponent_view.get_global_rect()
 		if not root.get_visible_rect().grow(2.0).encloses(bounds):push_error("Inset outside screen "+spec.id+" "+str(bounds));quit(1);return
+		if spec.id=="maze":
+			var goal_pixel:Vector2=app.stage.camera.unproject_position(app.stage.goal)
+			print("MAZE GOAL ",goal_pixel," inset ",bounds)
+			if bounds.grow(8.0).has_point(goal_pixel):push_error("Maze goal covered by opponent HUD");quit(1);return
 		if not await capture("20-"+spec.id+"-opponent-3d"):quit(1);return
 		var inset_image:Image=app.opponent_view.viewport.get_texture().get_image()
 		if inset_image==null or inset_image.is_empty():push_error("Empty opponent target "+spec.id);quit(1);return
