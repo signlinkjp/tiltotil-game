@@ -39,6 +39,7 @@ var surface_updates:=0
 var active:=true
 var smoke: Array[Dictionary]=[]
 var smoke_clock:=0.0
+var effects_enabled:=true
 # v4 gimmicks: ski ramps + wild animals, surf shark + shadow-to-turtle.
 var ramp_nodes: Array[Node3D]=[]
 var wild_rigs: Array[Dictionary]=[]
@@ -423,6 +424,7 @@ func build_effects()->void:
 		trail.append({"node":g,"x":0.0,"s":0.0,"heading":0.0,"length":1.0,"life":0.0})
 
 func stamp(sim:Sim)->void:
+	if not effects_enabled:return
 	var t:=trail[trail_cursor]
 	trail_cursor=(trail_cursor+1)%trail.size()
 	t.x=sim.x-sin(sim.heading)*0.70
@@ -432,6 +434,7 @@ func stamp(sim:Sim)->void:
 	t.life=1.60
 
 func burst(sim:Sim,n:int,strength:float)->void:
+	if not effects_enabled:return
 	var made:=0
 	for q in spray:
 		if made>=n:break
@@ -808,7 +811,7 @@ func update(sim:Sim,dt:float)->void:
 			if kind=="ski": burst(sim,1,0.8)
 			spray_clock=0.14
 	# Chalet chimney smoke drifts slowly upward (surf keeps the pool idle).
-	if kind=="ski" and not smoke.is_empty():
+	if kind=="ski" and not smoke.is_empty() and effects_enabled:
 		smoke_clock-=dt
 		if dt>0 and smoke_clock<=0:
 			smoke_clock=0.34
@@ -855,3 +858,17 @@ func update(sim:Sim,dt:float)->void:
 
 func set_active(value:bool)->void:
 	active=value
+
+# v7: Settings > Effects. OFF hides and stops spray / wake / smoke pools.
+func set_effects_enabled(on:bool)->void:
+	effects_enabled=on
+	if on:return
+	for q in spray:
+		q.life=0.0
+		if is_instance_valid(q.node): q.node.visible=false
+	for t in trail:
+		t.life=0.0
+		if is_instance_valid(t.node): t.node.visible=false
+	for sm in smoke:
+		sm.life=0.0
+		if is_instance_valid(sm.node): sm.node.visible=false

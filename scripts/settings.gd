@@ -1,6 +1,6 @@
 extends RefCounted
 const PATH := "user://tilt_settings.cfg"
-const DEFAULTS := {"bgm":true,"sfx":true,"vibration":true,"hints":true,"bgm_volume":0.5,"sfx_volume":0.6,"sensitivity":1.0,"invert_x":false,"invert_y":false,"quality":"auto","language":"ja","axis_portrait":-1,"axis_landscape":-1}
+const DEFAULTS := {"bgm":true,"sfx":true,"vibration":true,"hints":true,"effects":true,"bgm_volume":0.5,"sfx_volume":0.6,"sensitivity":1.0,"invert_x":false,"invert_y":false,"quality":"auto","language":"ja","text_size":"standard","pro_owned":false,"axis_portrait":-1,"axis_landscape":-1}
 var values: Dictionary
 var records := {}
 var path: String
@@ -24,6 +24,7 @@ func clean_values(raw: Dictionary) -> Dictionary:
 		if int(result[key])< -1 or int(result[key])>7:result[key]=-1
 	if result.quality not in ["auto","low","medium","high"]: result.quality="auto"
 	if result.language not in ["ja","en"]: result.language="ja"
+	if result.text_size not in ["standard","large","xlarge"]: result.text_size="standard"
 	# The UI offers exactly these three sensitivity levels.
 	var best := 1.0
 	for level in [0.6,1.0,1.5]:

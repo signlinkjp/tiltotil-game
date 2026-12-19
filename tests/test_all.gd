@@ -198,6 +198,9 @@ func run() -> void:
 	app.settings.path="user://test-ui-No001A.cfg"
 	app.settings.values.bgm=false
 	app.save_settings()
+	check(app.screen=="opening" or app.screen=="home","opening shows on boot (v7 T-set)")
+	app.home()
+	await process_frame
 	check(app.screen=="home","home boots")
 	app.open_settings()
 	await process_frame

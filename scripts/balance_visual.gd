@@ -39,6 +39,7 @@ var end_clock := 0.0
 var frame := 0
 var liquid_updates := 0
 var is_active := false
+var effects_enabled := true
 var last_liquid_level := -1.0
 var last_surface := Vector2(999,999)
 var last_tower_count := 0
@@ -192,6 +193,7 @@ func add_confetti(count: int) -> void:
 		confetti.append({"node":node,"x":rng.randf_range(-5.8,5.8),"y":rng.randf_range(2.4,7.2),"z":rng.randf_range(-6.0,1.5),"phase":rng.randf_range(0.0,TAU),"speed":rng.randf_range(0.35,0.9)})
 
 func tick_ambient(dt: float, elapsed: float) -> void:
+	if not effects_enabled: return
 	ambient_clock+=dt
 	for f in fireflies:
 		var node:Node3D=f.node
@@ -928,6 +930,26 @@ func set_active(active: bool) -> void:
 	for b in collapsed_bodies:
 		if is_instance_valid(b): b.freeze=not active
 
+# v7: Settings > Effects. OFF hides and stops every particle pool.
+func set_effects_enabled(on: bool) -> void:
+	effects_enabled = on
+	if on: return
+	for p in particles:
+		p.life = 0.0
+		if is_instance_valid(p.node): p.node.visible = false
+	for q in gush:
+		q.life = 0.0
+		if is_instance_valid(q.node): q.node.visible = false
+	for s in steam:
+		s.life = 0.0
+		if is_instance_valid(s.node): s.node.visible = false
+	for c in confetti:
+		if is_instance_valid(c.node): c.node.visible = false
+	for f in fireflies:
+		if is_instance_valid(f.node): f.node.visible = false
+	for pe in petals:
+		if is_instance_valid(pe.node): pe.node.visible = false
+
 func begin_collapse(sim: Sim) -> void:
 	terminal_started=true
 	end_clock=0.0
@@ -958,6 +980,7 @@ func begin_collapse(sim: Sim) -> void:
 		spawn_particles(rotor.position+Vector3(sim.player.x,0.1,sim.player.y),14,1.6,Color("#d6f6f8"))
 
 func spawn_particles(at: Vector3, n: int, strength: float, tint: Color) -> void:
+	if not effects_enabled: return
 	var started:=0
 	for p in particles:
 		if started>=n: break
@@ -971,6 +994,7 @@ func spawn_particles(at: Vector3, n: int, strength: float, tint: Color) -> void:
 		started+=1
 
 func tick_particles(dt: float) -> void:
+	if not effects_enabled: return
 	for p in particles:
 		if float(p.life)<=0: continue
 		p.life=float(p.life)-dt
@@ -983,6 +1007,7 @@ func tick_particles(dt: float) -> void:
 
 func spawn_gush(at: Vector3, out_dir: Vector3, n: int, strength: float) -> void:
 	# v5: droplets burst out of the overturned glass mouth and rain down.
+	if not effects_enabled: return
 	var started:=0
 	for q in gush:
 		if started>=n: break
@@ -999,6 +1024,7 @@ func spawn_gush(at: Vector3, out_dir: Vector3, n: int, strength: float) -> void:
 		started+=1
 
 func tick_gush(dt: float) -> void:
+	if not effects_enabled: return
 	for q in gush:
 		if float(q.life)<=0.0: continue
 		q.life=float(q.life)-dt
@@ -1093,7 +1119,7 @@ func update(sim: Sim, dt: float) -> void:
 			if is_instance_valid(kitchen_lamp): kitchen_lamp.light_energy=1.15+0.05*sin(sim.elapsed*4.2)
 			# Gentle steam rises off the hot pancake.
 			particle_clock-=dt
-			if dt>0 and particle_clock<=0.0 and not steam.is_empty():
+			if dt>0 and particle_clock<=0.0 and not steam.is_empty() and effects_enabled:
 				particle_clock=0.15
 				for s in steam:
 					if float(s.life)>0: continue

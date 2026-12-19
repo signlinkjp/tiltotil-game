@@ -97,3 +97,16 @@ Team IDはAppleの実際の10文字値、Bundle IDは承認済みの値に置き
 - **全10作品のルール・遊び方（日英）**：`catalog.gd` に目的／操作／クリア条件／失敗条件を追加。ホーム「遊び方・ルール（全10ゲーム）」→一覧→各ゲームのルール画面、キャリブレーション画面の短いルールカード＋「？ ルール」ボタン、一時停止画面の「遊び方・ルール」から確認可能。フォント `TiltUIJP.otf` を新字形込みで再サブセット。
 - **難易度・物理は不変**：水こぼれ・迷路物理・丸太物理の定数は変更なし。
 - テスト **1866件** 全PASS（`tests/test_v6.gd` 207件を新規追加、既存テストはv6仕様へ更新）。プレビュー：`tests/render_v6_preview.gd`。
+
+## v7 PRO ¥200・2人通信対戦・Tセット総仕上げ（2026-12-19 feat/v7-pro-versus-tset）
+
+- **無料4本＋PRO ¥200（買い切り）構成**：無料は縦画面2本（`maze` 重力迷路・`glass` グラス運び）と横画面2本（`log` 丸太バランス・`surf` 巨大波サーフィン）。PRO（`jp.signlink.Tiltotil.pro`・¥200 買い切り）で残り6本（`ski` `pan` `tower` / `bird` `space` `sky`）＋2人通信対戦を解放。未購入時はカード・対戦ボタンにロックアイコン＋`PRO` バッジを表示し、タップで PRO 購入モーダル（特典一覧・¥200・購入・購入を復元）を開く。
+  - `scripts/pro_store.gd`: StoreKit（Godot iOS `InAppStore` シングルトン）接続層＋ローカル永続化（`Settings` の `pro_owned`）。テスト・デスクトップでは注入可能なモックバックエンドで idle → purchasing → owned / cancelled / failed / unavailable、restore → owned / not_found、pending（非同期 StoreKit）→ complete を全遷移検証。
+- **2台で遊べるリアルタイム2人通信対戦（QR＋ルーム）**：
+  - `scripts/versus_protocol.gd`: ルームコード（6文字・紛らわしい文字なし）・QRペイロード `tiltotil://versus?room=<CODE>`・ホスト/ゲストのセッション状態機械（待機→種目選択→準備完了→3秒カウントダウン→同時スタート→進捗交換→勝敗→再戦、退出不戦勝）。
+  - `scripts/versus_transport.gd`: 実通信は Supabase `games-realtime` プロジェクトの Realtime（Phoenix channels over WebSocket、broadcast＋presence のみ、SHOOTOUT 4 等と同じ実績構成、wss://…/realtime/v1/websocket?apikey=…&vsn=1.0.0、heartbeat・再接続・phx_close 再join）。headless テスト用に `LoopbackBroker`/`LoopbackTransport`。`tools/versus_live_smoke.gd` で実 Supabase 上の2クライアント握手（join→paired→select→ready→countdown）を確認済み。
+  - `scripts/qr_code.gd`: 外部プラグインなしの QR エンコーダ（byte モード・ECC L・v1〜v4）。`tiltotil://versus?room=XXXXXX` は 25×25 の実 QR としてロビーに表示（OpenCV でデコード一致を確認済み）。
+  - `scripts/versus_controller.gd`: 対戦ロビー（「QRコードで対戦（QR表示／QR読み取り・コード入力）」と「ルームで対戦（ルーム作成／ルームコード参加）」）、ホスト待機（コード＋QR）、参加画面（コード/QR内容入力）、ホスト種目選択（全10ゲーム）、準備完了、カウントダウン（既存のキャリブレーション画面を再利用）、対戦中HUD（コンパクトな対戦バー：あなた/相手のスコア・生存時間・状態・進捗バー）、相手結果待ち、リザルト（勝敗・両者の記録・再戦・シェア）、2人対戦ルール画面。
+- **Tセット17項目**：起動オープニング（演出OFFで短縮/スキップ）、ホーム（縦横セクション維持・無料/PROバッジ・対戦導線・ルール導線・シェア）、設定（各主要画面から開ける）、遊び方（全10ゲーム＋2人対戦ルール）、プライバシーポリシー（アプリ内画面＋`docs/privacy.html` 外部URL）、スタートボタン、BGM（ON/OFF・音量）、バイブ（振動）、効果音（ON/OFF・音量）、多言語（日英）、文字サイズ（標準／大／特大・全UIへ即時反映）、プロモード（購入・復元・案内）、演出オンオフ（全作品のパーティクル/演出を停止＋起動演出スキップ）、戻る・設定ボタン（各主要画面）、シェア（ホーム/リザルト/対戦リザルト）、ホーム導線、問い合わせ `t.maks.ts@gmail.com`（タップでコピー＋メール起動）。
+- フォント `TiltUIJP.otf` を再サブセット（453→541 codepoints）。Android プリセットの internet 権限を有効化（対戦通信用）。
+- テスト **2097件 全PASS**（新規 `tests/test_v7.gd` 230件。既存12スイートは v7 仕様に合わせ `test_all.gd` の起動オープニング確認のみ更新）。プレビュー：`tests/render_v7_preview.gd`（25枚）。

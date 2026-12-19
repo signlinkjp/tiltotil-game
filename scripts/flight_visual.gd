@@ -40,6 +40,7 @@ var pose_updates:=0
 var surface_updates:=0
 var fx_clock:=0.0
 var ref_y:=0.0
+var effects_enabled:=true
 
 func setup(s:Sim,q:String,seed_value:int)->void:
 	kind=s.kind;quality=q;rng.seed=seed_value
@@ -478,6 +479,7 @@ func build_effects()->void:
 		particles.append({"node":p,"life":0.0,"pos":Vector3.ZERO,"vel":Vector3.ZERO})
 
 func spawn_fx(s:Sim,n:int,crash:bool=false)->void:
+	if not effects_enabled:return
 	var made:=0
 	for q in particles:
 		if made>=n:break
@@ -602,3 +604,11 @@ func update(s:Sim,dt:float)->void:
 
 func set_active(value:bool)->void:
 	active=value
+
+# v7: Settings > Effects. OFF hides and stops the wind/particle pool.
+func set_effects_enabled(on:bool)->void:
+	effects_enabled=on
+	if on:return
+	for q in particles:
+		q.life=0.0
+		if is_instance_valid(q.node): q.node.visible=false

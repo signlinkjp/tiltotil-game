@@ -13,8 +13,32 @@ const Backdrop = preload("res://scripts/backdrop.gd")
 const TiltGuide = preload("res://scripts/tilt_guide.gd")
 const TiltIcon = preload("res://scripts/tilt_icon.gd")
 const LiveCoach = preload("res://scripts/live_coach.gd")
+const ProStore = preload("res://scripts/pro_store.gd")
+const VersusController = preload("res://scripts/versus_controller.gd")
+const CatalogRef = preload("res://scripts/catalog.gd")
+const SHARE_URL := "https://signlinkjp.github.io/tiltotil-game/"
+const PRIVACY_URL := "https://signlinkjp.github.io/tiltotil-game/privacy.html"
+const CONTACT_EMAIL := "t.maks.ts@gmail.com"
 var live_coach:=LiveCoach.new()
 var settings = Settings.new()
+var pro_store: RefCounted
+var versus: RefCounted
+var versus_active := false
+var versus_bar: PanelContainer
+var versus_bar_label: Label
+var versus_bar_progress: ProgressBar
+var versus_countdown_label: Label
+var last_copied := ""
+var last_share_notice: Label
+var last_contact_notice: Label
+var opening_elapsed := 0.0
+var settings_from := "home"
+var privacy_from := "settings"
+var pro_return := "home"
+var pro_notice_text := ""
+var last_result_score := 0.0
+var last_result_won := false
+var last_result_best := false
 var motion = Motion.new()
 var sound: Node
 var ui: CanvasLayer
@@ -77,10 +101,26 @@ func _ready() -> void:
 	ui = CanvasLayer.new()
 	add_child(ui)
 	make_theme()
+	pro_store = ProStore.new(settings)
+	versus = VersusController.new(self)
 	if desktop:get_tree().auto_accept_quit=false
 	if qa_enabled: configure_qa()
 	get_viewport().size_changed.connect(on_viewport_size_changed)
-	home()
+	# v7 T-set opening: shown at launch; skipped when Effects are OFF.
+	if bool(settings.values.get("effects", true)): show_opening()
+	else: home()
+
+func text_scale() -> float:
+	match String(settings.values.get("text_size", "standard")):
+		"large": return 1.2
+		"xlarge": return 1.4
+	return 1.0
+
+func fs(px: int) -> int:
+	return maxi(10, roundi(float(px) * text_scale()))
+
+func set_fs(c: Control, px: int) -> void:
+	c.add_theme_font_size_override("font_size", fs(px))
 
 func tr2(ja: String,en: String) -> String:
 	return en if settings.values.language=="en" else ja
@@ -163,7 +203,7 @@ func _circle_icon(diameter: int, inner: Color, ring: Color) -> ImageTexture:
 
 func make_theme() -> void:
 	theme = Theme.new()
-	theme.default_font_size = 23
+	theme.default_font_size = fs(23)
 	theme.default_font=preload("res://assets/fonts/TiltUIJP.otf")
 	theme.set_color("font_color","Label",TEXT)
 	theme.set_color("font_color","Button",Color("#f2f8fb"))
@@ -290,6 +330,8 @@ func page(opaque: bool = true, accent := ACCENT_PORTRAIT) -> void:
 	get_viewport().disable_3d=opaque
 	active_scroll=null
 	hud_card=null
+	last_share_notice=null
+	last_contact_notice=null
 	if is_instance_valid(root):
 		ui.remove_child(root)
 		root.queue_free()
@@ -350,7 +392,7 @@ func label(parent: Node, msg: String, px: int = 24, muted := false) -> Label:
 	var l := Label.new()
 	l.text = msg
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size",px)
+	set_fs(l, px)
 	if muted: l.add_theme_color_override("font_color",MUTED)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
@@ -429,19 +471,74 @@ func settings_card(parent: Node, title: String, accent: Color) -> VBoxContainer:
 	head.add_theme_color_override("font_color", accent.lightened(0.25))
 	return box
 
+func pro_owned() -> bool:
+	return bool(settings.values.get("pro_owned", false))
+
+func game_locked(data: Dictionary) -> bool:
+	return ProStore.is_pro_game(String(data.id)) and not pro_owned()
+
+func _lock_texture(fill := Color("#ffd166")) -> ImageTexture:
+	var s := 30
+	var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in s:
+		for x in s:
+			var px := float(x) + 0.5
+			var py := float(y) + 0.5
+			var on := false
+			# Rounded body.
+			if px >= 6.0 and px <= 24.0 and py >= 14.0 and py <= 27.0:
+				var cx := clampf(px, 9.0, 21.0)
+				var cy := clampf(py, 17.0, 24.0)
+				if Vector2(px - cx, py - cy).length() <= 3.0 or (px >= 9.0 and px <= 21.0) or (py >= 17.0 and py <= 24.0):
+					on = true
+			# Shackle (upper ring + legs).
+			var d := Vector2(px - 15.0, py - 12.5).length()
+			if py <= 12.5 and absf(d - 5.4) <= 1.5:
+				on = true
+			if py > 12.5 and py <= 16.5 and (absf(px - 9.6) <= 1.5 or absf(px - 20.4) <= 1.5):
+				on = true
+			if on:
+				img.set_pixel(x, y, fill)
+	return ImageTexture.create_from_image(img)
+
+func _attach_lock_badge(b: Button) -> void:
+	var tex := TextureRect.new()
+	tex.name = "ProLockIcon"
+	tex.texture = _lock_texture()
+	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tex.anchor_left = 1.0
+	tex.anchor_right = 1.0
+	tex.anchor_top = 0.0
+	tex.anchor_bottom = 0.0
+	tex.offset_left = -44
+	tex.offset_right = -12
+	tex.offset_top = 10
+	tex.offset_bottom = 42
+	b.add_child(tex)
+
 func game_card(parent: Node, data: Dictionary, land: bool, compact := false) -> Button:
 	var ja: bool = settings.values.language == "ja"
 	var b := Button.new()
-	b.custom_minimum_size.y = 104 if compact else 114
+	b.custom_minimum_size.y = 122 if compact else 132
 	b.icon = load("res://assets/game_previews/" + data.id + ".webp")
 	b.expand_icon = true
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_constant_override("icon_max_width", 84 if compact else 96)
+	b.add_theme_constant_override("icon_max_width", 80 if compact else 92)
 	b.add_theme_constant_override("h_separation", 12 if compact else 16)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var hold := (tr2("（縦画面）", " (Portrait)") if not land else tr2("（横画面）", " (Landscape)"))
-	b.text = (data.ja if ja else data.en) + hold + "\n" + (data.desc if ja else data.de)
-	b.add_theme_font_size_override("font_size", 20)
+	var badge := ""
+	if ProStore.is_free_game(String(data.id)):
+		badge = tr2("無料", "FREE")
+	elif pro_owned():
+		badge = "PRO " + tr2("解放済み", "Unlocked")
+	else:
+		badge = "PRO " + tr2("未購入", "Locked")
+	b.text = (data.ja if ja else data.en) + hold + "\n" + (data.desc if ja else data.de) + "\n" + badge
+	set_fs(b, 20)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.add_theme_color_override("font_color", Color(data.color).lightened(0.42))
 	b.focus_mode = Control.FOCUS_NONE
@@ -450,9 +547,17 @@ func game_card(parent: Node, data: Dictionary, land: bool, compact := false) -> 
 	b.add_theme_stylebox_override("hover", card_style(Color(data.color), "hover"))
 	b.add_theme_stylebox_override("pressed", card_style(Color(data.color), "pressed"))
 	b.add_theme_stylebox_override("focus", card_style(Color(data.color), "normal"))
-	b.pressed.connect(guarded(select_game.bind(data)))
+	b.pressed.connect(guarded(on_game_card_pressed.bind(data)))
 	parent.add_child(b)
+	if game_locked(data):
+		_attach_lock_badge(b)
 	return b
+
+func on_game_card_pressed(data: Dictionary) -> void:
+	if game_locked(data):
+		open_pro_modal("home")
+		return
+	select_game(data)
 
 func section_header(parent: Node, land: bool) -> void:
 	var accent := ACCENT_LANDSCAPE if land else ACCENT_PORTRAIT
@@ -485,11 +590,16 @@ func section_header(parent: Node, land: bool) -> void:
 	row.add_child(col)
 	var title := label(col, tr2("横画面で遊ぶゲーム", "Play in landscape") if land else tr2("縦画面で遊ぶゲーム", "Play in portrait"), 25)
 	title.add_theme_color_override("font_color", accent.lightened(0.28))
-	label(col, tr2("スマホを横に持って遊ぶ 5ゲーム", "Hold your phone sideways · 5 games") if land else tr2("スマホを縦に持って遊ぶ 5ゲーム", "Hold your phone vertically · 5 games"), 17, true)
+	label(col, tr2("スマホを横に持って遊ぶ 5ゲーム（無料2・PRO3）", "Hold your phone sideways · 5 games (2 free · 3 PRO)") if land else tr2("スマホを縦に持って遊ぶ 5ゲーム（無料2・PRO3）", "Hold your phone vertically · 5 games (2 free · 3 PRO)"), 17, true)
 
 func home() -> void:
 	finish_qa_run("left")
 	flush_settings()
+	if is_instance_valid(versus) and versus.is_active(): versus.abort_for_home()
+	versus_active = false
+	versus_bar = null
+	versus_bar_label = null
+	versus_bar_progress = null
 	screen="home"
 	pending_resume=false
 	clear_stage()
@@ -510,11 +620,17 @@ func home_header(v: Node, accent: Color) -> void:
 	var title := label(header, "TILTOTIL!!", 40)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sh := button(header, tr2("シェア", "Share"), share_app)
+	sh.name = "HomeShareButton"
+	sh.size_flags_horizontal = Control.SIZE_SHRINK_END
+	sh.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sh.custom_minimum_size = Vector2(118, 54)
+	set_fs(sh, 18)
 	var t := button(header, tr2("設定", "Settings"), open_settings)
 	t.size_flags_horizontal = Control.SIZE_SHRINK_END
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	t.custom_minimum_size = Vector2(128, 54)
-	t.add_theme_font_size_override("font_size", 21)
+	set_fs(t, 21)
 	var settings_style := StyleBoxFlat.new()
 	settings_style.bg_color = Color(0.10, 0.28, 0.34, 0.92)
 	settings_style.border_color = Color(accent.r, accent.g, accent.b, 0.85)
@@ -538,6 +654,9 @@ func build_home_portrait() -> void:
 	var sub := label(v, tr2("スマホが、そのままコントローラーになる。", "Your phone is the controller."), 20, true)
 	sub.custom_minimum_size.y = 30
 	rules_home_button(v)
+	versus_home_button(v)
+	if not pro_owned(): pro_banner(v)
+	share_notice_row(v)
 	section_header(v, false)
 	for data in Catalog.GAMES:
 		if not data.land:
@@ -546,7 +665,7 @@ func build_home_portrait() -> void:
 	for data in Catalog.GAMES:
 		if data.land:
 			game_card(v, data, true)
-	var footer := label(v, "TILTOTIL!!  1.0  ·  " + tr2("傾けて遊ぶ 10 ゲーム", "10 games, tilt to play"), 17, true)
+	var footer := label(v, "TILTOTIL!!  1.0  ·  " + tr2("無料4本＋PRO6本・2人対戦", "4 free + 6 PRO games · 2-player versus"), 17, true)
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var hint := label(v, tr2("下へスクロール", "Scroll down"), 16, true)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -556,7 +675,13 @@ func build_home_landscape() -> void:
 	var v := column()
 	home_header(v, ACCENT_LANDSCAPE)
 	label(v, tr2("スマホが、そのままコントローラーになる。カードをタップでスタート。", "Your phone is the controller. Tap a card to start."), 19, true)
-	rules_home_button(v)
+	var actions := HBoxContainer.new()
+	actions.mouse_filter = Control.MOUSE_FILTER_PASS
+	actions.add_theme_constant_override("separation", 12)
+	v.add_child(actions)
+	rules_home_button(actions)
+	versus_home_button(actions)
+	share_notice_row(v)
 	var cols := HBoxContainer.new()
 	cols.mouse_filter = Control.MOUSE_FILTER_PASS
 	cols.add_theme_constant_override("separation", 14)
@@ -580,7 +705,7 @@ func build_home_landscape() -> void:
 	for data in Catalog.GAMES:
 		if data.land:
 			game_card(right, data, true, true)
-	var footer := label(v, "TILTOTIL!!  1.0  ·  " + tr2("傾けて遊ぶ 10 ゲーム", "10 games, tilt to play"), 17, true)
+	var footer := label(v, "TILTOTIL!!  1.0  ·  " + tr2("無料4本＋PRO6本・2人対戦", "4 free + 6 PRO games · 2-player versus"), 17, true)
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var hint := label(v, tr2("下へスクロール", "Scroll down"), 16, true)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -596,7 +721,7 @@ func rules_home_button(parent: Node) -> Button:
 	var b := button(parent, tr2("遊び方・ルール（全10ゲーム）", "How to play · Rules (10 games)"), open_rules_index)
 	b.name = "RulesButton"
 	b.custom_minimum_size.y = 52
-	b.add_theme_font_size_override("font_size", 21)
+	set_fs(b, 21)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.08, 0.20, 0.28, 0.92)
 	st.border_color = Color(0.62, 0.85, 0.92, 0.75)
@@ -613,6 +738,296 @@ func rules_home_button(parent: Node) -> Button:
 	hv.border_color = Color(0.78, 0.93, 0.97, 0.9)
 	b.add_theme_stylebox_override("hover", hv)
 	return b
+
+# ---------------------------------------------------------------- v7: PRO / versus / T-set extras
+func versus_home_button(parent: Node) -> Button:
+	var locked := not pro_owned()
+	var title := tr2("2人対戦（QR・ルーム）", "2-Player Versus (QR / Room)")
+	if locked: title += "  PRO"
+	var b := button(parent, title, on_versus_pressed)
+	b.name = "VersusButton"
+	b.custom_minimum_size.y = 54
+	set_fs(b, 21)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.20, 0.15, 0.05, 0.92)
+	st.border_color = Color("#ffd166")
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(18)
+	st.content_margin_top = 8
+	st.content_margin_bottom = 8
+	st.shadow_color = Color(0.0, 0.02, 0.05, 0.35)
+	st.shadow_size = 8
+	st.shadow_offset = Vector2(0, 3)
+	b.add_theme_stylebox_override("normal", st)
+	var hv := st.duplicate()
+	hv.bg_color = Color(0.28, 0.21, 0.07, 0.96)
+	hv.border_color = Color("#ffe6a0")
+	b.add_theme_stylebox_override("hover", hv)
+	b.add_theme_color_override("font_color", Color("#fff0c2"))
+	if locked: _attach_lock_badge(b)
+	return b
+
+func pro_banner(parent: Node) -> void:
+	var l := label(parent, tr2("PRO（¥200 買い切り）で残り6ゲームと2人対戦が解放されます。", "PRO (¥200 one-time) unlocks the other 6 games and 2-player versus."), 17, true)
+	l.add_theme_color_override("font_color", Color("#ffe0a0"))
+
+func share_notice_row(parent: Node) -> void:
+	last_share_notice = label(parent, "", 18)
+	last_share_notice.name = "ShareNotice"
+	last_share_notice.add_theme_color_override("font_color", Color("#8af5e4"))
+	last_share_notice.visible = false
+
+func copy_share_text(text: String, msg: String) -> void:
+	last_copied = text
+	DisplayServer.clipboard_set(text)
+	if is_instance_valid(last_share_notice):
+		last_share_notice.text = msg
+		last_share_notice.visible = true
+
+func share_app() -> void:
+	var text := "TILTOTIL!! — " + tr2("スマホがそのままコントローラーになる傾けゲーム10本！ 無料4本＋PRO6本・2人通信対戦つき", "10 tilt-controlled games! 4 free + 6 PRO games, plus 2-player versus.") + " " + SHARE_URL + " #TILTOTIL #TiltGame"
+	copy_share_text(text, tr2("シェア文をコピーしました（X・LINEなどに貼り付け）", "Share text copied (paste into X, LINE, etc.)"))
+
+func share_result() -> void:
+	var gname: String = selected.ja if settings.values.language == "ja" else selected.en
+	var score_txt: String = UI.format_score(selected.unit, last_result_score)
+	var head := tr2("自己ベスト更新！", "New personal best!") if last_result_best else (tr2("クリア！", "Cleared!") if last_result_won else tr2("チャレンジ終了", "Run ended"))
+	var text := "TILTOTIL!!「" + gname + "」" + head + " " + score_txt + " #TILTOTIL #TiltGame " + SHARE_URL
+	copy_share_text(text, tr2("結果をコピーしました（X・LINEなどに貼り付け）", "Result copied (paste into X, LINE, etc.)"))
+
+func settings_button(parent: Node, from: String = "") -> Button:
+	var b := button(parent, tr2("設定", "Settings"), open_settings_from.bind(from))
+	b.name = "SettingsButton"
+	b.size_flags_horizontal = Control.SIZE_SHRINK_END
+	b.custom_minimum_size = Vector2(108, 50)
+	set_fs(b, 19)
+	return b
+
+func open_settings_from(from: String = "") -> void:
+	open_settings(from if from != "" else screen)
+
+func on_versus_pressed() -> void:
+	if not pro_owned():
+		open_pro_modal("home")
+		return
+	open_versus_lobby()
+
+func open_versus_lobby() -> void:
+	if not pro_owned():
+		open_pro_modal("versus")
+		return
+	finish_qa_run("left")
+	flush_settings()
+	if is_instance_valid(versus): versus.open_lobby()
+
+func open_pro_modal(context: String = "home") -> void:
+	finish_qa_run("left")
+	flush_settings()
+	pro_return = context
+	_build_pro_modal()
+
+func _build_pro_modal() -> void:
+	screen = "pro_modal"
+	var land := device_landscape()
+	orient_page(land)
+	page(true, Color("#ffd166"))
+	var v := column()
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(head)
+	var back := button(head, tr2("戻る", "Back"), close_pro_modal)
+	back.name = "ProBack"
+	set_fs(back, 19)
+	back.custom_minimum_size.y = 50
+	var sb := settings_button(head, "pro_modal")
+	if sb != null: sb.custom_minimum_size = Vector2(112, 50)
+	var title := label(v, "TILTOTIL!! PRO", 40 if land else 46)
+	title.name = "ProTitle"
+	title.add_theme_color_override("font_color", Color("#ffe08a"))
+	label(v, tr2("買い切り ¥200（1回のお支払いでずっと使えます）", "One-time purchase ¥200 (pay once, keep forever)"), 24)
+	var owned := pro_owned()
+	var card := settings_card(v, tr2("PROで解放される特典", "PRO unlocks"), Color("#ffd166"))
+	for line in [
+		tr2("残り6ゲームが解放（縦画面3本・横画面3本）", "Unlocks the other 6 games (3 portrait · 3 landscape)"),
+		tr2("2人通信対戦（QRコード・ルーム）が解放", "Unlocks 2-player online versus (QR code · room)"),
+		tr2("買い切り・追加課金なし", "One-time purchase · no subscription"),
+		tr2("購入・復元は App Store の Apple ID で安全に処理", "Purchase and restore are handled by the App Store"),
+	]:
+		var row := label(card, "・" + line, 21)
+		row.add_theme_color_override("font_color", Color("#fff3d6"))
+	var status := label(card, pro_notice_text if pro_notice_text != "" else pro_store.status_text(settings.values.language == "ja"), 22)
+	status.name = "ProStatus"
+	status.add_theme_color_override("font_color", Color("#8af5e4") if owned else Color("#ffe08a"))
+	var buy := button(v, tr2("購入済み（PRO解放中）", "Owned (PRO active)") if owned else tr2("PROを購入（¥200）", "Buy PRO (¥200)"), on_pro_purchase)
+	buy.name = "ProPurchaseButton"
+	buy.disabled = owned
+	set_fs(buy, 25)
+	buy.custom_minimum_size.y = 62
+	var restore := button(v, tr2("購入を復元", "Restore purchase"), on_pro_restore)
+	restore.name = "ProRestoreButton"
+	set_fs(restore, 22)
+	label(v, tr2("購入は App Store の Apple ID で処理されます。カード情報は本アプリに保存されません。復元は同じ Apple ID で再インストールした場合に使います。", "Purchases are processed by the App Store with your Apple ID. Card details are never stored in this app. Restore works after reinstalling with the same Apple ID."), 18, true)
+	if land: return
+	label(v, tr2("無料でも4本（重力迷路・グラス運び・丸太バランス・巨大波サーフィン）が遊べます。", "Four games are free (Gravity Maze, Glass Carry, Log Balance, Wave Surfing)."), 18, true)
+
+func close_pro_modal() -> void:
+	pro_notice_text = ""
+	match pro_return:
+		"versus": open_versus_lobby()
+		"settings": open_settings("settings")
+		_: home()
+
+func on_pro_purchase() -> void:
+	pro_notice_text = ""
+	var st: String = pro_store.purchase()
+	pro_notice_text = pro_store.status_text(settings.values.language == "ja")
+	if st == ProStore.S_OWNED:
+		pro_notice_text = tr2("PROを購入しました。残り6ゲームと2人対戦が解放されました！", "PRO purchased! The other 6 games and 2-player versus are unlocked.")
+	else:
+		pro_notice_text = pro_store.status_text(settings.values.language == "ja")
+	_build_pro_modal()
+
+func on_pro_restore() -> void:
+	pro_notice_text = ""
+	var st: String = pro_store.restore()
+	if st == ProStore.S_OWNED:
+		pro_notice_text = tr2("購入を復元しました。PROが解放されました！", "Purchase restored. PRO is unlocked!")
+	else:
+		pro_notice_text = pro_store.status_text(settings.values.language == "ja")
+	_build_pro_modal()
+
+func privacy_paragraphs() -> Array:
+	return [
+		tr2("TILTOTIL!! はアカウント登録を必要としません。氏名・メールアドレス・連絡先などの個人情報を収集しません。設定と最高記録は端末内にのみ保存されます。", "TILTOTIL!! does not require an account and does not collect personal information such as your name, email address or contacts. Settings and personal bests are stored on your device only."),
+		tr2("2人通信対戦のときだけ、ランダムなルームコードと対戦の進行状況（スコア・状態）を外部サービス Supabase Realtime を通じて相手の端末とやり取りします。チャット機能はなく、自由な文字入力は送信されません。", "Only during 2-player versus, a random room code and match progress (score / state) are exchanged with the opponent's device through the external service Supabase Realtime. There is no chat, and no free-form text is sent."),
+		tr2("PRO（¥200 買い切り）の決済は Apple App Store の StoreKit が処理します。本アプリはカード番号などの決済情報を取得・保存しません。", "The PRO purchase (¥200 one-time) is processed by Apple App Store StoreKit. This app never receives or stores card details or other payment information."),
+		tr2("お問い合わせ：t.maks.ts@gmail.com", "Contact: t.maks.ts@gmail.com"),
+	]
+
+func open_privacy(from: String = "settings") -> void:
+	finish_qa_run("left")
+	privacy_from = from
+	screen = "privacy"
+	var land := device_landscape()
+	orient_page(land)
+	page(true, Color("#8ab8ff"))
+	var v := column()
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(head)
+	var back := button(head, tr2("戻る", "Back"), privacy_back)
+	set_fs(back, 19)
+	back.custom_minimum_size.y = 50
+	settings_button(head, "privacy")
+	var title := label(v, tr2("プライバシーポリシー", "Privacy Policy"), 34 if land else 38)
+	title.name = "PrivacyTitle"
+	title.add_theme_color_override("font_color", Color("#b9d4ff"))
+	var heads_ja := ["収集する情報", "2人通信対戦について", "購入について", "お問い合わせ"]
+	var heads_en := ["Information we collect", "About 2-player versus", "Purchases", "Contact"]
+	var ja: bool = settings.values.language != "en"
+	var paras := privacy_paragraphs()
+	for i in paras.size():
+		var box := settings_card(v, (heads_ja[i] if ja else heads_en[i]), Color("#8ab8ff"))
+		label(box, paras[i], 21)
+	var link_box := settings_card(v, tr2("外部ページ（同じ内容）", "External page (same content)"), Color("#8ab8ff"))
+	var url_lbl := label(link_box, PRIVACY_URL, 18, true)
+	url_lbl.name = "PrivacyUrl"
+	var ext := button(link_box, tr2("外部ページを開く", "Open external page"), open_privacy_external)
+	ext.name = "PrivacyExternalButton"
+	set_fs(ext, 20)
+	app_contact_row(v)
+	button(v, tr2("戻る", "Back"), privacy_back)
+
+func open_privacy_external() -> void:
+	last_copied = PRIVACY_URL
+	DisplayServer.clipboard_set(PRIVACY_URL)
+	if not desktop:
+		OS.shell_open(PRIVACY_URL)
+
+func privacy_back() -> void:
+	match privacy_from:
+		"settings": open_settings("home")
+		_: home()
+
+func app_contact_row(v: Node) -> void:
+	var box := settings_card(v, tr2("お問い合わせ", "Contact"), Color("#8ab8ff"))
+	var btn := button(box, "t.maks.ts@gmail.com", contact_action)
+	btn.name = "ContactButton"
+	set_fs(btn, 22)
+	label(box, tr2("タップでメールアドレスをコピーし、メールアプリを開きます。", "Tap to copy the email address and open your mail app."), 18, true)
+	last_contact_notice = label(box, "", 18)
+	last_contact_notice.add_theme_color_override("font_color", Color("#8af5e4"))
+	last_contact_notice.visible = false
+
+func contact_action() -> void:
+	last_copied = CONTACT_EMAIL
+	DisplayServer.clipboard_set(CONTACT_EMAIL)
+	if is_instance_valid(last_contact_notice):
+		last_contact_notice.text = tr2("コピーしました：t.maks.ts@gmail.com", "Copied: t.maks.ts@gmail.com")
+		last_contact_notice.visible = true
+	if not desktop:
+		OS.shell_open("mailto:" + CONTACT_EMAIL)
+
+func show_opening() -> void:
+	finish_qa_run("left")
+	flush_settings()
+	screen = "opening"
+	opening_elapsed = 0.0
+	clear_stage()
+	page(true, ACCENT_PORTRAIT)
+	var v := column(false)
+	var spacer_top := Control.new()
+	spacer_top.custom_minimum_size.y = 90 if bool(settings.values.get("effects", true)) else 30
+	v.add_child(spacer_top)
+	var title := label(v, "TILTOTIL!!", 60)
+	title.name = "OpeningTitle"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", Color("#8af5e4"))
+	var subtitle := label(v, tr2("スマホが、そのままコントローラーになる。", "Your phone is the controller."), 24)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label(v, tr2("傾けて遊ぶ 10 ゲーム", "10 games, tilt to play"), 20, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(spacer)
+	if bool(settings.values.get("effects", true)):
+		var tween := root.create_tween()
+		title.modulate = Color(1, 1, 1, 0)
+		subtitle.modulate = Color(1, 1, 1, 0)
+		title.scale = Vector2(0.86, 0.86)
+		tween.tween_property(title, "modulate", Color(1, 1, 1, 1), 0.55)
+		tween.parallel().tween_property(title, "scale", Vector2(1, 1), 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.tween_property(subtitle, "modulate", Color(1, 1, 1, 1), 0.45)
+	var skip := button(v, tr2("タップしてスタート", "Tap to start"), opening_finish)
+	skip.name = "OpeningSkip"
+	set_fs(skip, 24)
+	skip.custom_minimum_size.y = 60
+	var ver := label(v, "TILTOTIL!!  1.0", 16, true)
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func opening_seconds() -> float:
+	return 2.2 if bool(settings.values.get("effects", true)) else 0.25
+
+func opening_finish() -> void:
+	if screen != "opening": return
+	home()
+
+func open_versus_prestart(game_id: String, seed_value: int) -> void:
+	var g: Dictionary = {}
+	for item in CatalogRef.GAMES:
+		if String(item.id) == game_id:
+			g = item
+			break
+	if g.is_empty(): return
+	selected = g
+	versus_active = true
+	open_calibration(false)
+
+func try_versus_autostart() -> void:
+	if not versus_active or not is_instance_valid(versus) or versus.session == null: return
+	if screen != "calibrate": return
+	if versus.session.phase != "playing": return
+	if start_ready and motion.calibrated and motion.healthy and orientation_matches():
+		start_game()
 
 func open_calibration(resume: bool) -> void:
 	pending_resume=resume
@@ -649,7 +1064,11 @@ func open_calibration(resume: bool) -> void:
 	rules_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	rules_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rules_btn.custom_minimum_size = Vector2(118, 46)
-	rules_btn.add_theme_font_size_override("font_size", 19)
+	set_fs(rules_btn, 19)
+	var cal_settings := settings_button(head, "calibrate")
+	cal_settings.custom_minimum_size = Vector2(96, 46)
+	cal_settings.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	set_fs(cal_settings, 18)
 	var title := label(v, selected.ja if settings.values.language=="ja" else selected.en, 34 if selected.land else 36)
 	title.add_theme_color_override("font_color", Color(selected.color).lightened(0.42))
 	label(v, selected.desc if settings.values.language=="ja" else selected.de, 21 if selected.land else 23, true)
@@ -685,7 +1104,7 @@ func open_calibration(resume: bool) -> void:
 	go.add_theme_stylebox_override("normal", start_style)
 	go.add_theme_stylebox_override("hover", start_style)
 	go.add_theme_stylebox_override("pressed", start_style)
-	go.add_theme_font_size_override("font_size", 25)
+	set_fs(go, 25)
 	button(v,tr2("ゲーム選択へ","Game selection"),home)
 	if selected.land:
 		rules_short_card(v, selected)
@@ -712,6 +1131,8 @@ func sample_motion(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	if shutting_down:return
+	if focused and is_instance_valid(versus):
+		versus.poll(dt)
 	if settings_dirty:
 		settings_save_wait-=dt
 		if settings_save_wait<=0: flush_settings()
@@ -730,6 +1151,10 @@ func _process(dt: float) -> void:
 
 func _physics_process(dt: float) -> void:
 	if not focused or shutting_down: return
+	if screen=="opening":
+		opening_elapsed += dt
+		if opening_elapsed >= opening_seconds(): opening_finish()
+		return
 	if screen=="qa_axis":
 		update_axis_qa(dt)
 		return
@@ -745,9 +1170,16 @@ func _physics_process(dt: float) -> void:
 		apply_screen_orientation()
 		sample_motion(dt)
 		var msg:=tr2("基準位置 OK","Neutral position ready") if motion.calibrated and motion.healthy else (tr2("静止して調整中…","Hold still to calibrate…") if motion.healthy else tr2("センサーを検出できません","No motion sensor detected"))
+		if versus_active and is_instance_valid(versus) and versus.session != null:
+			if versus.session.phase == "countdown":
+				msg = tr2("対戦カウントダウン ", "Versus countdown ") + str(maxi(1, int(ceil(versus.session.countdown)))) + "…"
+			elif versus.session.phase == "playing":
+				msg = tr2("対戦スタート！", "Versus: GO!") if not (motion.calibrated and motion.healthy) else msg
 		if status.text!=msg:status.text=msg
 		meter.value=motion.progress()*100.0
 		set_ready(motion.calibrated and motion.healthy)
+		if versus_active and is_instance_valid(versus) and versus.session != null and versus.session.phase == "playing":
+			try_versus_autostart()
 	elif screen=="play":
 		if not orientation_matches():
 			pause_game()
@@ -785,6 +1217,7 @@ func start_game() -> void:
 		add_child(stage)
 		active_quality=quality_policy.begin(selected.id,settings.values.quality)
 		stage.setup(selected,active_quality,Time.get_ticks_msec()+session_counter)
+		stage.set_effects_enabled(bool(settings.values.get("effects", true)))
 		get_viewport().msaa_3d = Viewport.MSAA_4X if active_quality=="high" else Viewport.MSAA_2X if active_quality=="medium" else Viewport.MSAA_DISABLED
 		if is_instance_valid(qa):
 			qa.begin(selected.id,active_quality,selected.land,float(Time.get_ticks_usec()-started)/1000.0,motion.axis_mode)
@@ -836,6 +1269,36 @@ func start_game() -> void:
 	guide = null
 	# v4: always-available stop/pause button, top-right, clear of HUD.
 	top.add_child(make_pause_button(accent))
+	if versus_active and is_instance_valid(versus) and versus.session != null:
+		versus_bar = PanelContainer.new()
+		versus_bar.name = "VersusBar"
+		versus_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var vst := StyleBoxFlat.new()
+		vst.bg_color = Color(0.05, 0.06, 0.04, 0.80)
+		vst.border_color = Color(1.0, 0.82, 0.40, 0.70)
+		vst.set_border_width_all(1)
+		vst.set_corner_radius_all(16)
+		vst.content_margin_left = 14
+		vst.content_margin_right = 14
+		vst.content_margin_top = 7
+		vst.content_margin_bottom = 8
+		versus_bar.add_theme_stylebox_override("panel", vst)
+		layout.add_child(versus_bar)
+		var vbox := VBoxContainer.new()
+		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vbox.add_theme_constant_override("separation", 4)
+		versus_bar.add_child(vbox)
+		versus_bar_label = label(vbox, "", 18)
+		versus_bar_label.name = "VersusBarLabel"
+		versus_bar_label.add_theme_color_override("font_color", Color("#fff0c2"))
+		versus_bar_progress = ProgressBar.new()
+		versus_bar_progress.name = "VersusBarProgress"
+		versus_bar_progress.custom_minimum_size.y = 8
+		versus_bar_progress.show_percentage = false
+		versus_bar_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		versus_bar_progress.add_theme_stylebox_override("background", _mini_bar_style(Color(1, 1, 1, 0.14)))
+		versus_bar_progress.add_theme_stylebox_override("fill", _mini_bar_style(Color("#ffd166")))
+		vbox.add_child(versus_bar_progress)
 	update_hud()
 
 func make_pause_button(accent: Color) -> Button:
@@ -848,7 +1311,7 @@ func make_pause_button(accent: Color) -> Button:
 	b.mouse_filter = Control.MOUSE_FILTER_STOP
 	b.custom_minimum_size = Vector2(106, 54) if settings.values.language=="ja" else Vector2(92, 54)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.add_theme_font_size_override("font_size", 20)
+	set_fs(b, 20)
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.05, 0.11, 0.16, 0.92)
 	st.border_color = Color(accent.r, accent.g, accent.b, 0.95)
@@ -937,6 +1400,16 @@ func update_hud() -> void:
 		# v6: hint switch (Settings) and arrow language follow the saved settings.
 		stage.set_guide_options(settings.values.language=="en",bool(settings.values.hints))
 		stage.set_guide_state(physical,int(cue.get("level",0)),tilt_vec,String(cue.get("phase","run")))
+	if versus_active and is_instance_valid(versus) and versus.session != null:
+		var vs = versus.session
+		if vs.phase == "playing" or vs.phase == "result":
+			var vstate := "cleared" if stage.success else ("ended" if stage.done else "playing")
+			if vs.phase == "playing":
+				vs.set_self_progress(stage.score, stage.time, clampf(stage.time / stage.DURATION, 0.0, 1.0), stage.done, stage.success, vstate)
+			if is_instance_valid(versus_bar_label):
+				versus_bar_label.text = versus.bar_text(selected)
+			if is_instance_valid(versus_bar_progress):
+				versus_bar_progress.value = versus.bar_progress(selected)
 
 func hide_world() -> void:
 	if is_instance_valid(stage):
@@ -965,6 +1438,7 @@ func show_pause_menu() -> void:
 	button(v,tr2("リスタート","Restart"),open_calibration.bind(false))
 	button(v,tr2("遊び方・ルール","How to play · Rules"),open_rules.bind(selected,"pause"))
 	button(v,tr2("ゲーム選択へ","Game selection"),home)
+	settings_button(v, "pause")
 
 # ---------------------------------------------------------------- v6: rules
 # Per-game rules: a short card before the run (goal / clear / fail) and a full
@@ -1019,8 +1493,20 @@ func open_rules_index() -> void:
 	var v := column()
 	var title := label(v, tr2("遊び方・ルール","How to play · Rules"), 34 if land else 38)
 	title.add_theme_color_override("font_color", (ACCENT_LANDSCAPE if land else ACCENT_PORTRAIT).lightened(0.28))
-	button(v, tr2("戻る","Back"), home)
+	var top_row := HBoxContainer.new()
+	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_theme_constant_override("separation", 10)
+	v.add_child(top_row)
+	var back_btn := button(top_row, tr2("戻る","Back"), home)
+	back_btn.name = "RulesBack"
+	set_fs(back_btn, 21)
+	var sb := settings_button(top_row, "rules_index")
+	if sb != null: sb.custom_minimum_size = Vector2(112, 50)
 	label(v, tr2("ゲームを選ぶと、目的・操作・クリア条件・失敗条件を確認できます。","Choose a game to see its goal, controls, clear and fail conditions."), 19, true)
+	var versus_rule_btn := button(v, tr2("2人対戦の遊び方（QR・ルーム対戦）", "2-Player Versus · How to play (QR / Room)"), open_versus_rules.bind("index"))
+	versus_rule_btn.name = "VersusRulesIndexButton"
+	set_fs(versus_rule_btn, 20)
+	versus_rule_btn.add_theme_color_override("font_color", Color("#ffe08a"))
 	var ja: bool = settings.values.language != "en"
 	for data in Catalog.GAMES:
 		var b := button(v, String(data.ja if ja else data.en) + "\n" + String(data.desc if ja else data.de), open_rules.bind(data, "index"))
@@ -1029,7 +1515,7 @@ func open_rules_index() -> void:
 		b.add_theme_stylebox_override("hover", card_style(Color(data.color), "hover"))
 		b.add_theme_stylebox_override("pressed", card_style(Color(data.color), "pressed"))
 		b.add_theme_stylebox_override("focus", card_style(Color(data.color), "normal"))
-		b.add_theme_font_size_override("font_size", 20)
+		set_fs(b, 20)
 		b.custom_minimum_size.y = 78 if land else 88
 
 func open_rules(data: Dictionary, from: String = "index") -> void:
@@ -1042,7 +1528,14 @@ func open_rules(data: Dictionary, from: String = "index") -> void:
 	page(true, Color(data.color))
 	var v := column()
 	var back_label := tr2("戻る","Back")
-	button(v, back_label, rules_back)
+	var top_row := HBoxContainer.new()
+	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_theme_constant_override("separation", 10)
+	v.add_child(top_row)
+	var back_btn := button(top_row, back_label, rules_back)
+	set_fs(back_btn, 21)
+	var sb := settings_button(top_row, "rules")
+	if sb != null: sb.custom_minimum_size = Vector2(112, 50)
 	var head := HBoxContainer.new()
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(head)
@@ -1069,6 +1562,49 @@ func rules_back() -> void:
 		"calibrate": open_calibration(false)
 		"pause": show_pause_menu()
 		_: open_rules_index()
+
+var versus_rules_from := "versus"
+
+func open_versus_rules(from: String = "versus") -> void:
+	finish_qa_run("left")
+	versus_rules_from = from
+	screen = "versus_rules"
+	var land := device_landscape()
+	orient_page(land)
+	page(true, Color("#ffd166"))
+	var v := column()
+	var top_row := HBoxContainer.new()
+	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_theme_constant_override("separation", 10)
+	v.add_child(top_row)
+	var back_btn := button(top_row, tr2("戻る", "Back"), versus_rules_back)
+	back_btn.name = "VersusRulesBack"
+	set_fs(back_btn, 21)
+	var sb := settings_button(top_row, "rules")
+	if sb != null: sb.custom_minimum_size = Vector2(112, 50)
+	var title := label(v, tr2("2人対戦の遊び方・ルール", "2-Player Versus · How to play"), 32 if land else 36)
+	title.add_theme_color_override("font_color", Color("#ffe08a"))
+	var sections := [
+		tr2("準備", "Setup") + "：" + tr2("ホストが「ルームを作成」または「ルームを作成してQRを表示」を押し、相手が「QRを読み取る・コード入力」または「ルームコードで参加」から6文字のルームコード（またはQRの内容）を入力します。", "The host taps Create room (or Create room & show QR). The other player uses Scan QR / enter code or Join with room code and enters the 6-character code (or the QR text)."),
+		tr2("種目選択", "Game choice") + "：" + tr2("2台がつながったら、ホストが全10ゲームから対戦種目を選びます。両者は同じ種目・同じコースで対戦します。", "Once both phones are connected, the host chooses the event from all 10 games. Both play the same game and course."),
+		tr2("準備完了とスタート", "Ready & start") + "：" + tr2("お互いに「準備完了」を押すと、3・2・1のカウントダウンで同時にスタートします。", "When both players tap Ready, a 3-2-1 countdown starts the game on both phones at the same time."),
+		tr2("対戦中の表示", "In-play bar") + "：" + tr2("画面上部の対戦バーに、あなたと相手の進行度（スコア・生存時間・ゴール距離・状態）が表示されます。", "The versus bar at the top shows both players' progress (score, survival time, distance to goal, state)."),
+		tr2("勝敗", "Winner") + "：" + tr2("先にクリアした方、またはスコアが高い方の勝ちです。同点は引き分け。相手が退出した場合は不戦勝になります。", "A cleared run beats an uncleared run; otherwise the higher score wins. Equal scores are a draw. If your opponent leaves, you win by forfeit."),
+		tr2("再戦", "Rematch") + "：" + tr2("リザルト画面で両者が「再戦」を押すと、新しいコースで再戦できます。", "Both players tap Rematch on the result screen to play again on a new course."),
+		tr2("必要なもの", "Requirements") + "：" + tr2("PRO（¥200 買い切り）で解放されます。通信は Supabase Realtime を使用します（同じWi-Fiは不要）。", "Unlocked with PRO (¥200 one-time). Uses Supabase Realtime for connection (no shared Wi-Fi needed)."),
+	]
+	var box := settings_card(v, tr2("ルール", "Rules"), Color("#ffd166"))
+	for line in sections:
+		label(box, line, 20 if land else 21)
+	button(v, tr2("戻る", "Back"), versus_rules_back)
+	if from == "versus":
+		label(v, tr2("PRO（¥200 買い切り）で対戦が解放されます。", "Versus is unlocked with PRO (¥200 one-time)."), 17, true)
+
+func versus_rules_back() -> void:
+	if versus_rules_from == "versus" and is_instance_valid(versus) and pro_owned():
+		open_versus_lobby()
+	else:
+		open_rules_index()
 
 func update_focus() -> void:
 	var now:=app_active and window_focused
@@ -1124,6 +1660,19 @@ func show_result() -> void:
 	var wants_record: bool=eligible and score>float(settings.records.get(selected.id,0.0))
 	var best: bool=settings.record(selected.id,score) if eligible else false
 	sound.cue(settings.values)
+	last_result_score = score
+	last_result_won = stage.success
+	last_result_best = best
+	if versus_active and is_instance_valid(versus) and versus.session != null:
+		versus.last_self_result = {"score": score, "won": stage.success, "time": stage.time}
+		versus.last_award_record = best
+		versus.session.finish_self({"score": score, "won": stage.success, "time": stage.time})
+		if versus.session.phase == "result":
+			versus.show_result()
+		else:
+			screen = "versus_wait"
+			versus.show_wait()
+		return
 	page(true, Color(selected.color))
 	var v := column()
 	var head := HBoxContainer.new()
@@ -1180,8 +1729,17 @@ func show_result() -> void:
 	again.add_theme_stylebox_override("normal", again_style)
 	again.add_theme_stylebox_override("hover", again_style)
 	again.add_theme_stylebox_override("pressed", again_style)
-	again.add_theme_font_size_override("font_size", 25)
+	set_fs(again, 25)
+	var share_row := HBoxContainer.new()
+	share_row.mouse_filter = Control.MOUSE_FILTER_PASS
+	share_row.add_theme_constant_override("separation", 12)
+	v.add_child(share_row)
+	var result_share := button(share_row, tr2("結果をシェア","Share result"), share_result)
+	result_share.name = "ResultShareButton"
+	set_fs(result_share, 21)
 	button(v, tr2("ゲーム選択へ","Game selection"), home)
+	settings_button(v, "result")
+	share_notice_row(v)
 
 func flush_settings() -> void:
 	if not settings_dirty: return
@@ -1222,7 +1780,8 @@ func choices(v: VBoxContainer,key: String,title: String,labels: Array,values: Ar
 	o.item_selected.connect(func(idx: int):
 		settings.values[key]=values[idx]
 		save_settings()
-		if key=="language": open_settings()
+		if key=="text_size": theme.default_font_size = fs(23)
+		if key=="language" or key=="text_size": open_settings(settings_from)
 	)
 	v.add_child(o)
 
@@ -1239,8 +1798,9 @@ func volume(v: VBoxContainer,key: String,title: String) -> void:
 	slider.value_changed.connect(func(value: float): settings.values[key]=value; queue_volume_save())
 	v.add_child(slider)
 
-func open_settings() -> void:
+func open_settings(from: String = "home") -> void:
 	flush_settings()
+	settings_from = from if from != "" else "home"
 	screen="settings"
 	settings_land = device_landscape()
 	orient_page(settings_land)
@@ -1249,6 +1809,18 @@ func open_settings() -> void:
 		build_settings_landscape()
 	else:
 		build_settings_portrait()
+
+func settings_back() -> void:
+	match settings_from:
+		"calibrate":
+			if not selected.is_empty(): open_calibration(false)
+			else: home()
+		"versus":
+			if is_instance_valid(versus): versus.return_from_settings()
+			else: home()
+		"rules", "rules_index": open_rules_index()
+		"privacy": open_privacy("settings")
+		_: home()
 
 func settings_notice(v: Node) -> void:
 	save_notice=label(v,tr2("前回の保存内容から復旧しました。","Recovered the previous saved data.") if settings.recovered else (tr2("設定の保存・読み込みを確認してください。","Please check settings storage.") if settings.last_error!=OK else ""),19,true)
@@ -1275,6 +1847,38 @@ func settings_display(parent: Node, accent: Color) -> void:
 	var view_box := settings_card(parent, tr2("画面","Display"), accent)
 	choices(view_box,"quality",tr2("描画品質（次のゲームから）","Graphics (next run)"),[tr2("自動","Auto"),tr2("低","Low"),tr2("中","Medium"),tr2("高","High")],["auto","low","medium","high"])
 	choices(view_box,"language",tr2("言語","Language"),["日本語","English"],["ja","en"])
+	choices(view_box,"text_size",tr2("文字サイズ","Text size"),[tr2("標準","Standard"),tr2("大","Large"),tr2("特大","Extra large")],["standard","large","xlarge"])
+	toggle(view_box,"effects",tr2("演出（パーティクル）","Effects (particles)"))
+	label(view_box,tr2("OFFにするとパーティクルや派手な演出・揺れを抑え、起動演出もスキップします。","OFF reduces particles, flashy effects and motion, and skips the opening animation."),18,true)
+
+func settings_pro(parent: Node, accent: Color) -> void:
+	var pro_box := settings_card(parent, tr2("PRO（¥200 買い切り）","PRO (¥200 one-time)"), Color("#ffd166"))
+	var owned := pro_owned()
+	var st := label(pro_box, tr2("PRO 購入済み — 残り6ゲームと2人対戦が解放されています", "PRO owned — the other 6 games and 2-player versus are unlocked") if owned else (pro_notice_text if pro_notice_text != "" else tr2("未購入 — 残り6ゲームと2人対戦はPROで解放", "Not purchased — PRO unlocks the other 6 games and 2-player versus")), 20)
+	st.name = "ProStatus"
+	st.add_theme_color_override("font_color", Color("#8af5e4") if owned else Color("#ffe08a"))
+	var buy := button(pro_box, tr2("PROを購入（¥200）","Buy PRO (¥200)"), on_pro_purchase)
+	buy.name = "ProPurchaseButton"
+	buy.disabled = owned
+	set_fs(buy, 21)
+	var restore := button(pro_box, tr2("購入を復元","Restore purchase"), on_pro_restore)
+	restore.name = "ProRestoreButton"
+	set_fs(restore, 20)
+	label(pro_box, tr2("買い切り・追加課金なし。App Store の Apple ID で処理されます。", "One-time purchase, no subscription. Processed by the App Store with your Apple ID."), 18, true)
+
+func settings_support(parent: Node, accent: Color) -> void:
+	var sup_box := settings_card(parent, tr2("サポート・情報","Support & info"), accent)
+	var priv := button(sup_box, tr2("プライバシーポリシー","Privacy Policy"), open_privacy.bind("settings"))
+	priv.name = "PrivacyButton"
+	set_fs(priv, 20)
+	label(sup_box, tr2("お問い合わせ：t.maks.ts@gmail.com","Contact: t.maks.ts@gmail.com"), 19, true)
+	var contact := button(sup_box, "t.maks.ts@gmail.com", contact_action)
+	contact.name = "ContactButton"
+	set_fs(contact, 21)
+	label(sup_box, tr2("タップでメールアドレスをコピーし、メールアプリを開きます。", "Tap to copy the email address and open your mail app."), 17, true)
+	last_contact_notice = label(sup_box, "", 18)
+	last_contact_notice.add_theme_color_override("font_color", Color("#8af5e4"))
+	last_contact_notice.visible = false
 
 func settings_records(parent: Node, accent: Color) -> void:
 	var record_box := settings_card(parent, tr2("最高記録（端末内）","Personal bests (local)"), accent)
@@ -1293,11 +1897,14 @@ func build_settings_portrait() -> void:
 	var v:=column()
 	var title := label(v, tr2("設定","Settings"), 38)
 	title.add_theme_color_override("font_color", ACCENT_PORTRAIT.lightened(0.28))
-	button(v,tr2("戻る","Back"),home)
+	var back := button(v,tr2("戻る","Back"),settings_back)
+	back.name = "SettingsBack"
 	settings_notice(v)
 	settings_sound(v, ACCENT_PORTRAIT)
 	settings_control(v, Color("#ffb469"))
 	settings_display(v, Color("#8ab8ff"))
+	settings_pro(v, Color("#ffd166"))
+	settings_support(v, Color("#8ab8ff"))
 	settings_records(v, ACCENT_PORTRAIT)
 	settings_footer(v)
 
@@ -1306,7 +1913,8 @@ func build_settings_landscape() -> void:
 	var v:=column()
 	var title := label(v, tr2("設定","Settings"), 34)
 	title.add_theme_color_override("font_color", ACCENT_LANDSCAPE.lightened(0.28))
-	button(v,tr2("戻る","Back"),home)
+	var back := button(v,tr2("戻る","Back"),settings_back)
+	back.name = "SettingsBack"
 	settings_notice(v)
 	var cols := HBoxContainer.new()
 	cols.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1326,6 +1934,8 @@ func build_settings_landscape() -> void:
 	settings_sound(left, ACCENT_LANDSCAPE)
 	settings_control(left, Color("#ffb469"))
 	settings_display(right, Color("#8ab8ff"))
+	settings_pro(right, Color("#ffd166"))
+	settings_support(right, Color("#8ab8ff"))
 	settings_records(right, ACCENT_LANDSCAPE)
 	settings_footer(v)
 

@@ -50,6 +50,7 @@ var cache := {}
 var materials := {}
 var base_color := Color("#81d3c7")
 var last_tilt := Vector2.ZERO
+var effects_enabled := true
 var tower_parts: Array[Node3D] = []
 const DURATION := 35.0
 const MAZE_GOAL_RADIUS := 0.48
@@ -304,6 +305,14 @@ func set_guide_options(is_english: bool, hints_on: bool) -> void:
 	if is_instance_valid(guide3d):
 		guide3d.set_language(is_english)
 		guide3d.set_hints_enabled(hints_on)
+
+# v7: Settings > Effects (particles / flashy extras) ON/OFF.
+func set_effects_enabled(on: bool) -> void:
+	effects_enabled = on
+	if is_instance_valid(balance_visual): balance_visual.set_effects_enabled(on)
+	if is_instance_valid(glide_visual): glide_visual.set_effects_enabled(on)
+	if is_instance_valid(flight_visual): flight_visual.set_effects_enabled(on)
+	if is_instance_valid(maze_visual): maze_visual.set_effects_enabled(on)
 
 func finish(won: bool) -> void:
 	if done:return

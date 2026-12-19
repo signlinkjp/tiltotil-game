@@ -31,6 +31,7 @@ var ball_mesh:MeshInstance3D
 var backdrop:MeshInstance3D
 var goal_sparkles:Array[Dictionary]=[]
 var goal_pos:=Vector3.ZERO
+var effects_enabled:=true
 const CLEAR_DURATION:=0.85
 # v4 hazards: holes and wall-less edges.
 const FALL_DURATION:=0.9
@@ -369,6 +370,7 @@ func build_fx()->void:
 		beads.append({"node":node,"life":0.0,"p":Vector3.ZERO,"v":Vector3.ZERO,"size":0.06})
 
 func spawn(at:Vector3,n:int,strength:float,is_clear:bool)->void:
+	if not effects_enabled:return
 	var made:=0
 	for q in beads:
 		if made>=n:break
@@ -391,6 +393,7 @@ func update_shadow()->void:
 	shadow.visible=ball.position.y>-0.05
 
 func update_fx(dt:float)->void:
+	if not effects_enabled:return
 	for q in beads:
 		q.life=maxf(0,float(q.life)-dt)
 		q.node.visible=float(q.life)>0
@@ -442,3 +445,13 @@ func animate_clear(dt:float)->void:
 func set_active(value:bool)->void:
 	active=value
 	ball.set_running(value)
+
+# v7: Settings > Effects. OFF hides goal sparkles and impact beads.
+func set_effects_enabled(on:bool)->void:
+	effects_enabled=on
+	for sp in goal_sparkles:
+		if is_instance_valid(sp.node): sp.node.visible=on
+	if not on:
+		for q in beads:
+			q.life=0.0
+			if is_instance_valid(q.node): q.node.visible=false
