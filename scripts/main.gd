@@ -19,6 +19,7 @@ const TiltGuide = preload("res://scripts/tilt_guide.gd")
 const TiltIcon = preload("res://scripts/tilt_icon.gd")
 const LiveCoach = preload("res://scripts/live_coach.gd")
 const ProStore = preload("res://scripts/pro_store.gd")
+const InAppStore = preload("res://scripts/inapp_store.gd")
 const VersusController = preload("res://scripts/versus_controller.gd")
 const CatalogRef = preload("res://scripts/catalog.gd")
 const SHARE_URL := "https://signlinkjp.github.io/tiltotil-game/"
@@ -27,6 +28,7 @@ const CONTACT_EMAIL := "t.maks.ts@gmail.com"
 var live_coach:=LiveCoach.new()
 var settings = Settings.new()
 var pro_store: RefCounted
+var ios_inapp_store: Node
 var versus: RefCounted
 var versus_active := false
 var versus_bar: PanelContainer
@@ -108,6 +110,7 @@ func _ready() -> void:
 	ui = CanvasLayer.new()
 	add_child(ui)
 	make_theme()
+	setup_ios_inapp_store()
 	pro_store = ProStore.new(settings)
 	versus = VersusController.new(self)
 	if desktop:get_tree().auto_accept_quit=false
@@ -116,6 +119,18 @@ func _ready() -> void:
 	# v7 T-set opening: shown at launch; skipped when Effects are OFF.
 	if bool(settings.values.get("effects", true)): show_opening()
 	else: home()
+
+# iOS builds embed a StoreKit 2 bridge (tools/ios_storekit/TiltotilStoreKit.swift);
+# register it as the `InAppStore` singleton so pro_store.gd reaches Apple StoreKit.
+func setup_ios_inapp_store() -> void:
+	if not (OS.has_feature("ios") or OS.get_name() == "iOS"):
+		return
+	if Engine.has_singleton("InAppStore"):
+		return
+	ios_inapp_store = InAppStore.new()
+	ios_inapp_store.name = "InAppStore"
+	add_child(ios_inapp_store)
+	Engine.register_singleton("InAppStore", ios_inapp_store)
 
 func text_scale() -> float:
 	match String(settings.values.get("text_size", "standard")):

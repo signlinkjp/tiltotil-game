@@ -69,7 +69,7 @@ class NativeStoreKitBackend extends RefCounted:
 		# Godot's iOS plugin returns an Error code (OK = request sent).
 		if err is int and int(err) != OK:
 			pending_kind = ""
-			return "failed"
+			return "unavailable" if int(err) == ERR_UNAVAILABLE else "failed"
 		return "pending"
 	func restore(product_id: String) -> String:
 		if store == null:
@@ -78,20 +78,32 @@ class NativeStoreKitBackend extends RefCounted:
 		var err: Variant = store.call("restore_purchases")
 		if err is int and int(err) != OK:
 			pending_kind = ""
-			return "failed"
+			return "unavailable" if int(err) == ERR_UNAVAILABLE else "failed"
 		return "pending"
 	func _on_purchase_completed(product_id: String, _receipt: String) -> void:
+		var matches := product_id == "jp.signlink.Tiltotil.pro" or product_id == ""
 		if pending_kind != "purchase":
+			# A deferred purchase (Ask to Buy / SCA) approved later arrives as an unsolicited update.
+			if pending_kind == "" and matches and owner != null and is_instance_valid(owner) and bool(owner.is_pending()):
+				owner.complete_purchase(true)
 			return
 		pending_kind = ""
 		if owner != null and is_instance_valid(owner):
-			owner.complete_purchase(product_id == "jp.signlink.Tiltotil.pro" or product_id == "")
+			owner.complete_purchase(matches)
 	func _on_purchase_error(_product_id: String, code: int) -> void:
 		if pending_kind != "purchase":
 			return
 		pending_kind = ""
 		if owner != null and is_instance_valid(owner):
-			owner.complete_purchase(false, "cancelled" if code == 2 else "store_error")
+			var reason := "store_error"
+			match code:
+				2:
+					reason = "cancelled"
+				3:
+					reason = "product_not_found"
+				5:
+					reason = "awaiting"
+			owner.complete_purchase(false, reason)
 	func _on_restore_completed(products: Array) -> void:
 		if pending_kind != "restore":
 			return
@@ -140,6 +152,9 @@ func owns() -> bool:
 func is_busy() -> bool:
 	return state == S_PURCHASING or state == S_RESTORING
 
+func is_pending() -> bool:
+	return state == S_PENDING
+
 func state_name() -> String:
 	return state
 
@@ -163,7 +178,7 @@ func purchase() -> String:
 	return _apply_purchase_result(r)
 
 func complete_purchase(ok: bool, reason: String = "store_error") -> String:
-	if state != S_PURCHASING:
+	if state != S_PURCHASING and state != S_PENDING:
 		return state
 	return _apply_purchase_result("ok" if ok else reason)
 
@@ -182,6 +197,12 @@ func _apply_purchase_result(r: String) -> String:
 			last_error = "cancelled"
 		"pending":
 			state = S_PURCHASING
+		"awaiting":
+			state = S_PENDING
+			last_error = "awaiting"
+		"product_not_found":
+			state = S_FAILED
+			last_error = "product_not_found"
 		"unavailable":
 			state = S_UNAVAILABLE
 			last_error = "store_unavailable"
@@ -270,9 +291,13 @@ func status_text(lang: Variant) -> String:
 			return I18n.t("購入をキャンセルしました。", "Purchase cancelled.", code)
 		S_NOT_FOUND:
 			return I18n.t("復元できる購入が見つかりませんでした。", "No previous purchase found.", code)
+		S_PENDING:
+			return I18n.t("購入の完了待ちです。完了すると解放されます。", "Purchase pending. PRO unlocks once it completes.", code)
 		S_UNAVAILABLE:
 			return I18n.t("ストアに接続できません。時間をおいて再度お試しください。", "Store unavailable. Please try again later.", code)
 		S_FAILED:
+			if last_error == "product_not_found":
+				return I18n.t("ストアから情報を取得できませんでした。時間をおいて再度お試しください。", "The App Store product is not ready yet. Please try again later.", code)
 			return I18n.t("処理に失敗しました。もう一度お試しください。", "Something went wrong. Please try again.", code)
 		_:
 			return I18n.t("未購入", "Not purchased", code)

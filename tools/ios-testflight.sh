@@ -75,6 +75,37 @@ XCODE_PROJECT="$OUT/$PROJECT"
 XCODE_SCHEME="${PROJECT%.xcodeproj}"
 echo "project=$XCODE_PROJECT scheme=$XCODE_SCHEME"
 
+step "Embed the StoreKit InAppStore bridge"
+# Permanent fix for "PROモードができない": the Godot iOS template ships no StoreKit
+# plugin, so scripts/inapp_store.gd (registered as the InAppStore singleton on iOS)
+# talks to a Swift StoreKit 2 helper through JSON files in user:// (Documents).
+# dummy.swift and dummy.cpp are already compiled by the generated Xcode project, so
+# the exported copies are replaced in the build output only (no repo/template edit).
+STOREKIT_SWIFT="tools/ios_storekit/TiltotilStoreKit.swift"
+test -f "$STOREKIT_SWIFT"
+test -f "$OUT/TILTOTIL/dummy.swift"
+test -f "$OUT/TILTOTIL/dummy.cpp"
+cp "$STOREKIT_SWIFT" "$OUT/TILTOTIL/dummy.swift"
+python3 - "$OUT/TILTOTIL/dummy.cpp" <<'PYEOF'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+if "tiltotil_storekit_boot" not in text:
+    marker = "// Godot Plugins\n"
+    old = "void godot_apple_embedded_plugins_initialize() {\n}"
+    new = ("void godot_apple_embedded_plugins_initialize() {\n"
+           "\ttiltotil_storekit_boot();\n"
+           "}")
+    if marker not in text or old not in text:
+        raise SystemExit("dummy.cpp: plugin init hook not found (Godot template changed?)")
+    text = text.replace(marker, marker + "extern \"C\" void tiltotil_storekit_boot(void);\n", 1)
+    text = text.replace(old, new, 1)
+    open(path, "w", encoding="utf-8").write(text)
+print("StoreKit bridge embedded: dummy.swift + dummy.cpp boot hook")
+PYEOF
+grep -q 'tiltotil_storekit_boot' "$OUT/TILTOTIL/dummy.cpp"
+grep -q 'import StoreKit' "$OUT/TILTOTIL/dummy.swift"
+
 if [ "$SIGNING" != "none" ]; then
   step "Write the App Store Connect key"
   : "${APP_STORE_CONNECT_PRIVATE_KEY:?APP_STORE_CONNECT_PRIVATE_KEY secret is not set}"
