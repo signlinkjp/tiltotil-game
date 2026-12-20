@@ -192,6 +192,35 @@
     #slotsModal .slotRow{padding:5px 7px;gap:3px}
     #slotsModal .slotRow .btn{min-height:30px;font-size:11px}
   }
+  /* ===== 📦 迷路PRO：実装用データ＆コード出力モーダル ===== */
+  #mazeExportModal{z-index:47}
+  #mazeExportModal .modalCard{max-width:420px;max-height:90vh;display:flex;flex-direction:column;padding:14px 14px 12px;overflow:hidden}
+  #mazeExportHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex:0 0 auto}
+  #mazeExportHead h3{margin:0;font-size:14px;line-height:1.35;min-width:0}
+  #mazeExportHead .btn{width:auto;margin-top:0;min-height:34px;padding:5px 10px;font-size:12px;flex:0 0 auto}
+  #mazeExportMeta{flex:0 0 auto;font-size:11px;color:#9fb9c6;margin:0 0 7px;line-height:1.45}
+  #mazeExportTabs{flex:0 0 auto;display:flex;gap:4px;margin-bottom:8px}
+  #mazeExportTabs .tab{flex:1;min-width:0;min-height:38px;padding:6px 2px;border-radius:11px;border:1px solid rgba(120,220,235,.35);background:rgba(8,22,34,.82);color:#cfeef7;font-family:inherit;font-size:11.5px;font-weight:800;white-space:nowrap}
+  #mazeExportTabs .tab.on{background:linear-gradient(180deg,#1aa58f,#0d6f63);border-color:#8df5e4;color:#fff;box-shadow:0 2px 8px rgba(30,200,170,.35)}
+  #mazeExportTabs .tab:active{transform:scale(.97)}
+  #mazeExportCode{flex:1 1 auto;min-height:170px;margin:0 0 8px;padding:10px;border:1px solid rgba(120,220,235,.3);border-radius:12px;background:rgba(4,12,20,.9);color:#d6eef5;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.5;white-space:pre;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;
+    -webkit-user-select:text;user-select:text;text-align:left;tab-size:2}
+  #btnMazeExportCopy{flex:0 0 auto;width:100%;margin:0;min-height:44px;font-size:14px;font-weight:900}
+  #mazeExportStatus{flex:0 0 auto;min-height:16px;margin:5px 0 0;font-size:11.5px;font-weight:800;color:#9fe8dc;text-align:center;line-height:1.4}
+  #mazeExportHint{flex:0 0 auto;font-size:10.5px;color:#9fb9c6;margin:4px 0 0;line-height:1.45}
+  @media (orientation:landscape) and (max-height:480px){
+    #mazeExportModal .modalCard{max-width:620px;padding:8px 12px 8px}
+    #mazeExportHead{margin-bottom:4px}
+    #mazeExportHead h3{font-size:12.5px}
+    #mazeExportHead .btn{min-height:28px;padding:4px 8px;font-size:11px}
+    #mazeExportMeta{margin-bottom:4px;font-size:10px}
+    #mazeExportTabs{margin-bottom:5px}
+    #mazeExportTabs .tab{min-height:30px;font-size:10.5px;padding:4px 2px}
+    #mazeExportCode{min-height:80px;font-size:10.5px;padding:7px 8px;margin-bottom:5px}
+    #btnMazeExportCopy{min-height:34px;font-size:12.5px}
+    #mazeExportHint{display:none}
+  }
   /* ===== 🪵 丸太ページ（docs/log-tuner から統合。CSSは #lgPage 配下にスコープ） ===== */
 #lgPage{position:fixed;inset:0;margin:0;overflow:hidden;background:#08121c;color:#e9f7fb;
     font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
@@ -461,6 +490,25 @@
     </details>
     <p class="legalLine">運営：T-maks Games ／ <a href="tokushoho.html" id="linkTokushohoPro" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p>
     <button class="btn" id="btnProClose" type="button">閉じる</button>
+  </div>
+</div>
+<div id="mazeExportModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="mazeExportTitle">
+  <div class="modalCard">
+    <div id="mazeExportHead">
+      <h3 id="mazeExportTitle">📦 実装用データ＆コード出力（PRO）</h3>
+      <button class="btn" id="btnMazeExportClose" type="button">✕ 閉じる</button>
+    </div>
+    <p id="mazeExportMeta"></p>
+    <div id="mazeExportTabs" role="tablist" aria-label="出力形式の切替">
+      <button class="tab on" id="mazeExportTabJson" data-tab="json" role="tab" aria-selected="true" type="button">数値/JSON</button>
+      <button class="tab" id="mazeExportTabGodot" data-tab="godot" role="tab" aria-selected="false" type="button">Godot</button>
+      <button class="tab" id="mazeExportTabUnity" data-tab="unity" role="tab" aria-selected="false" type="button">Unity</button>
+      <button class="tab" id="mazeExportTabWeb" data-tab="web" role="tab" aria-selected="false" type="button">Web JS</button>
+    </div>
+    <pre id="mazeExportCode"></pre>
+    <button class="btn primary" id="btnMazeExportCopy" type="button">📋 コピー</button>
+    <p id="mazeExportStatus" role="status" aria-live="polite"></p>
+    <p id="mazeExportHint">現在の調整値とコース設定をそのまま反映しています。タブを切り替えて「📋 コピー」で貼り付けできます。</p>
   </div>
 </div>
 <div id="lgPage" hidden>
@@ -1565,27 +1613,37 @@ function applyAxis(axis,t){
   }
   presetName=matchPreset();
 }
+function panelUsesPrecise(){ return isPro(); } // ?dev=1 の開発者モード、または PRO 解放済み（?pro_unlock / 招待コード / 購入）
 function buildPanel(){
   const pres=document.getElementById("presets");
   for(const key in PRESETS){
     const b=document.createElement("button"); b.className="btn"; b.textContent=PRESETS[key].label; b.dataset.preset=key;
     b.onclick=()=>applyPreset(key); pres.appendChild(b);
   }
+  buildSliderRows();
+}
+function buildSliderRows(){
   const sliders=document.getElementById("sliders");
-  if(devMode){
-    // 開発者モード（?dev=1）：従来の正確なパラメータ名・数値スライダー
+  sliders.innerHTML="";
+  for(const k in sliderEls) delete sliderEls[k];
+  for(const k in coarseEls) delete coarseEls[k];
+  if(panelUsesPrecise()){
+    // 実数値スライダー（?dev=1 の開発者モード / PRO 解放済み）：従来の正確なパラメータ名・数値
     for(const sdef of SLIDERS){
       const row=document.createElement("div"); row.className="row";
       const nm=document.createElement("span"); nm.className="nm"; nm.textContent=sdef.label;
       const val=document.createElement("span"); val.className="val";
       const inp=document.createElement("input"); inp.type="range"; inp.min=sdef.min; inp.max=sdef.max; inp.step=sdef.step; inp.value=P[sdef.k];
+      inp.setAttribute("aria-label", sdef.label);
       inp.oninput=()=>{ P[sdef.k]=parseFloat(inp.value); presetName=matchPreset(); refreshPanel(); };
       row.appendChild(nm); row.appendChild(val); row.appendChild(inp); sliders.appendChild(row);
       sliderEls[sdef.k]={val,inp,sdef};
     }
-    document.getElementById("panelNote").textContent="※ 開発者モード（?dev=1）：数値は『TILTOTIL!!』の重力迷路と同じ変数名です。「📋 数値をコピー」で今の値をコピーできます。";
+    document.getElementById("panelNote").textContent = devMode
+      ? "※ 開発者モード（?dev=1）：数値は『TILTOTIL!!』の重力迷路と同じ変数名です。「📋 数値をコピー」で今の値をコピーできます。"
+      : "※ ⭐ PRO 解放中：数値は『TILTOTIL!!』の重力迷路と同じ変数名です。「📋 数値をコピー」または「📦 実装用データ＆コード出力（PRO）」から書き出せます。";
   } else {
-    // 通常表示：大雑把な言葉＋バー表現だけ（正確な変数名・数値は出さない）
+    // 無料表示：大雑把な言葉＋バー表現だけ（正確な変数名・数値は出さない）
     for(const axis of COARSE_AXES){
       const row=document.createElement("div"); row.className="row";
       const nm=document.createElement("span"); nm.className="nm"; nm.textContent=axis.label;
@@ -1599,9 +1657,10 @@ function buildPanel(){
     document.getElementById("panelNote").textContent="※ 言葉とバーの位置で、転がり方の印象をざっくり調整できます。正確な数値・実装コードの書き出しは PRO 機能です。";
   }
   refreshPanel();
+  updateProButtonsVisibility();
 }
 function refreshPanel(){
-  if(devMode){
+  if(panelUsesPrecise()){
     for(const k in sliderEls){ const e=sliderEls[k]; e.inp.value=P[k]; e.val.textContent=e.sdef.fmt(P[k]); }
   } else {
     for(const key in coarseEls){ const e=coarseEls[key]; const t=axisT(e.axis); e.inp.value=Math.round(t*100); e.val.textContent=coarseWord(e.axis,t); }
@@ -1621,6 +1680,7 @@ function paramsText(){
     "\n# そのまま渡せるJSON: "+JSON.stringify(Object.fromEntries(order.map(k=>[k,P[k]])));
 }
 async function copyParams(){
+  if(!isPro()){ openProModal(); return; }
   const txt=paramsText();
   let ok=false;
   try{ if(navigator.clipboard&&navigator.clipboard.writeText){ await navigator.clipboard.writeText(txt); ok=true; } }catch(e){}
@@ -1630,14 +1690,312 @@ async function copyParams(){
   }
   toast(ok?"コピーしました！チャットに貼って送ってください":"コピーに失敗しました。下の値をお使いください\n"+txt);
 }
+/* ------------------------- PRO：実装用データ＆コード出力（迷路） ------------------------- */
+const MZ_EXPORT_KEYS=["TILT_LIMIT_DEG","sensitivity","MAX_ANGLE","MAX_SPEED","ROLL_RESIST","tilt_response","linear_damp","angular_damp","friction","bounce"];
+let mazeExportTab="json";
+function mazePresetLabel(){ return (presetName!=="custom" && PRESETS[presetName]) ? PRESETS[presetName].label : "カスタム"; }
+function mazeExportCourseJson(){ return JSON.stringify(cloneCourse(custom)); }
+function mazeExportJsonText(){
+  const course=cloneCourse(custom);
+  const params={}; for(const k of MZ_EXPORT_KEYS) params[k]=P[k];
+  const lines=["TILTOTIL!! 重力迷路 調整値（"+mazePresetLabel()+"）"];
+  for(const k of MZ_EXPORT_KEYS) lines.push(k+"="+P[k]);
+  lines.push("");
+  lines.push("# 現在のコース設定JSON（openings=各セルの開通ビット 1=N,2=E,4=S,8=W / cliffs=外周の抜ける壁 26bit / holes=落とし穴）");
+  lines.push(JSON.stringify({ preset:presetName, params, course }, null, 2));
+  return lines.join("\n");
+}
+function mazeExportGodotText(){
+  const v=P, c=mazeExportCourseJson();
+  return `# TILTOTIL!! 重力迷路 — 実装スニペット（Godot 4 / GDScript）
+# preset: ${mazePresetLabel()} ／ maze-tuner の現在の調整値をそのまま反映
+
+# ▼ scripts/motion.gd（迷路プロファイル）
+const MAZE_TILT_LIMIT_DEG := ${v.TILT_LIMIT_DEG}
+const MAZE_SENSITIVITY := ${v.sensitivity}
+
+# ▼ scripts/maze_ball.gd（転がる玉 RigidBody3D）
+const G := 9.81
+const MAX_ANGLE := ${v.MAX_ANGLE}
+const MAX_SPEED := ${v.MAX_SPEED}
+const ROLL_RESIST := ${v.ROLL_RESIST}
+const TILT_RESPONSE := ${v.tilt_response}
+
+func configure(radius: float) -> void:
+  mass = 0.82
+  gravity_scale = 1.0
+  linear_damp = ${v.linear_damp}
+  angular_damp = ${v.angular_damp}
+  linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+  angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+  continuous_cd = true
+  contact_monitor = true
+  max_contacts_reported = 8
+  can_sleep = false
+  freeze = true
+  var pm := PhysicsMaterial.new()
+  pm.friction = ${v.friction}
+  pm.bounce = ${v.bounce}
+  physics_material_override = pm
+  var shape := CollisionShape3D.new()
+  var sphere := SphereShape3D.new()
+  sphere.radius = radius
+  shape.shape = sphere
+  add_child(shape)
+
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+  if not active or falling:
+    return
+  var dt := state.step
+  tilt = tilt.lerp(requested_tilt, 1.0 - exp(-TILT_RESPONSE * dt))
+  var magnitude := tilt.length()
+  var angle := MAX_ANGLE * magnitude
+  var horizontal := Vector2.ZERO
+  if magnitude > 0.0001:
+    horizontal = tilt / magnitude * G * sin(angle)
+  var drive := Vector3(horizontal.x, G * (1.0 - cos(angle)), horizontal.y)
+  var vel := state.linear_velocity
+  var flat := Vector2(vel.x, vel.z)
+  var rolling_speed := flat.length()
+  if grounded and rolling_speed > 0.005:
+    var resist := minf(ROLL_RESIST, rolling_speed / maxf(0.001, dt))
+    var f := flat.normalized() * resist
+    drive.x -= f.x
+    drive.z -= f.y
+  state.apply_central_force(drive * mass)
+  if rolling_speed > MAX_SPEED:
+    var cap := flat.limit_length(MAX_SPEED)
+    state.linear_velocity = Vector3(cap.x, vel.y, cap.y)
+
+# ▼ 現在のコース設定JSON（openings / cliffs / holes）
+const COURSE_JSON := "${c.replace(/"/g, '\\"')}"
+`;
+}
+function mazeExportUnityText(){
+  const v=P, c=mazeExportCourseJson();
+  return `// TILTOTIL!! 重力迷路 — 実装スニペット（Unity / C#）
+// preset: ${mazePresetLabel()} ／ maze-tuner の現在の調整値をそのまま反映
+
+using UnityEngine;
+
+public class TiltotilMazeBall : MonoBehaviour
+{
+    // motion.gd（迷路プロファイル）
+    public const float TiltLimitDeg = ${v.TILT_LIMIT_DEG}f;
+    public const float Sensitivity = ${v.sensitivity}f;
+
+    // maze_ball.gd（転がる玉 RigidBody3D）
+    public const float G = 9.81f;
+    public const float MaxAngle = ${v.MAX_ANGLE}f;        // rad
+    public const float MaxSpeed = ${v.MAX_SPEED}f;        // m/s
+    public const float RollResist = ${v.ROLL_RESIST}f;
+    public const float TiltResponse = ${v.tilt_response}f;  // /s
+    public const float LinearDamp = ${v.linear_damp}f;
+    public const float AngularDamp = ${v.angular_damp}f;
+    public const float Friction = ${v.friction}f;
+    public const float Bounce = ${v.bounce}f;
+
+    public Vector2 requestedTilt;   // -1..1（motion.gd の出力: (norm * sensitivity).limit_length(1)）
+    public bool grounded;
+    public bool active = true, falling = false;
+
+    Vector2 tilt;
+    Rigidbody rb;
+
+    void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+        rb.mass = 0.82f;
+        rb.useGravity = false;            // 重力は drive で置き換える
+        rb.linearDamping = LinearDamp;    // 旧Unity: rb.drag
+        rb.angularDamping = AngularDamp;  // 旧Unity: rb.angularDrag
+        rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+        var pm = new PhysicMaterial { dynamicFriction = Friction, staticFriction = Friction, bounciness = Bounce };
+        GetComponent<Collider>().material = pm;
+    }
+
+    void FixedUpdate()
+    {
+        if (!active || falling) return;
+        float dt = Time.fixedDeltaTime;
+        // tilt = tilt.lerp(req, 1 - exp(-tilt_response * dt))
+        tilt = Vector2.Lerp(tilt, Vector2.ClampMagnitude(requestedTilt, 1f), 1f - Mathf.Exp(-TiltResponse * dt));
+        float magnitude = tilt.magnitude;
+        float angle = MaxAngle * magnitude;
+        Vector2 horizontal = magnitude > 0.0001f ? tilt / magnitude * G * Mathf.Sin(angle) : Vector2.zero;
+        Vector3 drive = new Vector3(horizontal.x, G * (1f - Mathf.Cos(angle)), horizontal.y);
+        Vector3 vel = rb.linearVelocity;  // 旧Unity: rb.velocity
+        Vector2 flat = new Vector2(vel.x, vel.z);
+        float rollingSpeed = flat.magnitude;
+        if (grounded && rollingSpeed > 0.005f)
+        {
+            float resist = Mathf.Min(RollResist, rollingSpeed / Mathf.Max(0.001f, dt));
+            Vector2 f = flat.normalized * resist;
+            drive.x -= f.x; drive.z -= f.y;
+        }
+        rb.AddForce(drive * rb.mass, ForceMode.Force);
+        if (rollingSpeed > MaxSpeed)
+        {
+            Vector2 cap = Vector2.ClampMagnitude(flat, MaxSpeed);
+            rb.linearVelocity = new Vector3(cap.x, vel.y, cap.y);
+        }
+    }
+
+    // 現在のコース設定JSON（openings / cliffs / holes）
+    public const string CourseJson = ${JSON.stringify(c)};
+}
+`;
+}
+function mazeExportWebText(){
+  const v=P, c=mazeExportCourseJson();
+  return `// TILTOTIL!! 重力迷路 — 実装スニペット（Web / JavaScript）
+// preset: ${mazePresetLabel()} ／ maze-tuner の現在の調整値をそのまま反映
+
+const TILT = {
+  TILT_LIMIT_DEG: ${v.TILT_LIMIT_DEG},
+  sensitivity: ${v.sensitivity},
+  MAX_ANGLE: ${v.MAX_ANGLE},
+  MAX_SPEED: ${v.MAX_SPEED},
+  ROLL_RESIST: ${v.ROLL_RESIST},
+  tilt_response: ${v.tilt_response},
+  linear_damp: ${v.linear_damp},
+  angular_damp: ${v.angular_damp},
+  friction: ${v.friction},
+  bounce: ${v.bounce},
+};
+
+// 現在のコース設定（openings / cliffs / holes）
+const COURSE = ${c};
+
+const G = 9.81;
+
+// ジャイロ角度(rad) → 正規化入力 -1..1（motion.gd）
+function normalizeTilt(ax, ay, TILT) {
+  const limit = TILT.TILT_LIMIT_DEG * Math.PI / 180;
+  const gain = Math.max(0.6, Math.min(1.5, TILT.sensitivity));
+  let nx = ax / limit * gain, ny = ay / limit * gain;
+  const l = Math.hypot(nx, ny);
+  if (l > 1) { nx /= l; ny /= l; }
+  return { x: nx, y: ny };
+}
+
+// 1ステップ分の物理（maze_ball.gd の移植）
+function stepMazeBall(dt, req, state) {
+  // 傾き応答
+  const k = 1 - Math.exp(-TILT.tilt_response * dt);
+  state.tiltX += (req.x - state.tiltX) * k;
+  state.tiltZ += (req.y - state.tiltZ) * k;
+  let mag = Math.hypot(state.tiltX, state.tiltZ);
+  if (mag > 1) { state.tiltX /= mag; state.tiltZ /= mag; mag = 1; }
+  const angle = TILT.MAX_ANGLE * mag;
+
+  // 転がる球：(5/7)g·sinθ（静止摩擦が足りなければ滑る）
+  let ax = 0, az = 0;
+  if (mag > 1e-4) {
+    const sinA = Math.sin(angle), cosA = Math.cos(angle);
+    const a0 = G * sinA, nf = G * cosA;
+    const aDrive = TILT.friction * nf >= (2 / 7) * a0 ? (5 / 7) * a0 : a0 - TILT.friction * nf;
+    ax = state.tiltX / mag * aDrive;
+    az = state.tiltZ / mag * aDrive;
+  }
+
+  // 転がり抵抗・空気抵抗・最高速度
+  const speed = Math.hypot(state.vx, state.vz);
+  if (speed > 0.005) {
+    const r = Math.min(TILT.ROLL_RESIST, speed / dt);
+    ax -= state.vx / speed * r;
+    az -= state.vz / speed * r;
+  }
+  state.vx += ax * dt; state.vz += az * dt;
+  const df = Math.exp(-TILT.linear_damp * dt);
+  state.vx *= df; state.vz *= df;
+  const sp = Math.hypot(state.vx, state.vz);
+  if (sp > TILT.MAX_SPEED) { state.vx *= TILT.MAX_SPEED / sp; state.vz *= TILT.MAX_SPEED / sp; }
+
+  state.x += state.vx * dt; state.z += state.vz * dt;
+  return state;
+}
+
+// 壁との反射（法線方向に (1 + bounce) で反発。angular_damp は見た目の回転減衰に使用）
+function bounceOnWall(v, nx, nz, TILT) {
+  const vn = v.vx * nx + v.vz * nz;
+  if (vn < 0) { v.vx -= (1 + TILT.bounce) * vn * nx; v.vz -= (1 + TILT.bounce) * vn * nz; }
+}
+
+// 初期状態: const state = { x: 0, z: 0, vx: 0, vz: 0, tiltX: 0, tiltZ: 0 };
+`;
+}
+function mazeExportTexts(){
+  return { json:mazeExportJsonText(), godot:mazeExportGodotText(), unity:mazeExportUnityText(), web:mazeExportWebText() };
+}
+function mazeExportCurrentLabel(){
+  const map={json:"数値/JSON",godot:"Godot (GDScript)",unity:"Unity (C#)",web:"Web (JS)"};
+  return map[mazeExportTab]||"数値/JSON";
+}
+function mazeExportRender(){
+  document.querySelectorAll("#mazeExportTabs .tab").forEach(b=>{
+    const on=b.dataset.tab===mazeExportTab;
+    b.classList.toggle("on",on); b.setAttribute("aria-selected",on?"true":"false");
+  });
+  const texts=mazeExportTexts();
+  document.getElementById("mazeExportCode").textContent=texts[mazeExportTab]||texts.json;
+  const meta=document.getElementById("mazeExportMeta");
+  const cliffs=(custom&&custom.cliffs)?custom.cliffs.reduce((a,b)=>a+(b?1:0),0):0;
+  const holes=(custom&&custom.holes)?custom.holes.length:0;
+  meta.textContent="現在の設定："+mazePresetLabel()+" ／ 落とし穴 "+holes+"個 ／ 崖 "+cliffs+"箇所 ／ コース "+(custom&&custom.seed?("seed="+custom.seed):"カスタム")+" の値をそのまま反映";
+  const st=document.getElementById("mazeExportStatus"); if(st) st.textContent="";
+}
+function openMazeExport(){
+  if(!isPro()){ openProModal(); return; }
+  mazeExportTab="json";
+  const code=document.getElementById("mazeExportCode"); if(code) code.scrollTop=0;
+  mazeExportRender();
+  const modal=document.getElementById("mazeExportModal"); if(modal) modal.classList.add("show");
+}
+function closeMazeExport(){
+  const modal=document.getElementById("mazeExportModal"); if(modal) modal.classList.remove("show");
+  const st=document.getElementById("mazeExportStatus"); if(st) st.textContent="";
+}
+async function mazeExportCopy(){
+  if(!isPro()){ openProModal(); closeMazeExport(); return; }
+  const code=document.getElementById("mazeExportCode");
+  const txt=(code&&code.textContent)||"";
+  let ok=false;
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ await navigator.clipboard.writeText(txt); ok=true; } }catch(e){}
+  if(!ok){
+    try{ const ta=document.createElement("textarea"); ta.value=txt; ta.style.position="fixed"; ta.style.left="-9999px"; ta.style.top="0"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.focus(); ta.select(); ok=document.execCommand("copy"); document.body.removeChild(ta); }catch(e){}
+  }
+  const st=document.getElementById("mazeExportStatus");
+  const label=mazeExportCurrentLabel();
+  if(ok){ if(st) st.textContent="✅「"+label+"」をコピーしました！"; toast("📋 コピーしました！"); clearTimeout(mazeExportCopy._t); mazeExportCopy._t=setTimeout(()=>{ if(st) st.textContent=""; },2600); }
+  else { if(st) st.textContent="⚠️ 自動コピーに失敗しました。コード欄を長押しでコピーしてください"; toast("コピーに失敗しました"); }
+}
+function bindMazeExport(){
+  const modal=document.getElementById("mazeExportModal");
+  if(!modal) return;
+  document.getElementById("btnMazeExportClose").onclick=closeMazeExport;
+  modal.onclick=(e)=>{ if(e.target===e.currentTarget) closeMazeExport(); };
+  document.querySelectorAll("#mazeExportTabs .tab").forEach(b=>{
+    b.onclick=()=>{ mazeExportTab=b.dataset.tab; const code=document.getElementById("mazeExportCode"); if(code) code.scrollTop=0; mazeExportRender(); };
+  });
+  document.getElementById("btnMazeExportCopy").onclick=mazeExportCopy;
+}
+function updateProButtonsVisibility(){
+  const pro=isPro();
+  const bCopy=document.getElementById("btnCopy");
+  if(bCopy) bCopy.style.display = pro ? "" : "none"; // 無料時は非表示（PRO案内は📦ボタンから）
+  const bPro=document.getElementById("btnPro");
+  if(bPro) bPro.style.display = ""; // 無料時=PRO案内モーダル / PRO解放時=実装用データ出力モーダル
+  try{ updateProToolsVisibility(); }catch(e){}
+}
 function bindButtons(){
   document.getElementById("btnGyro").onclick=enableGyro;
   document.getElementById("btnRecal").onclick=recalibrateGyro;
   document.getElementById("btnRestart").onclick=()=>{ resetBall(); banner("",0); toast("やり直し"); };
-  document.getElementById("btnCopy").onclick=copyParams;
-  document.getElementById("btnPro").onclick=()=>openProModal();
-  document.getElementById("btnCopy").style.display = devMode ? "" : "none";
-  document.getElementById("btnPro").style.display = devMode ? "none" : "";
+  document.getElementById("btnCopy").onclick=()=>{ if(!isPro()){ openProModal(); return; } copyParams(); };
+  document.getElementById("btnPro").onclick=()=>{ if(!isPro()){ openProModal(); return; } openMazeExport(); };
+  updateProButtonsVisibility();
   document.getElementById("btnPanelClose").onclick=()=>setMode("play");
   document.getElementById("btnEditClose").onclick=()=>setMode("play");
   document.getElementById("btnTouch").onclick=()=>{ toast("盤面をドラッグして傾けます（ジョイスティック）"); document.getElementById("btnTouch").classList.add("on"); };
@@ -1661,6 +2019,7 @@ function bindButtons(){
   document.getElementById("btnProRevert").onclick=closeProPreview;
   document.getElementById("btnProGyro").onclick=enableGyro;
   bindProPreviewInput();
+  bindMazeExport();
 }
 
 /* ------------------------- 保存スロット（無料2枠 / PRO無制限） ------------------------- */
@@ -1669,7 +2028,7 @@ const FREE_SLOTS=2;
 function isPro(){ return APP.isPro(); }
 function unlockProLocal(){ APP.unlockLocal(); }
 function applyInviteCode(raw){ return APP.applyInviteCode(raw); }
-APP.onProChange(()=>{ try{ updateSlotUi(); }catch(e){} });
+APP.onProChange(()=>{ try{ updateSlotUi(); }catch(e){} try{ buildSliderRows(); }catch(e){} });
 function loadSlots(){
   try{ const raw=localStorage.getItem(SLOT_KEY); const arr=raw?JSON.parse(raw):[];
     return Array.isArray(arr)?arr.filter(s=>s&&typeof s==="object"&&typeof s.id==="string"):[]; }catch(e){ return []; }
@@ -2104,6 +2463,7 @@ function pauseMaze(){
   outTilt={x:0,y:0}; req={x:0,y:0};
   try{ closeProModal(); }catch(e){}
   try{ closeSlotsModal(); }catch(e){}
+  try{ closeMazeExport(); }catch(e){}
   try{ if(proPreviewOpen) closeProPreview(true); }catch(e){}
 }
 function resumeMaze(){
@@ -2116,7 +2476,8 @@ function resumeMaze(){
 window.__MZ = {
   pause:pauseMaze, resume:resumeMaze, isActive:()=>mazeActive,
   get params(){ return Object.assign({},P); }, get course(){ return custom; }, get mode(){ return mode; },
-  get state(){ return sim.state; }, get time(){ return sim.time; }, get devMode(){ return devMode; }, isPro
+  get state(){ return sim.state; }, get time(){ return sim.time; }, get devMode(){ return devMode; }, isPro,
+  openExport:openMazeExport, closeExport:closeMazeExport, exportTexts:mazeExportTexts, get exportTab(){ return mazeExportTab; }
 };
 </script>
 <script>
