@@ -192,6 +192,70 @@
     #slotsModal .slotRow{padding:5px 7px;gap:3px}
     #slotsModal .slotRow .btn{min-height:30px;font-size:11px}
   }
+  /* ===== ⚽迷路：横画面（低い画面）レイアウト：上段1行HUD＋左レール操作＋右ドロワー（調整／コース編集） ===== */
+  @media (orientation:landscape) and (max-height:480px){
+    #mazePage #ui{padding:calc(env(safe-area-inset-top) + var(--apptabs-h) + 2px) calc(env(safe-area-inset-right) + 6px) calc(env(safe-area-inset-bottom) + 4px) calc(env(safe-area-inset-left) + 6px)}
+    #mazePage #top{flex-direction:row;align-items:center;gap:8px;overflow:hidden;flex:none}
+    #mazePage #brand{font-size:12px;flex:none;gap:5px;white-space:nowrap}
+    #mazePage #brand small{font-size:10px}
+    #mazePage #stats{flex:1 1 auto;min-width:0;gap:4px}
+    #mazePage .pill{padding:3px 8px;font-size:11px}
+    #mazePage #status{font-size:11px}
+    #mazePage #tiltRead{display:none}
+    /* 下部バーを左側の縦レールに集約し、迷路盤面の縦幅を広く使う */
+    #mazePage #bottom{position:fixed;left:calc(env(safe-area-inset-left) + 5px);top:calc(env(safe-area-inset-top) + var(--apptabs-h) + 32px);bottom:calc(env(safe-area-inset-bottom) + 4px);
+      width:min(30vw,176px);display:flex;flex-direction:column;justify-content:flex-end;gap:4px;pointer-events:none;min-height:0}
+    #mazePage #actions{display:grid;grid-template-columns:1fr 1fr;gap:4px;justify-content:stretch}
+    #mazePage #actions .btn{min-height:30px;padding:4px 5px;font-size:10.5px;border-radius:10px;white-space:normal;line-height:1.15}
+    #mazePage #btnPro{grid-column:1 / span 2}
+    #mazePage #modebar{flex-direction:column;gap:3px;padding:4px;border-radius:12px;flex:none}
+    #mazePage #modebar .tab{flex:none;min-height:30px;padding:4px 8px;font-size:11px;border-radius:9px;text-align:left}
+    #mazePage #legalFooter{font-size:9px;gap:0 7px;line-height:1.35;padding-top:0;justify-content:flex-start}
+    #mazePage #legalFooter a{padding:1px 0}
+    /* 調整パネル／コース編集パネルは右側ドロワーにする（盤面は左の空き領域へ自動フィット） */
+    #mazePage #panel.open,#mazePage #editor.open{position:fixed;top:calc(env(safe-area-inset-top) + var(--apptabs-h) + 32px);
+      right:calc(env(safe-area-inset-right) + 5px);bottom:calc(env(safe-area-inset-bottom) + 4px);width:min(46vw,420px);max-height:none!important;
+      z-index:25;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.55);padding:0 8px 8px}
+    #mazePage #panelHead,#mazePage #editorHead{padding:5px 8px;margin:0 -8px 6px;border-radius:15px 15px 0 0}
+    #mazePage #panelHead .btn.close,#mazePage #editorHead .btn.close{min-height:32px;padding:5px 10px;font-size:12px}
+    #mazePage #panelTitle,#mazePage #editorTitle{font-size:11.5px}
+    #mazePage #presets{gap:4px;margin-bottom:5px}
+    #mazePage #presets .btn{min-height:30px;padding:4px 8px;font-size:11px}
+    #mazePage #slotsBar{margin-bottom:5px;gap:4px}
+    #mazePage #slotsBar .btn{min-height:32px;font-size:11.5px}
+    #mazePage .row{padding:3px 2px;gap:1px 8px}
+    #mazePage .row .nm,#mazePage .row .val{font-size:11px}
+    #mazePage .row input[type=range]{height:24px}
+    #mazePage .note{font-size:10px;line-height:1.4;margin-top:4px}
+    #mazePage #editorHint{font-size:10px;margin-bottom:4px}
+    #mazePage #editorTools{gap:4px}
+    #mazePage #editorTools .btn{min-height:30px;padding:4px 4px;font-size:11px;white-space:normal;line-height:1.15}
+    #mazePage #editorInfo{font-size:10px;margin-top:4px}
+    #mazePage #shareOut{font-size:10px;padding:4px 6px;margin-top:4px}
+    /* PRO：データ・画面読込テスト（全画面プレビュー）も横画面でコンパクトに */
+    #mazePage #proPreviewBar{padding:calc(env(safe-area-inset-top) + 3px) 8px 3px}
+    #mazePage #proPreviewName{font-size:11px}
+    #mazePage #proPreviewBar .btn{min-height:30px;padding:4px 8px;font-size:11px}
+    #mazePage #proPreviewHud{right:8px;bottom:calc(env(safe-area-inset-bottom) + 26px);gap:2px}
+    #mazePage #tiltRing{width:92px;height:92px}
+    #mazePage #tiltBall{width:22px;height:22px;margin:-11px}
+    #mazePage #proPreviewRead{font-size:9.5px;padding:2px 7px}
+    #mazePage #proPreviewHint{font-size:9.5px;left:6px;bottom:calc(env(safe-area-inset-bottom) + 4px);max-width:calc(100vw - 130px);padding:3px 7px}
+    #mazePage #proPreviewJson{padding:8px 8px 110px;font-size:11px}
+  }
+  /* 横画面で幅が狭い端末：パネル／編集ドロワーを開いている間は左レールを隠して盤面の幅を確保（丸太ページと同じ考え方） */
+  @media (orientation:landscape) and (max-height:480px) and (max-width:700px){
+    #mazePage.drawerOpen #actions,#mazePage.drawerOpen #modebar,#mazePage.drawerOpen #legalFooter{display:none}
+  }
+  /* 横画面で高さがとても低い端末（568×320など）：左レールをさらにコンパクトに */
+  @media (orientation:landscape) and (max-height:340px){
+    #mazePage #bottom{gap:3px}
+    #mazePage #actions{gap:3px}
+    #mazePage #actions .btn{min-height:26px;padding:3px 4px;font-size:9.5px;border-radius:9px}
+    #mazePage #modebar{gap:2px;padding:3px}
+    #mazePage #modebar .tab{min-height:26px;padding:3px 6px;font-size:10px}
+    #mazePage #legalFooter{font-size:8px;line-height:1.3}
+  }
   /* ===== 📦 迷路PRO：実装用データ＆コード出力モーダル ===== */
   #mazeExportModal{z-index:47}
   #mazeExportModal .modalCard{max-width:420px;max-height:90vh;display:flex;flex-direction:column;padding:14px 14px 12px;overflow:hidden}
@@ -1249,7 +1313,9 @@ const sim={ x:0, z:0, vx:0, vz:0, y:0, vy:0, tiltX:0, tiltZ:0, spinQ:[0,0,0,1], 
 let req={x:0,y:0};          // 入力（正規化済み -1..1, x=右, y=下(手前)）
 let outTilt={x:0,y:0};       // motion 出力
 let gyro={on:false, calibrated:false, samples:0, sum:[0,0,0], neutral:[0,0,1], right:[1,0,0], down:[0,1,0],
-  lastT:0, inDeadzone:true, raw:null, listening:false};
+  target:[0,0], lastT:0, inDeadzone:true, raw:null, listening:false};
+/* 画面の向き判定：CSS の @media (orientation:landscape) and (max-height:480px) と同じ条件 */
+function isMazeLandscape(){ return window.innerWidth > window.innerHeight && window.innerHeight <= 480; }
 let touch={active:false, id:null, sx:0, sy:0, x:0, y:0};
 let mode="play";                 // "play" | "adjust" | "edit"
 const APP = window.__TILT_APP__;
@@ -1276,11 +1342,25 @@ function setStatus(t){ document.getElementById("status").textContent=t; }
 function toast(t){ const el=document.getElementById("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("show"),1500); }
 
 /* ------------------------- 入力：ジャイロ（motion.gd の移植） ------------------------- */
+// 画面の回転角（度）。iOS Safari: window.orientation（+90 = 端末を左に回転 / -90 = 右に回転）。
+// Android Chrome など: screen.orientation.angle（0 / 90 / 180 / 270）。🪵丸太ページの screenAngleDeg() と同じ規則。
+function mazeScreenAngleDeg(){
+  if(typeof window.orientation==="number") return window.orientation;
+  try{ if(typeof screen!=="undefined" && screen.orientation && typeof screen.orientation.angle==="number") return screen.orientation.angle; }catch(e){}
+  return 0;
+}
+// 端末の自然な向きの重力ベクトル [x=端末右, y=端末上, z=端末手前] を、画面の回転角に合わせて
+// 画面座標系 [x=画面右, y=画面上, z=画面手前] へ回転する（横持ち・上下反転でも「画面の右へ傾けたら右」にする補正）。
+function mazeScreenGravity(betaDeg, gammaDeg, angleDeg){
+  const b=betaDeg*Math.PI/180, gm=gammaDeg*Math.PI/180;
+  const gx=Math.cos(b)*Math.sin(gm), gy=-Math.sin(b), gz=-Math.cos(b)*Math.cos(gm);
+  const th=(angleDeg||0)*Math.PI/180, cs=Math.cos(th), sn=Math.sin(th);
+  return [gx*cs-gy*sn, gx*sn+gy*cs, gz];
+}
 function onOrientation(e){
-  if(e.beta===null||e.gamma===null||!isFinite(e.beta)||!isFinite(e.gamma))return;
-  const b=e.beta*Math.PI/180, gm=e.gamma*Math.PI/180;
-  // 重力ベクトル（端末座標: x=画面右, y=画面上, z=画面手前）
-  const g=[Math.cos(b)*Math.sin(gm), -Math.sin(b), -Math.cos(b)*Math.cos(gm)];
+  if(e.beta===null||e.gamma===null||e.beta===undefined||e.gamma===undefined||!isFinite(e.beta)||!isFinite(e.gamma))return;
+  // 重力ベクトルを画面の回転に合わせて画面座標系へ変換（x=画面右, y=画面上, z=画面手前）
+  const g=mazeScreenGravity(e.beta, e.gamma, mazeScreenAngleDeg());
   gyro.raw=[e.beta,e.gamma];
   if(!gyro.calibrated){
     gyro.sum[0]+=g[0]; gyro.sum[1]+=g[1]; gyro.sum[2]+=g[2]; gyro.samples++;
@@ -1288,7 +1368,7 @@ function onOrientation(e){
       gyro.neutral=norm(gyro.sum.slice()); gyro.calibrated=true; gyro.inDeadzone=true;
       const n=gyro.neutral;
       let r=[1-n[0]*n[0], -n[1]*n[0], -n[2]*n[0]]; // screen_right=(1,0,0)
-      if(Math.hypot(r[0],r[1],r[2])<0.15) r=[0,0,-1*0-n[2]*0]; // fallback
+      if(Math.hypot(r[0],r[1],r[2])<0.15){ const dd=-n[2]; r=[-n[0]*dd, -n[1]*dd, -1-n[2]*dd]; } // 端末を縦に立てたときのフォールバック（丸太ページと同式）
       gyro.right=norm(r);
       gyro.down=norm(cross(n, gyro.right));
       setStatus("ジャイロ操作中（傾けてスタート）");
@@ -1309,9 +1389,14 @@ function onOrientation(e){
   const l=Math.hypot(nx,ny); if(l>1){nx/=l;ny/=l;}
   gyro.target=[nx,ny];
 }
+function resetMazeGyroCalibration(msg){
+  gyro.calibrated=false; gyro.samples=0; gyro.sum=[0,0,0]; gyro.neutral=[0,0,1]; gyro.right=[1,0,0]; gyro.down=[0,1,0];
+  gyro.target=[0,0]; gyro.inDeadzone=true; outTilt={x:0,y:0};
+  if(msg && gyro.on) setStatus(msg);
+}
 function recalibrateGyro(){
-  gyro.calibrated=false; gyro.samples=0; gyro.sum=[0,0,0]; outTilt={x:0,y:0};
-  if(gyro.on){ setStatus("静止して基準を調整中…"); } else toast("先に「ジャイロで遊ぶ」をタップ");
+  resetMazeGyroCalibration("静止して基準を調整中…");
+  if(!gyro.on) toast("先に「ジャイロで遊ぶ」をタップ");
 }
 function addMazeGyroListener(){ if(!gyro.on||gyro.listening)return; window.addEventListener("deviceorientation", onOrientation, true); gyro.listening=true; }
 function removeMazeGyroListener(){ if(!gyro.listening)return; window.removeEventListener("deviceorientation", onOrientation, true); gyro.listening=false; }
@@ -1324,12 +1409,22 @@ async function enableGyro(){
     }
     if(!gyro.on){ gyro.on=true; }
     addMazeGyroListener();
-    gyro.calibrated=false; gyro.samples=0; gyro.sum=[0,0,0]; outTilt={x:0,y:0};
+    resetMazeGyroCalibration("静止して基準を調整中…");
     document.getElementById("btnGyro").classList.add("on");
     document.getElementById("btnGyro").textContent="📱 ジャイロ ON";
-    setStatus("静止して基準を調整中…");
   }catch(err){ toast("ジャイロを開始できませんでした: "+err.message); }
 }
+// 画面回転（orientationchange / screen.orientation の change）：横・縦どちらでも基準をその場で取り直す
+function handleMazeScreenRotate(){
+  if(!mazeActive) return;
+  resize();
+  if(gyro.on){
+    resetMazeGyroCalibration(gyro.listening?"画面が回転しました：静止して基準を調整中…":"");
+    gyro.raw=null;
+  }
+}
+window.addEventListener("orientationchange", handleMazeScreenRotate);
+try{ if(typeof screen!=="undefined" && screen.orientation && screen.orientation.addEventListener){ screen.orientation.addEventListener("change", handleMazeScreenRotate); } }catch(e){}
 
 /* ------------------------- 入力：タッチ傾け ------------------------- */
 function touchStart(e){
@@ -1497,25 +1592,41 @@ let viewProj=mat4Identity(), camEye=[0,23.5,4.0];
 function hudInsets(){
   const topEl=document.getElementById("top"), bottomEl=document.getElementById("bottom");
   const tr=topEl.getBoundingClientRect(), br=bottomEl.getBoundingClientRect();
-  const ch=window.innerHeight||1;
-  return { top:Math.max(0, tr.bottom), bottom:Math.max(0, ch - br.top) };
+  const ch=window.innerHeight||1, cw=window.innerWidth||1;
+  if(isMazeLandscape()){
+    // 横画面：上＝1行HUDの下端、左＝左レールの右端、右＝開いているドロワー（調整／コース編集）の左端
+    const ins={ top:Math.max(0, tr.bottom), bottom:4, left:0, right:0 };
+    const railShown=["actions","modebar","legalFooter"].some(id=>{ const el=document.getElementById(id); return el && getComputedStyle(el).display!=="none"; });
+    if(br.width>0 && railShown) ins.left=Math.max(0, br.right + 4);
+    const panelEl=document.getElementById("panel"), editorEl=document.getElementById("editor");
+    const drawer=(mode==="adjust" && panelEl && panelEl.classList.contains("open")) ? panelEl
+               : (mode==="edit" && editorEl && editorEl.classList.contains("open")) ? editorEl : null;
+    if(drawer){ const dr=drawer.getBoundingClientRect(); if(dr.width>0 && dr.left>0) ins.right=Math.max(0, cw - dr.left + 4); }
+    return ins;
+  }
+  return { top:Math.max(0, tr.bottom), bottom:Math.max(0, ch - br.top), left:0, right:0 };
 }
 function setupView(){
   const w=canvas.width, h=canvas.height, cw=window.innerWidth, ch=window.innerHeight;
   const aspect=w/Math.max(1,h);
-  // 上部HUD（ステータス行）と下部ボタンの間の空き領域に盤面がすっぽり収まるように合わせる
+  // 上部HUD（ステータス行）と下部ボタン／横画面では左右のレール・ドロワーの間の空き領域に盤面がすっぽり収まるように合わせる
   const ins=hudInsets();
   const topInset=Math.max(0, Math.min(ins.top, ch*0.4));
   const botInset=Math.max(0, Math.min(ins.bottom, ch*0.4));
+  const leftInset=Math.max(0, Math.min(ins.left||0, cw*0.4));
+  const rightInset=Math.max(0, Math.min(ins.right||0, cw*0.6));
   const availH=Math.max(120, ch - topInset - botInset);
+  const availW=Math.max(120, cw - leftInset - rightInset);
   const needV=DEPTH+2.4, needH=WIDTH+2.2; // 壁なし崖の矢印（盤の外0.83）まで含めた実効サイズ＋余白
-  const pxPerUnit=Math.min(availH/needV, cw/needH);
+  const pxPerUnit=Math.min(availH/needV, availW/needH);
   const size=ch/pxPerUnit;
   const halfH=size*0.5, halfW=halfH*aspect;
   const view=mat4LookAt([0,23.5,4.0],[0,0,-0.28],[0,1,0]);
-  // 空き領域の中央に盤面の中心が来るよう、射影の上下をずらす（CSS px のずれ→ワールド単位。view[13]=盤面中心の視線Y）
+  // 空き領域の中央に盤面の中心が来るよう、射影の上下・左右をずらす（CSS px のずれ→ワールド単位。view[13]=盤面中心の視線Y）
   const shift=(topInset - botInset)*0.5/pxPerUnit + view[13];
-  const proj=mat4Ortho(-halfW,halfW,-halfH+shift,halfH+shift,0.1,140);
+  const cxOff=((leftInset + (cw - rightInset))*0.5 - cw*0.5);
+  const sx=-cxOff/pxPerUnit;
+  const proj=mat4Ortho(-halfW+sx, halfW+sx, -halfH+shift, halfH+shift, 0.1, 140);
   viewProj=mat4Mul(proj,view); camEye=[0,23.5,4.0];
   gl.viewport(0,0,w,h);
 }
@@ -2289,6 +2400,7 @@ function setMode(next){
   const panel=document.getElementById("panel"), editor=document.getElementById("editor"), actions=document.getElementById("actions");
   panel.classList.toggle("open", mode==="adjust");
   editor.classList.toggle("open", mode==="edit");
+  const mp=document.getElementById("mazePage"); if(mp) mp.classList.toggle("drawerOpen", mode==="adjust" || mode==="edit");
   actions.style.display=(mode==="edit")?"none":"";
   document.querySelectorAll("#modebar .tab").forEach(b=>b.classList.toggle("on", b.dataset.mode===mode));
   if(mode==="edit"){
@@ -2469,7 +2581,7 @@ function pauseMaze(){
 function resumeMaze(){
   if(mazeActive) return;
   mazeActive=true; lastT=performance.now(); acc=0;
-  if(gyro.on){ gyro.calibrated=false; gyro.samples=0; gyro.sum=[0,0,0]; outTilt={x:0,y:0}; addMazeGyroListener(); }
+  if(gyro.on){ resetMazeGyroCalibration(""); addMazeGyroListener(); }
   resize();
   mazeRaf=requestAnimationFrame(frame);
 }
@@ -2477,7 +2589,12 @@ window.__MZ = {
   pause:pauseMaze, resume:resumeMaze, isActive:()=>mazeActive,
   get params(){ return Object.assign({},P); }, get course(){ return custom; }, get mode(){ return mode; },
   get state(){ return sim.state; }, get time(){ return sim.time; }, get devMode(){ return devMode; }, isPro,
-  openExport:openMazeExport, closeExport:closeMazeExport, exportTexts:mazeExportTexts, get exportTab(){ return mazeExportTab; }
+  openExport:openMazeExport, closeExport:closeMazeExport, exportTexts:mazeExportTexts, get exportTab(){ return mazeExportTab; },
+  // 検証・テスト用フック（横画面ジャイロ補正の単体テスト用）
+  screenAngle:mazeScreenAngleDeg, screenGravity:mazeScreenGravity, recalibrate:recalibrateGyro,
+  get gyro(){ return { on:gyro.on, listening:gyro.listening, calibrated:gyro.calibrated, samples:gyro.samples,
+    target:gyro.target?gyro.target.slice():null, neutral:gyro.neutral.slice(), right:gyro.right.slice(), down:gyro.down.slice() }; },
+  get tilt(){ return { x:outTilt.x, y:outTilt.y }; }, get pos(){ return { x:sim.x, z:sim.z }; }
 };
 </script>
 <script>
