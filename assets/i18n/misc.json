@@ -9,5 +9,10 @@
 "Not purchased": ["미구매", "未购买", "未購買", "No comprado", "Non acheté", "Nicht gekauft", "Não comprado", "Chưa mua", "Belum dibeli", "ยังไม่ซื้อ"],
 "RIGHT!!": ["오른쪽!!", "向右！！", "向右！！", "¡¡DERECHA!!", "DROITE !!", "RECHTS!!", "DIREITA!!", "PHẢI!!", "KANAN!!", "ขวา!!"],
 "LEFT!!": ["왼쪽!!", "向左！！", "向左！！", "¡¡IZQUIERDA!!", "GAUCHE !!", "LINKS!!", "ESQUERDA!!", "TRÁI!!", "KIRI!!", "ซ้าย!!"],
-"日本語": ["한국어", "简体中文", "繁體中文", "Español", "Français", "Deutsch", "Português", "Tiếng Việt", "Bahasa Indonesia", "ไทย"]
+"日本語": ["한국어", "简体中文", "繁體中文", "Español", "Français", "Deutsch", "Português", "Tiếng Việt", "Bahasa Indonesia", "ไทย"],
+"Stability": ["안정 게이지", "稳定度", "穩定度", "Estabilidad", "Stabilité", "Stabilität", "Estabilidade", "Độ ổn định", "Kestabilan", "เสถียรภาพ"],
+"Safe": ["안전", "安全", "安全", "Seguro", "Sûr", "Sicher", "Seguro", "An toàn", "Aman", "ปลอดภัย"],
+"Caution": ["주의", "注意", "注意", "Cuidado", "Prudence", "Achtung", "Atenção", "Cẩn thận", "Hati-hati", "ระวัง"],
+"Danger": ["위험", "危险", "危險", "Peligro", "Danger", "Gefahr", "Perigo", "Nguy hiểm", "Bahaya", "อันตราย"],
+"Opening the share sheet…": ["공유 시트를 여는 중…", "正在打开分享面板…", "正在開啟分享面板…", "Abriendo el menú de compartir…", "Ouverture du menu de partage…", "Teilen-Menü wird geöffnet…", "Abrindo o menu de compartilhamento…", "Đang mở bảng chia sẻ…", "Membuka panel berbagi…", "กำลังเปิดหน้าต่างแชร์…"]
 }

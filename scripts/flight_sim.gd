@@ -9,6 +9,22 @@ const SPACE_WIDTH:=24.0
 const SKY_START:=510.0
 const CHUTE_HEIGHT:=112.0
 const BIRD_RING_RADIUS:=3.95
+# v9 bird feel (Build 17: "gyro reaction feels weak, hard to steer"). At the
+# old settings a comfortable partial tilt (t=0.4) reached only ~1.8 m/s sideways
+# after 1 s and climbed only ~0.85 m/s after 0.8 s, and banking cost up to half
+# the lift. Banking and climbing now answer much faster and keep their energy.
+const BIRD_BANK_MAX:=1.05        # was 0.85 rad
+const BIRD_PITCH_MAX:=0.58       # was 0.44 rad
+const BIRD_BANK_RESPONSE:=8.0    # was 4.8
+const BIRD_PITCH_RESPONSE:=6.5   # was 3.8
+const BIRD_TURN_G:=1.15          # was 0.95 (banked lift turned sideways)
+const BIRD_SIDE_DAMP:=0.80       # was 1.05
+const BIRD_VX_CAP:=11.0          # was 9.0
+const BIRD_LIFT_SLOPE:=3.4       # was 2.4
+const BIRD_LIFT_MAX:=1.9         # was 1.58
+const BIRD_VY_DAMP:=0.50         # was 0.55
+const BIRD_PITCH_SPEED:=8.0      # was 6.5
+const BIRD_BANK_LIFT_LOSS:=0.22  # was cos(bank): banking lost up to ~50% lift
 const SKY_RING_RADIUS:=7.15
 const ASTEROID_SCALE:=1.06
 const LANDING_RADIUS:=14.1
@@ -130,22 +146,23 @@ func tick(dt:float,t:Vector2)->void:
 func bird_tick(dt:float,t:Vector2)->void:
 	# Arcade aerodynamic forces: dynamic-pressure lift, gravity, drag,
 	# controlled flapping power, coordinated banking and air-relative wind.
-	bank=lerpf(bank,-t.x*0.85,1.0-exp(-4.8*dt))
-	pitch=lerpf(pitch,-t.y*0.44,1.0-exp(-3.8*dt))
+	bank=lerpf(bank,-t.x*BIRD_BANK_MAX,1.0-exp(-BIRD_BANK_RESPONSE*dt))
+	pitch=lerpf(pitch,-t.y*BIRD_PITCH_MAX,1.0-exp(-BIRD_PITCH_RESPONSE*dt))
 	wind=Vector2(1.15*sin(elapsed*0.84+phase),0.5*cos(pos.z*0.038))
 	var airspeed:=maxf(7.0,Vector2(vel.z,vel.y).length())
 	flap=lerpf(flap,clampf(0.38+maxf(-t.y,0.0)*0.62+maxf(0.0,15.0-airspeed)*0.08,0.12,1),1-exp(-4*dt))
 	wing_phase=fmod(wing_phase+dt*(4.5+flap*7.2),TAU)
 	var angle:=pitch-atan2(vel.y,maxf(vel.z,1.0))
-	var lift_coeff:=clampf(0.59+angle*2.4,0.05,1.58)
+	var lift_coeff:=clampf(0.59+angle*BIRD_LIFT_SLOPE,0.05,BIRD_LIFT_MAX)
 	lift=0.041*airspeed*airspeed*lift_coeff+flap*0.65
 	drag=0.0105*airspeed*airspeed*(1.0+absf(bank)*0.35+absf(angle)*0.55)
 	var thrust:=3.0+flap*3.5
-	var vy_acc:=lift*cos(bank)-G+wind.y-vel.y*0.55
-	var vx_acc:=-sin(bank)*G*0.95-(vel.x-wind.x)*1.05
-	var vz_acc:=thrust-drag-pitch*6.5
+	var banked_lift:=lift*(1.0-BIRD_BANK_LIFT_LOSS*absf(sin(bank)))
+	var vy_acc:=banked_lift-G+wind.y-vel.y*BIRD_VY_DAMP
+	var vx_acc:=-sin(bank)*G*BIRD_TURN_G-(vel.x-wind.x)*BIRD_SIDE_DAMP
+	var vz_acc:=thrust-drag-pitch*BIRD_PITCH_SPEED
 	vel+=Vector3(vx_acc,vy_acc,vz_acc)*dt
-	vel=Vector3(clampf(vel.x,-9,9),clampf(vel.y,-8.5,7.5),clampf(vel.z,9,27))
+	vel=Vector3(clampf(vel.x,-BIRD_VX_CAP,BIRD_VX_CAP),clampf(vel.y,-8.5,7.5),clampf(vel.z,9,27))
 	yaw=atan2(vel.x,vel.z)
 	pos+=vel*dt
 	var gap:=altitude()

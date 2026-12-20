@@ -21,8 +21,18 @@
 //   {"type":"restore_error","code":2,"message":"..."}
 // codes: 1 = other error, 2 = user cancelled, 3 = product not found in the
 // store, 4 = failed StoreKit verification, 5 = pending (Ask to Buy / SCA).
+//
+// v9: the same helper also presents the iOS share sheet (UIActivityViewController)
+// for scripts/share_bridge.gd, using separate files in the same folder:
+//   tiltotil_storekit/share_req_<seq>.json     {seq, text}          (Godot -> Swift)
+//   tiltotil_storekit/share_events.jsonl       one JSON object per line (Swift -> Godot)
+//   {"type":"share_presented","seq":n} / {"type":"share_closed","seq":n}
+//   {"type":"share_error","seq":n,"message":"..."}
+// The sheet is presented on the main thread with a popover anchor so it also
+// works on iPad.
 import Foundation
 import StoreKit
+import UIKit
 
 final class TiltotilStoreKitBridge: @unchecked Sendable {
     static let shared = TiltotilStoreKitBridge()
@@ -41,6 +51,8 @@ final class TiltotilStoreKitBridge: @unchecked Sendable {
 
     private var readyURL: URL { folderURL.appendingPathComponent("ready.json") }
     private var eventsURL: URL { folderURL.appendingPathComponent("events.jsonl") }
+    private var shareEventsURL: URL { folderURL.appendingPathComponent("share_events.jsonl") }
+    private var sharing = false
 
     func start() {
         if !Thread.isMainThread {
@@ -60,7 +72,8 @@ final class TiltotilStoreKitBridge: @unchecked Sendable {
         if let items = try? fm.contentsOfDirectory(at: folderURL, includingPropertiesForKeys: nil) {
             for url in items {
                 let name = url.lastPathComponent
-                if name.hasPrefix("req_") || name == "events.jsonl" {
+                if name.hasPrefix("req_") || name == "events.jsonl"
+                    || name.hasPrefix("share_req_") || name == "share_events.jsonl" {
                     try? fm.removeItem(at: url)
                 }
             }
@@ -79,10 +92,12 @@ final class TiltotilStoreKitBridge: @unchecked Sendable {
 
         let t = Timer(timeInterval: 0.12, repeats: true) { [weak self] _ in
             self?.pollRequests()
+            self?.pollShareRequests()
         }
         RunLoop.main.add(t, forMode: .common)
         timer = t
         pollRequests()
+        pollShareRequests()
         NSLog("[TiltotilStoreKit] StoreKit 2 bridge started for \(productID)")
     }
 
@@ -196,6 +211,88 @@ final class TiltotilStoreKitBridge: @unchecked Sendable {
                 appendEvent(["type": "restore_error",
                              "code": self.errorCode(error), "message": self.errorMessage(error)])
             }
+        }
+    }
+
+    // MARK: - v9 share sheet (UIActivityViewController)
+
+    private func pollShareRequests() {
+        if sharing { return }
+        let fm = FileManager.default
+        guard let items = try? fm.contentsOfDirectory(at: folderURL, includingPropertiesForKeys: nil) else { return }
+        let requests = items
+            .filter { $0.lastPathComponent.hasPrefix("share_req_") && $0.pathExtension == "json" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        guard let url = requests.first else { return }
+        guard let data = try? Data(contentsOf: url),
+              let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+            try? fm.removeItem(at: url)
+            return
+        }
+        try? fm.removeItem(at: url)
+        let seq = json["seq"] as? Int ?? 0
+        let text = json["text"] as? String ?? ""
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            appendShareEvent(["type": "share_error", "seq": seq, "message": "empty_text"])
+            return
+        }
+        sharing = true
+        presentShare(text, seq: seq)
+    }
+
+    private func topViewController() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let windows = scenes.flatMap { $0.windows }
+        let window = windows.first(where: { $0.isKeyWindow }) ?? windows.first
+        var top = window?.rootViewController
+        while let presented = top?.presentedViewController {
+            top = presented
+        }
+        if let nav = top as? UINavigationController { return nav.visibleViewController ?? nav }
+        if let tab = top as? UITabBarController { return tab.selectedViewController ?? tab }
+        return top
+    }
+
+    private func presentShare(_ text: String, seq: Int) {
+        // UIActivityViewController must be presented from the main thread.
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            guard let host = self.topViewController(), host.presentedViewController == nil else {
+                self.sharing = false
+                self.appendShareEvent(["type": "share_error", "seq": seq, "message": "no_view_controller"])
+                return
+            }
+            let sheet = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+            // iPad requires a popover anchor; pointing at the centre of the
+            // hosting view avoids a crash without an arrow.
+            if let pop = sheet.popoverPresentationController {
+                pop.sourceView = host.view
+                pop.sourceRect = CGRect(x: host.view.bounds.midX, y: host.view.bounds.midY, width: 0, height: 0)
+                pop.permittedArrowDirections = []
+            }
+            sheet.completionWithItemsHandler = { [weak self] _, _, _, _ in
+                guard let self = self else { return }
+                self.sharing = false
+                self.appendShareEvent(["type": "share_closed", "seq": seq])
+            }
+            host.present(sheet, animated: true) { [weak self] in
+                self?.appendShareEvent(["type": "share_presented", "seq": seq])
+            }
+        }
+    }
+
+    private func appendShareEvent(_ event: [String: Any]) {
+        guard JSONSerialization.isValidJSONObject(event),
+              var data = try? JSONSerialization.data(withJSONObject: event, options: []) else { return }
+        data.append(0x0A)
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: shareEventsURL.path) {
+            fm.createFile(atPath: shareEventsURL.path, contents: nil)
+        }
+        if let handle = try? FileHandle(forWritingTo: shareEventsURL) {
+            defer { try? handle.close() }
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: data)
         }
     }
 

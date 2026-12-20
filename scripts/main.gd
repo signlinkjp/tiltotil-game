@@ -6,6 +6,8 @@ const RichUI = preload("res://scripts/rich_ui.gd")
 const RichPanel = preload("res://scripts/rich_panel.gd")
 const CelebrateFx = preload("res://scripts/celebrate_fx.gd")
 const Motion = preload("res://scripts/motion.gd")
+const StabilityMeter = preload("res://scripts/stability_meter.gd")
+const ShareBridge = preload("res://scripts/share_bridge.gd")
 const Settings = preload("res://scripts/settings.gd")
 const Stage = preload("res://scripts/stage.gd")
 const Sound = preload("res://scripts/sound.gd")
@@ -92,6 +94,14 @@ var active_scroll: ScrollView
 var guide: TiltGuide
 var time_bar: ProgressBar
 var hud_card: PanelContainer
+# v9: in-play stability meter (separate from the HUD time bar) and iOS share bridge.
+var stability_meter: Control
+var share_bridge: Node
+var share_toast: PanelContainer
+var share_toast_label: Label
+var share_toast_serial := 0
+var share_copy_notice := ""
+var share_notice_msg := ""
 var home_land := false
 var settings_land := false
 var rules_from := "index"
@@ -107,6 +117,13 @@ func _ready() -> void:
 	sound = Sound.new()
 	add_child(sound)
 	sound.apply_values(settings.values)
+# v9: native iOS share sheet bridge (same JSON-file protocol as InAppStore).
+	share_bridge = ShareBridge.new()
+	share_bridge.name = "ShareBridge"
+	add_child(share_bridge)
+	share_bridge.share_presented.connect(_on_share_presented)
+	share_bridge.share_closed.connect(_on_share_closed)
+	share_bridge.share_failed.connect(_on_share_failed)
 	ui = CanvasLayer.new()
 	add_child(ui)
 	make_theme()
@@ -370,6 +387,10 @@ func page(opaque: bool = true, accent := ACCENT_PORTRAIT) -> void:
 	get_viewport().disable_3d=opaque
 	active_scroll=null
 	hud_card=null
+	stability_meter=null
+	share_toast=null
+	share_toast_label=null
+	share_notice_msg=""
 	last_share_notice=null
 	last_contact_notice=null
 	if is_instance_valid(root):
@@ -599,6 +620,7 @@ func home() -> void:
 	clear_stage()
 	motion.reset()
 	motion.set_maze_profile(false)
+	motion.set_bird_profile(false)
 	home_land = device_landscape()
 	orient_page(home_land)
 	page(true, ACCENT_LANDSCAPE if home_land else ACCENT_PORTRAIT)
@@ -757,18 +779,121 @@ func share_notice_row(parent: Node) -> void:
 	last_share_notice = label(parent, "", 18)
 	last_share_notice.name = "ShareNotice"
 	last_share_notice.add_theme_color_override("font_color", Color("#8af5e4"))
+	last_share_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	last_share_notice.visible = false
 
 func copy_share_text(text: String, msg: String) -> void:
 	last_copied = text
 	DisplayServer.clipboard_set(text)
+	show_share_notice(msg)
+
+# v9: one clear feedback path for every share/copy action. The existing
+# ShareNotice label (home / result) is updated when present and a short toast
+# is shown on top of the current screen so the result is always visible.
+func show_share_notice(msg: String) -> void:
+	share_notice_msg = msg
 	if is_instance_valid(last_share_notice):
 		last_share_notice.text = msg
-		last_share_notice.visible = true
+		last_share_notice.visible = not msg.is_empty()
+	_show_share_toast(msg)
+
+func _show_share_toast(msg: String) -> void:
+	if not is_instance_valid(root):
+		return
+	share_toast_serial += 1
+	if msg.is_empty():
+		if is_instance_valid(share_toast):
+			share_toast.visible = false
+		return
+	if not is_instance_valid(share_toast):
+		share_toast = PanelContainer.new()
+		share_toast.name = "ShareToast"
+		share_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.02, 0.09, 0.14, 0.95)
+		st.border_color = Color("#8af5e4")
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(22)
+		st.content_margin_left = 18.0
+		st.content_margin_right = 18.0
+		st.content_margin_top = 10.0
+		st.content_margin_bottom = 10.0
+		st.shadow_color = Color(0.0, 0.01, 0.04, 0.55)
+		st.shadow_size = 12
+		st.shadow_offset = Vector2(0, 4)
+		share_toast.add_theme_stylebox_override("panel", st)
+		root.add_child(share_toast)
+		share_toast_label = Label.new()
+		share_toast_label.name = "ShareToastLabel"
+		share_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		share_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		share_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		share_toast_label.add_theme_font_size_override("font_size", fs(19))
+		share_toast_label.add_theme_color_override("font_color", Color("#e8fbff"))
+		share_toast.add_child(share_toast_label)
+	share_toast_label.text = msg
+	share_toast_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var f: Font = share_toast_label.get_theme_font("font")
+	var fsize: int = fs(19)
+	var text_w := f.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x if f != null else 240.0
+	var max_w := maxf(180.0, root.size.x - 56.0)
+	var inner_max := maxf(120.0, max_w - 44.0)
+	share_toast_label.custom_minimum_size.x = minf(ceilf(text_w) + 6.0, inner_max)
+	if text_w > inner_max:
+		share_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	share_toast.visible = true
+	share_toast.z_index = 50
+	share_toast.reset_size()
+	await get_tree().process_frame
+	if not is_instance_valid(share_toast):
+		return
+	var need := share_toast.get_combined_minimum_size()
+	share_toast.size = need
+	share_toast.position = Vector2(roundf((root.size.x - need.x) * 0.5), 86.0)
+	var serial := share_toast_serial
+	await get_tree().create_timer(3.0).timeout
+	if serial == share_toast_serial and is_instance_valid(share_toast) and share_toast.visible:
+		share_toast.visible = false
+
+func native_share_ready() -> bool:
+	return is_instance_valid(share_bridge) and share_bridge.native_ready()
+
+# v9: share = copy + notification, plus the native iOS share sheet
+# (UIActivityViewController) whenever the Swift bridge is alive. Returns the
+# notice text so cooperative screens (versus result) can show the same message.
+func share_text(text: String, copy_msg: String) -> String:
+	last_copied = text
+	share_copy_notice = copy_msg
+	DisplayServer.clipboard_set(text)
+	var notice := copy_msg
+	if native_share_ready():
+		var err: int = share_bridge.present_text(text)
+		if err == OK:
+			notice = tr2("共有シートを開いています…", "Opening the share sheet…")
+	show_share_notice(notice)
+	return notice
+
+func _on_share_presented() -> void:
+	if share_notice_msg != "" and is_instance_valid(share_toast):
+		share_toast.visible = true
+
+func _on_share_closed() -> void:
+	share_notice_msg = ""
+	share_toast_serial += 1
+	if is_instance_valid(last_share_notice):
+		last_share_notice.visible = false
+	if is_instance_valid(share_toast):
+		share_toast.visible = false
+
+func _on_share_failed(_message: String) -> void:
+	# Swift could not present the sheet; the clipboard copy made by share_text()
+	# is still there, so show the usual copy notice again.
+	if share_copy_notice != "":
+		show_share_notice(share_copy_notice)
 
 func share_app() -> void:
 	var text := "TILTOTIL!! — " + tr2("スマホがそのままコントローラーになる傾けゲーム10本！ 無料4本＋PRO6本・2人通信対戦つき", "10 tilt-controlled games! 4 free + 6 PRO games, plus 2-player versus.") + " " + SHARE_URL + " #TILTOTIL #TiltGame"
-	copy_share_text(text, tr2("シェア文をコピーしました（X・LINEなどに貼り付け）", "Share text copied (paste into X, LINE, etc.)"))
+	share_text(text, tr2("シェア文をコピーしました（X・LINEなどに貼り付け）", "Share text copied (paste into X, LINE, etc.)"))
 
 func share_result() -> void:
 	var gname: String = Catalog.title(selected, lang())
@@ -776,7 +901,7 @@ func share_result() -> void:
 	var head := tr2("自己ベスト更新！", "New personal best!") if last_result_best else (tr2("クリア！", "Cleared!") if last_result_won else tr2("チャレンジ終了", "Run ended"))
 	var quoted: String = ("「" + gname + "」") if lang() == "ja" else (gname + " — ")
 	var text := "TILTOTIL!! " + quoted + head + " " + score_txt + " #TILTOTIL #TiltGame " + SHARE_URL
-	copy_share_text(text, tr2("結果をコピーしました（X・LINEなどに貼り付け）", "Result copied (paste into X, LINE, etc.)"))
+	share_text(text, tr2("結果をコピーしました（X・LINEなどに貼り付け）", "Result copied (paste into X, LINE, etc.)"))
 
 func settings_button(parent: Node, from: String = "") -> Button:
 	var b := button(parent, tr2("設定", "Settings"), open_settings_from.bind(from))
@@ -1055,6 +1180,7 @@ func open_calibration(resume: bool) -> void:
 	motion.reset()
 	motion.sensitivity=settings.values.sensitivity
 	motion.set_maze_profile(selected.id=="maze")
+	motion.set_bird_profile(selected.id=="bird")
 	motion.invert_x=settings.values.invert_x
 	motion.invert_y=settings.values.invert_y
 	# Apply fitted axes only in the isolated device QA build. Product defaults remain unchanged.
@@ -1283,6 +1409,24 @@ func start_game() -> void:
 	time_bar.add_theme_stylebox_override("background", _mini_bar_style(Color(1,1,1,0.16)))
 	time_bar.add_theme_stylebox_override("fill", _mini_bar_style(accent.lightened(0.28)))
 	stats.add_child(time_bar)
+	# v9: stability meter, its own panel separate from the HUD time bar.
+	# Landscape puts it beside the HUD card; portrait puts it underneath.
+	# Gravity Maze has no balance/risk gauge (the ball itself shows tilt), so
+	# it keeps the clean HUD only.
+	stability_meter = null
+	if selected.id != "maze":
+		var sm := StabilityMeter.new()
+		sm.name = "StabilityMeter"
+		sm.setup(accent, fs(15), fs(17), maxi(11, roundi(13.0 * text_scale())))
+		sm.set_labels(tr2("安定メーター", "Stability"), [tr2("安全", "Safe"), tr2("注意", "Caution"), tr2("危険", "Danger")])
+		sm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sm.size_flags_stretch_ratio = 1.8
+		if selected.land:
+			sm.custom_minimum_size.x = 240
+			top.add_child(sm)
+		else:
+			layout.add_child(sm)
+		stability_meter = sm
 	var spacer := Control.new()
 	spacer.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1352,6 +1496,38 @@ func _mini_bar_style(color: Color) -> StyleBoxFlat:
 	st.set_corner_radius_all(4)
 	return st
 
+func stability_danger() -> float:
+	# v9: 0 = stable ... 1 = about to fail, for the in-play stability meter.
+	# Returns -1 for games without a balance/precision state (gravity maze).
+	if not is_instance_valid(stage):
+		return -1.0
+	if stage.balance_sim != null:
+		var b = stage.balance_sim
+		match selected.id:
+			"log":
+				# Rider offset from the log centre + imminent fall (fall_timer).
+				return clampf(maxf(b.danger, b.fall_timer / 0.14), 0.0, 1.0)
+			"glass":
+				return clampf(maxf(b.danger, b.spill * 0.85), 0.0, 1.0)
+			"pan":
+				if b.airborne:
+					var rel := Vector2(b.food.x - b.pan_offset.x, b.food.z - b.pan_offset.y)
+					return clampf(maxf(b.danger, rel.length() / 1.25), 0.0, 1.0)
+				return clampf(b.danger, 0.0, 1.0)
+			"tower":
+				return clampf(b.danger, 0.0, 1.0)
+	if stage.glide_sim != null:
+		return clampf(stage.glide_sim.danger, 0.0, 1.0)
+	if stage.flight_sim != null:
+		var f = stage.flight_sim
+		var d := clampf(f.danger, 0.0, 1.0)
+		if selected.id == "sky" and f.chute:
+			# Landing zone alignment once the canopy is open.
+			var err := Vector2(f.pos.x, f.pos.z).distance_to(f.landing_target)
+			d = maxf(d, clampf((err - 3.0) / 22.0, 0.0, 1.0))
+		return d
+	return -1.0
+
 func update_hud() -> void:
 	if not is_instance_valid(hud) or not is_instance_valid(stage): return
 	var metric: String=UI.format_score(selected.unit,stage.score,false)
@@ -1385,6 +1561,10 @@ func update_hud() -> void:
 	hud_detail.visible=not detail.is_empty()
 	if is_instance_valid(time_bar):
 		time_bar.value = clampf((stage.DURATION - stage.time) / stage.DURATION * 100.0, 0.0, 100.0)
+	if is_instance_valid(stability_meter):
+		var d := stability_danger()
+		if d >= 0.0:
+			stability_meter.set_danger(d)
 	if is_instance_valid(stage) and is_instance_valid(stage.guide3d):
 		var cue:=live_coach.update(stage)
 		var physical:=LiveCoach.physical_command(cue.command,motion.invert_x,motion.invert_y)
@@ -1874,6 +2054,11 @@ func settings_support(parent: Node, accent: Color) -> void:
 	last_contact_notice = label(sup_box, "", 18)
 	last_contact_notice.add_theme_color_override("font_color", Color("#8af5e4"))
 	last_contact_notice.visible = false
+	# v9: share entry also in Settings (native share sheet on iOS, copy fallback).
+	var share_btn := button(sup_box, tr2("シェア", "Share"), share_app)
+	share_btn.name = "SettingsShareButton"
+	set_fs(share_btn, 20)
+	share_notice_row(sup_box)
 
 func settings_records(parent: Node, accent: Color) -> void:
 	var record_box := settings_card(parent, tr2("最高記録（端末内）","Personal bests (local)"), accent)
@@ -2000,6 +2185,7 @@ func reset_axis_qa()->void:
 	motion.axis_mode=0
 	motion.sensitivity=1.0
 	motion.set_maze_profile(false)
+	motion.set_bird_profile(false)
 	motion.invert_x=false
 	motion.invert_y=false
 

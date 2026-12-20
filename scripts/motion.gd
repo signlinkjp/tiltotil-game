@@ -13,6 +13,12 @@ const TILT_LIMIT_DEG = 16.0
 # player's sensitivity setting, so the maze uses its own input profile.
 const MAZE_TILT_LIMIT_DEG = 30.0
 const MAZE_SENSITIVITY = 1.5
+# v9 bird only: Bird Flight steers through banking and lift, so at the shared
+# 16 deg full-scale range a comfortable partial tilt barely moved it (Build 17
+# feedback: "gyro reaction feels weak"). A shallower 13 deg full-scale range
+# reaches full steering at an easy phone tilt; the player's sensitivity setting
+# still applies on top (sensitivity_override stays -1).
+const BIRD_TILT_LIMIT_DEG = 13.0
 const DEADZONE_ENTER = 0.028
 const DEADZONE_EXIT = 0.012
 const FILTER_RATE_STILL = 24.0
@@ -43,6 +49,8 @@ var samples := 0
 var sensitivity := 1.0
 var tilt_limit_deg := TILT_LIMIT_DEG
 var sensitivity_override := -1.0
+var maze_profile := false
+var bird_profile := false
 var invert_x := false
 var invert_y := false
 var accel_est := Vector3.ZERO
@@ -51,8 +59,23 @@ var axis_mode:=0
 var in_deadzone := true
 
 func set_maze_profile(enabled: bool) -> void:
-	tilt_limit_deg = MAZE_TILT_LIMIT_DEG if enabled else TILT_LIMIT_DEG
-	sensitivity_override = MAZE_SENSITIVITY if enabled else -1.0
+	maze_profile = enabled
+	_apply_profile()
+
+func set_bird_profile(enabled: bool) -> void:
+	bird_profile = enabled
+	_apply_profile()
+
+func _apply_profile() -> void:
+	if maze_profile:
+		tilt_limit_deg = MAZE_TILT_LIMIT_DEG
+		sensitivity_override = MAZE_SENSITIVITY
+	elif bird_profile:
+		tilt_limit_deg = BIRD_TILT_LIMIT_DEG
+		sensitivity_override = -1.0
+	else:
+		tilt_limit_deg = TILT_LIMIT_DEG
+		sensitivity_override = -1.0
 
 func reset() -> void:
 	calibrated = false

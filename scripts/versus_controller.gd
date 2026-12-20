@@ -613,9 +613,9 @@ func _on_share() -> void:
 	var outcome_text := _tr("勝利！", "Victory!") if session.outcome == "win" else (_tr("敗北…", "Defeat…") if session.outcome == "lose" else _tr("引き分け", "Draw"))
 	var text: String = "TILTOTIL!! " + _tr("2人対戦", "2-Player Versus") + " [" + Catalog.title(g, app.lang()) + "] " + outcome_text + " " + _tr("自分", "Me") + " " + _format_score(g, float(session.self_result.get("score", 0.0))) + " / " + _tr("相手", "Opponent") + " " + _format_score(g, float(session.opp_result.get("score", 0.0))) + " #TILTOTIL #TiltGame " + String(app.SHARE_URL)
 	var msg := _tr("対戦結果をコピーしました（X・LINEなどに貼り付け）", "Versus result copied (paste into X, LINE, etc.)")
-	app.copy_share_text(text, msg)
+	var notice: String = app.share_text(text, msg)
 	if is_instance_valid(_result_label):
-		_result_label.text = msg
+		_result_label.text = notice
 		_result_label.visible = true
 
 func _on_result_home() -> void:

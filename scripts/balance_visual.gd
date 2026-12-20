@@ -20,6 +20,8 @@ var mat_cache := {}
 var rng := RandomNumberGenerator.new()
 var rotor: Node3D
 var rider: Dictionary
+# v9: log end-cap gauge material (colour follows sim.danger every frame).
+var log_ring_mat: StandardMaterial3D
 var tray: Node3D
 var pan: Node3D
 var food: Node3D
@@ -141,6 +143,43 @@ func group(parent: Node3D, at:=Vector3.ZERO) -> Node3D:
 	parent.add_child(g)
 	g.position=at
 	return g
+
+func _unshaded(key: String, color: Color) -> StandardMaterial3D:
+	# Flat, brightly readable colour for gauge bands (no lighting tint).
+	if not mat_cache.has(key):
+		var m:=mat(key,color,0.5)
+		m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.cull_mode=BaseMaterial3D.CULL_DISABLED
+		m.disable_receive_shadows=true
+		m.disable_ambient_light=true
+	return mat_cache[key]
+
+func _arc_mesh(parent: Node3D, r0: float, r1: float, a0: float, a1: float, z: float, material: Material) -> MeshInstance3D:
+	# Flat ring sector on a log end cap (v9 gauge bands). Generated once, not cached in mesh_cache.
+	var seg:=28 if quality=="high" else 18 if quality=="medium" else 12
+	var verts:=PackedVector3Array()
+	var idx:=PackedInt32Array()
+	for i in seg+1:
+		var a:=lerpf(a0,a1,float(i)/float(seg))
+		var c:=cos(a); var s:=sin(a)
+		verts.append(Vector3(c*r0,s*r0,z))
+		verts.append(Vector3(c*r1,s*r1,z))
+	for i in seg:
+		var k:=i*2
+		idx.append(k); idx.append(k+1); idx.append(k+2)
+		idx.append(k+1); idx.append(k+3); idx.append(k+2)
+	var arrays:=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=verts
+	arrays[Mesh.ARRAY_INDEX]=idx
+	var mesh:=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	var node:=MeshInstance3D.new()
+	node.mesh=mesh
+	node.material_override=material
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	return node
 
 func emissive(key: String, color: Color, energy: float, rough: float=0.45) -> StandardMaterial3D:
 	if not mat_cache.has(key):
@@ -375,19 +414,44 @@ func build_log() -> void:
 		if i%3==0:
 			primitive(self,"sphere",Vector3(side*4.6,-0.17,pz+0.08),Vector3(0.14,0.1,0.14),mat("lily_bloom",Color("#ffe6f0"),0.75))
 	rotor=group(self,Vector3(0,0.17,0))
-	var bark:=mat("bark",Color("#d9c9b6"),0.96,0.0,"bark")
-	var grain:=mat("grain",Color("#e0c9a1"),0.96,0,"endgrain")
+	# v9: warmer, richer wood grain — bark streaks along the log, brighter end grain.
+	var bark:=mat("bark",Color("#f0dcc4"),0.88,0.0,"bark")
+	var grain:=mat("grain",Color("#fff0d2"),0.92,0,"endgrain")
 	grain.cull_mode=BaseMaterial3D.CULL_DISABLED
 	primitive(rotor,"cylinder",Vector3.ZERO,Vector3(1.74,5.9,1.74),bark,Vector3(90,0,0))
 	for side in [-1,1]:
 		var cap:=disc(rotor,0.85,grain)
 		cap.position=Vector3(0,0,side*2.975)
 		if side<0: cap.rotation.y=PI
-		primitive(rotor,"cylinder",Vector3(0,0,side*2.55),Vector3(1.79,0.09,1.79),mat("rope",Color("#a9916a"),0.95),Vector3(90,0,0))
+		primitive(rotor,"cylinder",Vector3(0,0,side*2.55),Vector3(1.79,0.09,1.79),mat("rope",Color("#9a7f56"),0.95),Vector3(90,0,0))
+	# Longitudinal wood-grain streaks (alternating light / dark) make the rolling readable.
+	var grain_hi:=mat("grain_hi",Color("#b9804c"),0.9)
+	var grain_lo:=mat("grain_lo",Color("#6f4728"),0.92)
+	for i in 8:
+		var ga:=TAU*float(i)/8.0+0.22
+		var gcol:Material=grain_hi if i%2==0 else grain_lo
+		primitive(rotor,"box",Vector3(cos(ga)*0.862,sin(ga)*0.862,0.0),Vector3(0.055,0.034,5.35),gcol,Vector3(0,0,rad_to_deg(ga)))
 	# A few elongated knots catch light as the log rotates.
 	for i in 7:
 		var a:=float(i)*2.399
 		primitive(rotor,"sphere",Vector3(cos(a)*0.86,sin(a)*0.86,-2.2+float(i)*0.66),Vector3(0.13,0.11,0.39),mat("knot",Color("#6d462d"),0.88))
+	# v9: end-cap gauge, same idea as the log balance web simulator: a green safe
+	# band around the top, red fall arcs at the sides, a white centre tick, and
+	# an outer ring whose colour follows the live danger (green→yellow→red).
+	var zc:=2.985
+	var top_ang:=PI*0.5
+	var fall_ang:=asin(clampf(0.86/0.87,0.0,1.0))
+	var safe_mat:=_unshaded("log_band_safe",Color("#24c04a"))
+	var fall_mat:=_unshaded("log_band_fall",Color("#e03a30"))
+	_arc_mesh(rotor,0.67,0.845,top_ang-fall_ang,top_ang+fall_ang,zc,safe_mat)
+	_arc_mesh(rotor,0.67,0.845,top_ang+fall_ang,top_ang+PI,zc,fall_mat)
+	_arc_mesh(rotor,0.67,0.845,top_ang-PI,top_ang-fall_ang,zc,fall_mat)
+	primitive(rotor,"box",Vector3(0.0,0.765,zc+0.004),Vector3(0.05,0.26,0.012),_unshaded("log_tick",Color("#fff6d8")))
+	log_ring_mat=_unshaded("log_ring",Color("#2fe04a"))
+	log_ring_mat.emission_enabled=true
+	log_ring_mat.emission=Color("#2fe04a")
+	log_ring_mat.emission_energy_multiplier=1.15
+	_arc_mesh(rotor,0.865,0.945,0.0,TAU,zc+0.006,log_ring_mat)
 	rider=make_rig(self,Vector3(0,1.03,0),Color("#d06f3c"))
 	var white:=mat("foam",Color("#c1e7e5"),0.52)
 	for i in 8:
@@ -1058,12 +1122,22 @@ func update(sim: Sim, dt: float) -> void:
 				foam[i].position.z=fposmod(float(i)*0.92+sim.elapsed*1.7,7.1)-3.55
 				foam[i].position.x=(1 if i%2==0 else -1)*(1.05+0.16*sin(sim.elapsed*3+i))
 				foam[i].scale=Vector3(0.14+0.05*sin(sim.elapsed*4.2+i),0.025,0.55+0.22*sin(sim.elapsed*2.8+i))
-			# Fine water spray lifts off the passing river surface.
+			# Fine water spray lifts off the passing river surface (extra at danger).
+			if log_ring_mat != null:
+				var dg:=clampf(sim.danger,0.0,1.0)
+				var rc:=Color("#2fe04a")
+				if dg>=0.86: rc=Color("#ff3b30")
+				elif dg>=0.68: rc=Color("#ffd21f")
+				else: rc=Color("#2fe04a").lerp(Color("#9be14a"),clampf(dg/0.68,0.0,1.0)*0.35)
+				log_ring_mat.albedo_color=rc
+				log_ring_mat.emission=rc
+				log_ring_mat.emission_energy_multiplier=1.15+(0.6*(0.5+0.5*sin(sim.elapsed*18.0)) if dg>=0.86 else 0.0)
 			particle_clock-=dt
 			if dt>0 and particle_clock<=0.0:
 				particle_clock=0.14
 				var spray_at:=rotor.position+Vector3(rng.randf_range(-1.15,1.15),-0.02,rng.randf_range(-1.7,1.3))
-				spawn_particles(spray_at,1,0.52,Color("#d6f5fb"))
+				var danger_spray:=sim.danger>=0.86
+				spawn_particles(spray_at,2 if danger_spray else 1,0.72 if danger_spray else 0.52,Color("#d6f5fb"))
 			tick_ambient(dt,sim.elapsed)
 		"glass":
 			tray.position.x=sim.player.x

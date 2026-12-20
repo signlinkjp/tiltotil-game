@@ -52,6 +52,10 @@ grep -qE '^RESULT [0-9]+ passed / 0 failed$' "$LOG"
 if grep -Eq 'SCRIPT ERROR|ERROR:|FAIL |WARNING:' "$LOG"; then exit 1; fi
 grep -qE '^RESULT [0-9]+ passed / 0 failed$' "$LOG"
 
+"$GODOT" --headless --fixed-fps 60 --path . --script tests/test_v9.gd 2>&1 | tee "$LOG"
+if grep -Eq 'SCRIPT ERROR|ERROR:|FAIL |WARNING:' "$LOG"; then exit 1; fi
+grep -qE '^RESULT [0-9]+ passed / 0 failed$' "$LOG"
+
 "$GODOT" --headless --path . --script tests/test_ios_storekit.gd 2>&1 | tee "$LOG"
 if grep -Eq 'SCRIPT ERROR|ERROR:|FAIL |WARNING:' "$LOG"; then exit 1; fi
 grep -qE '^RESULT [0-9]+ passed / 0 failed$' "$LOG"
