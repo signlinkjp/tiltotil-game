@@ -299,30 +299,6 @@
   "PRO (¥200 sekali bayar)",
   "PRO (ครั้งเดียว ¥200)"
  ],
- "PRO owned — the other 6 games and 2-player versus are unlocked": [
-  "PRO 구매 완료 — 나머지 6게임과 2인 대전이 열려 있습니다",
-  "已购买 PRO — 其余 6 款游戏和双人对战已解锁",
-  "已購買 PRO — 其餘 6 款遊戲和雙人對戰已解鎖",
-  "PRO comprado — los otros 6 juegos y el versus a 2 jugadores están desbloqueados",
-  "PRO acheté — les 6 autres jeux et le duel à 2 sont débloqués",
-  "PRO gekauft — die übrigen 6 Spiele und das 2-Spieler-Duell sind freigeschaltet",
-  "PRO comprado — os outros 6 jogos e o duelo a 2 jogadores estão desbloqueados",
-  "Đã mua PRO — 6 trò chơi còn lại và đấu 2 người đã mở khóa",
-  "PRO aktif — 6 game lainnya dan versus 2 pemain terbuka",
-  "ซื้อ PRO แล้ว — ปลดล็อกเกมอีก 6 เกมและการดวล 2 คนแล้ว"
- ],
- "Not purchased — PRO unlocks the other 6 games and 2-player versus": [
-  "미구매 — 나머지 6게임과 2인 대전은 PRO로 열립니다",
-  "未购买 — 其余 6 款游戏和双人对战需 PRO 解锁",
-  "未購買 — 其餘 6 款遊戲和雙人對戰需 PRO 解鎖",
-  "No comprado — PRO desbloquea los otros 6 juegos y el versus a 2 jugadores",
-  "Non acheté — PRO débloque les 6 autres jeux et le duel à 2",
-  "Nicht gekauft — PRO schaltet die übrigen 6 Spiele und das 2-Spieler-Duell frei",
-  "Não comprado — PRO desbloqueia os outros 6 jogos e o duelo a 2 jogadores",
-  "Chưa mua — PRO mở khóa 6 trò chơi còn lại và đấu 2 người",
-  "Belum dibeli — PRO membuka 6 game lainnya dan versus 2 pemain",
-  "ยังไม่ซื้อ — PRO ปลดล็อกเกมอีก 6 เกมและการดวล 2 คน"
- ],
  "One-time purchase, no subscription. Processed by the App Store with your Apple ID.": [
   "일회성 구매·추가 결제 없음. App Store의 Apple ID로 처리됩니다.",
   "一次性买断·无订阅。通过 App Store 的 Apple ID 处理。",
@@ -778,5 +754,29 @@
   "Hạ mép dưới xuống",
   "Turunkan sisi bawah",
   "เอียงขอบล่างลง"
+ ],
+ "PRO owned — Room Mode (QR versus) is unlocked": [
+  "PRO 구매 완료 — 룸 모드(QR 코드 대전)가 열려 있습니다",
+  "已购买 PRO — 房间模式（QR 码对战）已解锁",
+  "已購買 PRO — 房間模式（QR 碼對戰）已解鎖",
+  "PRO comprado — el Modo sala (versus con QR) está desbloqueado",
+  "PRO acheté — le Mode salon (duel par QR) est débloqué",
+  "PRO gekauft — der Raum-Modus (QR-Duell) ist freigeschaltet",
+  "PRO comprado — o Modo sala (duelo com QR) está desbloqueado",
+  "Đã mua PRO — Chế độ phòng (đấu bằng QR) đã được mở khóa",
+  "PRO aktif — Mode Ruang (versus QR) terbuka",
+  "ซื้อ PRO แล้ว — ปลดล็อกโหมดห้อง (ดวลด้วยคิวอาร์) แล้ว"
+ ],
+ "Not purchased — Room Mode (QR versus) is unlocked with PRO (¥200 one-time)": [
+  "미구매 — 룸 모드(QR 코드 대전)는 PRO(¥200 일회성 구매)로 열립니다",
+  "未购买 — 房间模式（QR 码对战）需 PRO（¥200 一次性买断）解锁",
+  "未購買 — 房間模式（QR 碼對戰）需 PRO（¥200 一次買斷）解鎖",
+  "No comprado — el Modo sala (versus con QR) se desbloquea con PRO (¥200 pago único)",
+  "Non acheté — le Mode salon (duel par QR) se débloque avec PRO (¥200 achat unique)",
+  "Nicht gekauft — der Raum-Modus (QR-Duell) wird mit PRO (¥200 Einmalkauf) freigeschaltet",
+  "Não comprado — o Modo sala (duelo com QR) é desbloqueado com PRO (¥200 pagamento único)",
+  "Chưa mua — Chế độ phòng (đấu bằng QR) mở khóa bằng PRO (¥200 một lần)",
+  "Belum dibeli — Mode Ruang (versus QR) terbuka dengan PRO (¥200 sekali bayar)",
+  "ยังไม่ซื้อ — โหมดห้อง (ดวลด้วยคิวอาร์) ปลดล็อกด้วย PRO (ซื้อครั้งเดียว ¥200)"
  ]
 }

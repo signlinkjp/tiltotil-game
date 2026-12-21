@@ -159,6 +159,10 @@ func _lane_for(game_id: String) -> bool:
 
 # ---------------------------------------------------------------- lobby
 func open_lobby() -> void:
+	# v10: Room Mode (QR / room versus) is the PRO feature; never render the lobby without PRO.
+	if not bool(app.settings.values.get("pro_owned", false)):
+		app.open_pro_modal("versus")
+		return
 	notice = ""
 	join_text = ""
 	_active = true
@@ -168,7 +172,7 @@ func open_lobby() -> void:
 	app.page(true, _accent())
 	var v: Node = app.column()
 	_header(v, _on_lobby_back, _accent())
-	var title: Label = app.label(v, _tr("2人対戦（QR・ルーム）", "2-Player Versus (QR / Room)"), 34 if land else 38)
+	var title: Label = app.label(v, _tr("ルームモード（2人対戦・QR）", "Room Mode (2-Player Versus · QR)"), 34 if land else 38)
 	title.add_theme_color_override("font_color", _accent().lightened(0.25))
 	title.name = "VersusTitle"
 	app.label(v, _tr("2台のスマホで同じ種目に同時挑戦！ ホストがルームを作り、相手がQRコードまたはルームコードで参加します。全10ゲームから対戦種目を選べます。", "Two phones, one event! The host creates a room and the other player joins by QR code or room code. Choose any of the 10 games."), 19 if land else 21, true)
@@ -193,7 +197,7 @@ func open_lobby() -> void:
 	rules_btn.name = "VersusRulesButton"
 	rules_btn.custom_minimum_size.y = 52
 	app.set_fs(rules_btn, 20)
-	app.label(v, _tr("対戦は買い切りPRO（￥200）で解放されます。", "Versus is unlocked with the one-time PRO purchase (¥200)."), 17, true)
+	app.label(v, _tr("ルームモード（QRコード対戦）は買い切りPRO（¥200）で解放されます。", "Room Mode (QR versus) is unlocked with the one-time PRO purchase (¥200)."), 17, true)
 
 func _on_lobby_back() -> void:
 	_abort_session()

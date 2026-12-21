@@ -93,7 +93,7 @@ func run()->void:
 	if not await capture("05-pro-modal-portrait-en"): quit(1); return
 	app.settings.values.language="ja"
 	# purchase success state
-	app.pro_store.purchase(); app.pro_notice_text="PROを購入しました。残り6ゲームと2人対戦が解放されました！"
+	app.pro_store.purchase(); app.pro_notice_text="PROを購入しました。ルームモード（QRコード対戦）が解放されました！"
 	app._build_pro_modal(); await process_frame; await process_frame
 	if not await capture("06-pro-modal-owned-portrait-ja"): quit(1); return
 	app.close_pro_modal(); await process_frame

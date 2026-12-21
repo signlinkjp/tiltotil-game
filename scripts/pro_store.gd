@@ -1,7 +1,10 @@
 extends RefCounted
-# v7: PRO (one-time purchase, ¥200) entitlement and StoreKit connection layer.
+# v10: PRO (one-time purchase, ¥200) entitlement and StoreKit connection layer.
 #
 # Product: jp.signlink.Tiltotil.pro (non-consumable / 買い切り).
+# - Free mode: every single-player stage (all 10 games) is free.
+# - PRO mode: Room Mode — 2-player versus with room creation, room-code join
+#   and QR code invite / scan / code entry.
 # - Entitlement is persisted locally in the Settings file (`pro_owned`) only
 #   after the store confirms a purchase or a restore.
 # - On iOS devices the Godot `InAppStore` singleton (StoreKit) is used when it
@@ -12,8 +15,13 @@ const I18n = preload("res://scripts/i18n.gd")
 const PRODUCT_ID := "jp.signlink.Tiltotil.pro"
 const PRICE_JPY := 200
 const PRICE_LABEL := "¥200"
-const PRO_GAME_IDS := ["ski", "pan", "tower", "bird", "space", "sky"]
-const FREE_GAME_IDS := ["maze", "glass", "log", "surf"]
+# v10: all 10 single-player stages are free; no game is PRO-locked any more.
+const ALL_GAME_IDS := ["log", "surf", "glass", "ski", "bird", "pan", "tower", "space", "sky", "maze"]
+const FREE_GAME_IDS := ["log", "surf", "glass", "ski", "bird", "pan", "tower", "space", "sky", "maze"]
+const PRO_GAME_IDS := []
+# v10: PRO is the Room Mode (2-player versus with QR codes).
+const PRO_MODE_ID := "room_versus_qr"
+const PRO_FEATURES := ["room_mode", "qr_versus", "room_code_join"]
 
 # states (string names are stable for UI and tests)
 const S_IDLE := "idle"
@@ -307,3 +315,10 @@ static func is_pro_game(game_id: String) -> bool:
 
 static func is_free_game(game_id: String) -> bool:
 	return game_id in FREE_GAME_IDS
+
+# v10: PRO unlocks the Room Mode (QR 2-player versus), never a single-player stage.
+static func pro_unlocks_room_mode() -> bool:
+	return true
+
+static func all_games_free() -> bool:
+	return PRO_GAME_IDS.is_empty() and FREE_GAME_IDS.size() == ALL_GAME_IDS.size()
