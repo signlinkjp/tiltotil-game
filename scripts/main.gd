@@ -498,8 +498,9 @@ func settings_card(parent: Node, title: String, accent: Color, kind: String = "g
 func pro_owned() -> bool:
 	return bool(settings.values.get("pro_owned", false))
 
-func game_locked(data: Dictionary) -> bool:
-	return ProStore.is_pro_game(String(data.id)) and not pro_owned()
+# v10: every single-player stage is free; PRO only unlocks the Room Mode.
+func game_locked(_data: Dictionary) -> bool:
+	return false
 
 func _lock_texture(fill := Color("#ffd166")) -> ImageTexture:
 	var s := 30
@@ -553,13 +554,8 @@ func game_card(parent: Node, data: Dictionary, land: bool, compact := false) -> 
 	b.add_theme_constant_override("h_separation", 12 if compact else 16)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var hold := (tr2("（縦画面）", " (Portrait)") if not land else tr2("（横画面）", " (Landscape)"))
-	var badge := ""
-	if ProStore.is_free_game(String(data.id)):
-		badge = tr2("無料", "FREE")
-	elif pro_owned():
-		badge = "PRO " + tr2("解放済み", "Unlocked")
-	else:
-		badge = "PRO " + tr2("未購入", "Locked")
+	# v10: all 10 stages are free — no PRO lock badge or lock icon on game cards.
+	var badge := tr2("無料", "FREE")
 	b.text = Catalog.title(data, lang()) + hold + "\n" + Catalog.desc(data, lang()) + "\n" + badge
 	set_fs(b, 20)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -573,14 +569,10 @@ func game_card(parent: Node, data: Dictionary, land: bool, compact := false) -> 
 	b.pressed.connect(guarded(on_game_card_pressed.bind(data)))
 	parent.add_child(b)
 	RichUI.add_gloss(b, Color(data.color), false, 24.0, 0.10)
-	if game_locked(data):
-		_attach_lock_badge(b)
 	return b
 
 func on_game_card_pressed(data: Dictionary) -> void:
-	if game_locked(data):
-		open_pro_modal("home")
-		return
+	# v10: every game card opens its stage directly (no PRO gate).
 	select_game(data)
 
 func section_header(parent: Node, land: bool) -> void:
@@ -605,7 +597,7 @@ func section_header(parent: Node, land: bool) -> void:
 	var title := label(col, tr2("横画面で遊ぶゲーム", "Play in landscape") if land else tr2("縦画面で遊ぶゲーム", "Play in portrait"), 26)
 	title.add_theme_color_override("font_color", accent.lightened(0.36))
 	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
-	label(col, tr2("スマホを横に持って遊ぶ 5ゲーム（無料2・PRO3）", "Hold your phone sideways · 5 games (2 free · 3 PRO)") if land else tr2("スマホを縦に持って遊ぶ 5ゲーム（無料2・PRO3）", "Hold your phone vertically · 5 games (2 free · 3 PRO)"), 17, true)
+	label(col, tr2("スマホを横に持って遊ぶ 5ゲーム（すべて無料）", "Hold your phone sideways · 5 games (all free)") if land else tr2("スマホを縦に持って遊ぶ 5ゲーム（すべて無料）", "Hold your phone vertically · 5 games (all free)"), 17, true)
 
 func home() -> void:
 	finish_qa_run("left")
@@ -696,7 +688,7 @@ func build_home_portrait() -> void:
 	for data in Catalog.GAMES:
 		if data.land:
 			game_card(v, data, true)
-	var footer := label(v, "TILTOTIL!!  1.0  ·  " + tr2("無料4本＋PRO6本・2人対戦", "4 free + 6 PRO games · 2-player versus"), 17, true)
+	var footer := label(v, "TILTOTIL!!  1.0  ·  " + tr2("全10ステージ無料・PROでルーム対戦（QR）", "All 10 stages free · Room Mode (QR) with PRO"), 17, true)
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var hint := label(v, tr2("下へスクロール", "Scroll down"), 16, true)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -736,7 +728,7 @@ func build_home_landscape() -> void:
 	for data in Catalog.GAMES:
 		if data.land:
 			game_card(right, data, true, true)
-	var footer := label(v, "TILTOTIL!!  1.0  ·  " + tr2("無料4本＋PRO6本・2人対戦", "4 free + 6 PRO games · 2-player versus"), 17, true)
+	var footer := label(v, "TILTOTIL!!  1.0  ·  " + tr2("全10ステージ無料・PROでルーム対戦（QR）", "All 10 stages free · Room Mode (QR) with PRO"), 17, true)
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var hint := label(v, tr2("下へスクロール", "Scroll down"), 16, true)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -759,7 +751,7 @@ func rules_home_button(parent: Node) -> Button:
 # ---------------------------------------------------------------- v7: PRO / versus / T-set extras
 func versus_home_button(parent: Node) -> Button:
 	var locked := not pro_owned()
-	var title := tr2("2人対戦（QR・ルーム）", "2-Player Versus (QR / Room)")
+	var title := tr2("ルームモード（2人対戦・QR）", "Room Mode (2-Player Versus · QR)")
 	if locked: title += "  PRO"
 	var b := button(parent, title, on_versus_pressed)
 	b.name = "VersusButton"
@@ -772,7 +764,7 @@ func versus_home_button(parent: Node) -> Button:
 	return b
 
 func pro_banner(parent: Node) -> void:
-	var l := label(parent, tr2("PRO（¥200 買い切り）で残り6ゲームと2人対戦が解放されます。", "PRO (¥200 one-time) unlocks the other 6 games and 2-player versus."), 17, true)
+	var l := label(parent, tr2("PRO（¥200 買い切り）でルームモード（QRコード付き2人対戦）が解放されます。", "PRO (¥200 one-time) unlocks Room Mode (2-player versus with QR codes)."), 17, true)
 	l.add_theme_color_override("font_color", Color("#ffe0a0"))
 
 func share_notice_row(parent: Node) -> void:
@@ -892,7 +884,7 @@ func _on_share_failed(_message: String) -> void:
 		show_share_notice(share_copy_notice)
 
 func share_app() -> void:
-	var text := "TILTOTIL!! — " + tr2("スマホがそのままコントローラーになる傾けゲーム10本！ 無料4本＋PRO6本・2人通信対戦つき", "10 tilt-controlled games! 4 free + 6 PRO games, plus 2-player versus.") + " " + SHARE_URL + " #TILTOTIL #TiltGame"
+	var text := "TILTOTIL!! — " + tr2("スマホがそのままコントローラーになる傾けゲーム10本！ 全10ステージ無料・PROでルーム対戦（QR）つき", "10 tilt-controlled games! All 10 stages free, plus Room Mode (QR versus) with PRO.") + " " + SHARE_URL + " #TILTOTIL #TiltGame"
 	share_text(text, tr2("シェア文をコピーしました（X・LINEなどに貼り付け）", "Share text copied (paste into X, LINE, etc.)"))
 
 func share_result() -> void:
@@ -967,8 +959,8 @@ func _build_pro_modal() -> void:
 	var owned := pro_owned()
 	var card := settings_card(v, tr2("PROで解放される特典", "PRO unlocks"), Color("#ffd166"), "gold")
 	for line in [
-		tr2("残り6ゲームが解放（縦画面3本・横画面3本）", "Unlocks the other 6 games (3 portrait · 3 landscape)"),
-		tr2("2人通信対戦（QRコード・ルーム）が解放", "Unlocks 2-player online versus (QR code · room)"),
+		tr2("ルームモード（2人対戦）が解放：ルーム作成・QRコード招待・QR読み取り・ルームコード参加", "Unlocks Room Mode (2-player versus): create a room, invite by QR code, scan/enter QR, or join by room code"),
+		tr2("全10ステージの1人プレイは無料で遊べます", "All 10 single-player stages are free to play"),
 		tr2("買い切り・追加課金なし", "One-time purchase · no subscription"),
 		tr2("購入・復元は App Store の Apple ID で安全に処理", "Purchase and restore are handled by the App Store"),
 	]:
@@ -989,12 +981,15 @@ func _build_pro_modal() -> void:
 	set_fs(restore, 22)
 	label(v, tr2("購入は App Store の Apple ID で処理されます。カード情報は本アプリに保存されません。復元は同じ Apple ID で再インストールした場合に使います。", "Purchases are processed by the App Store with your Apple ID. Card details are never stored in this app. Restore works after reinstalling with the same Apple ID."), 18, true)
 	if land: return
-	label(v, tr2("無料でも4本（重力迷路・グラス運び・丸太バランス・巨大波サーフィン）が遊べます。", "Four games are free (Gravity Maze, Glass Carry, Log Balance, Wave Surfing)."), 18, true)
+	label(v, tr2("1人プレイの全10ステージは無料で遊べます。PROでルームモード（QRコード対戦）が解放されます。", "All 10 single-player stages are free. PRO unlocks Room Mode (QR versus)."), 18, true)
 
 func close_pro_modal() -> void:
 	pro_notice_text = ""
 	match pro_return:
-		"versus": open_versus_lobby()
+		"versus":
+			# v10: leaving the purchase modal while still unowned returns home instead of looping.
+			if pro_owned(): open_versus_lobby()
+			else: home()
 		"settings": open_settings("settings")
 		_: home()
 
@@ -1003,7 +998,7 @@ func on_pro_purchase() -> void:
 	var st: String = pro_store.purchase()
 	pro_notice_text = pro_store.status_text(lang())
 	if st == ProStore.S_OWNED:
-		pro_notice_text = tr2("PROを購入しました。残り6ゲームと2人対戦が解放されました！", "PRO purchased! The other 6 games and 2-player versus are unlocked.")
+		pro_notice_text = tr2("PROを購入しました。ルームモード（QRコード対戦）が解放されました！", "PRO purchased! Room Mode (QR versus) is unlocked.")
 	else:
 		pro_notice_text = pro_store.status_text(lang())
 	_build_pro_modal()
@@ -1761,14 +1756,14 @@ func open_versus_rules(from: String = "versus") -> void:
 		tr2("対戦中の表示", "In-play bar") + "：" + tr2("画面上部の対戦バーに、あなたと相手の進行度（スコア・生存時間・ゴール距離・状態）が表示されます。", "The versus bar at the top shows both players' progress (score, survival time, distance to goal, state)."),
 		tr2("勝敗", "Winner") + "：" + tr2("先にクリアした方、またはスコアが高い方の勝ちです。同点は引き分け。相手が退出した場合は不戦勝になります。", "A cleared run beats an uncleared run; otherwise the higher score wins. Equal scores are a draw. If your opponent leaves, you win by forfeit."),
 		tr2("再戦", "Rematch") + "：" + tr2("リザルト画面で両者が「再戦」を押すと、新しいコースで再戦できます。", "Both players tap Rematch on the result screen to play again on a new course."),
-		tr2("必要なもの", "Requirements") + "：" + tr2("PRO（¥200 買い切り）で解放されます。通信は Supabase Realtime を使用します（同じWi-Fiは不要）。", "Unlocked with PRO (¥200 one-time). Uses Supabase Realtime for connection (no shared Wi-Fi needed)."),
+		tr2("必要なもの", "Requirements") + "：" + tr2("ルームモード（2人対戦）はPRO（¥200 買い切り）で解放されます。通信は Supabase Realtime を使用します（同じWi-Fiは不要）。", "Room Mode (2-player versus) is unlocked with PRO (¥200 one-time). Uses Supabase Realtime for connection (no shared Wi-Fi needed)."),
 	]
 	var box := settings_card(v, tr2("ルール", "Rules"), Color("#ffd166"))
 	for line in sections:
 		label(box, line, 20 if land else 21)
 	button(v, tr2("戻る", "Back"), versus_rules_back)
 	if from == "versus":
-		label(v, tr2("PRO（¥200 買い切り）で対戦が解放されます。", "Versus is unlocked with PRO (¥200 one-time)."), 17, true)
+		label(v, tr2("PRO（¥200 買い切り）でルームモード（QRコード対戦）が解放されます。", "Room Mode (QR versus) is unlocked with PRO (¥200 one-time)."), 17, true)
 
 func versus_rules_back() -> void:
 	if versus_rules_from == "versus" and is_instance_valid(versus) and pro_owned():
@@ -2029,9 +2024,10 @@ func settings_display(parent: Node, accent: Color) -> void:
 func settings_pro(parent: Node, accent: Color) -> void:
 	var pro_box := settings_card(parent, tr2("PRO（¥200 買い切り）","PRO (¥200 one-time)"), Color("#ffd166"))
 	var owned := pro_owned()
-	var st := label(pro_box, tr2("PRO 購入済み — 残り6ゲームと2人対戦が解放されています", "PRO owned — the other 6 games and 2-player versus are unlocked") if owned else (pro_notice_text if pro_notice_text != "" else tr2("未購入 — 残り6ゲームと2人対戦はPROで解放", "Not purchased — PRO unlocks the other 6 games and 2-player versus")), 20)
+	var st := label(pro_box, tr2("PRO 購入済み — ルームモード（QRコード対戦）が解放されています", "PRO owned — Room Mode (QR versus) is unlocked") if owned else (pro_notice_text if pro_notice_text != "" else tr2("未購入 — ルームモード（QRコード対戦）はPRO（¥200 買い切り）で解放", "Not purchased — Room Mode (QR versus) is unlocked with PRO (¥200 one-time)")), 20)
 	st.name = "ProStatus"
 	st.add_theme_color_override("font_color", Color("#8af5e4") if owned else Color("#ffe08a"))
+	label(pro_box, tr2("全10ステージの1人プレイは無料で遊べます", "All 10 single-player stages are free to play"), 19, true)
 	var buy := button(pro_box, tr2("PROを購入（¥200）","Buy PRO (¥200)"), on_pro_purchase)
 	buy.name = "ProPurchaseButton"
 	buy.disabled = owned

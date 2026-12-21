@@ -1,6 +1,7 @@
 extends SceneTree
-# v7 suite: PRO (¥200 one-time) / free 4 games / 2-player versus (QR + room,
-# Supabase Realtime transport + loopback) / T-set 17 items.
+# v7 suite (v10 updated): PRO (¥200 one-time) / all 10 stages free /
+# Room Mode 2-player versus (QR + room, Supabase Realtime transport + loopback)
+# / T-set 17 items.
 const Catalog=preload("res://scripts/catalog.gd")
 const Settings=preload("res://scripts/settings.gd")
 const ProStore=preload("res://scripts/pro_store.gd")
@@ -64,24 +65,14 @@ func feed(m,vec:Vector3,frames:int,gyro:=Vector3.ZERO)->void:
 func test_free_and_pro_structure()->void:
 	var free_ids:Array=[]
 	var pro_ids:Array=[]
-	var free_p:=0
-	var free_l:=0
-	var pro_p:=0
-	var pro_l:=0
 	for g in Catalog.GAMES:
-		if ProStore.is_free_game(String(g.id)):
-			free_ids.append(String(g.id))
-			if bool(g.land): free_l+=1
-			else: free_p+=1
-		elif ProStore.is_pro_game(String(g.id)):
-			pro_ids.append(String(g.id))
-			if bool(g.land): pro_l+=1
-			else: pro_p+=1
-	check(free_ids.size()==4 and pro_ids.size()==6 and free_ids.size()+pro_ids.size()==10,"PRO split covers all 10 games (4 free / 6 PRO)")
-	check(ProStore.is_free_game("maze") and ProStore.is_free_game("glass") and ProStore.is_free_game("log") and ProStore.is_free_game("surf"),"free 4 = maze, glass (portrait) + log, surf (landscape)")
-	check(free_p==2 and free_l==2 and pro_p==3 and pro_l==3,"free 2 portrait + 2 landscape, PRO 3 portrait + 3 landscape")
-	for id in ["ski","pan","tower","bird","space","sky"]:
-		check(ProStore.is_pro_game(id),"%s is PRO-locked"%id)
+		if ProStore.is_free_game(String(g.id)): free_ids.append(String(g.id))
+		if ProStore.is_pro_game(String(g.id)): pro_ids.append(String(g.id))
+	check(free_ids.size()==10 and pro_ids.is_empty() and free_ids.size()==Catalog.GAMES.size(),"v10: all 10 single-player stages are free (no PRO-locked game)")
+	for g in Catalog.GAMES:
+		check(ProStore.is_free_game(String(g.id)) and not ProStore.is_pro_game(String(g.id)),"%s is free and not PRO-locked"%String(g.id))
+	check(ProStore.all_games_free() and ProStore.PRO_GAME_IDS.is_empty() and ProStore.FREE_GAME_IDS.size()==10,"ProStore v10 exposes all-free stages and an empty PRO game list")
+	check(ProStore.pro_unlocks_room_mode() and ProStore.PRO_MODE_ID=="room_versus_qr","v10: PRO unlocks Room Mode (QR 2-player versus)")
 	check(ProStore.PRODUCT_ID=="jp.signlink.Tiltotil.pro","StoreKit product id is jp.signlink.Tiltotil.pro")
 	check(ProStore.PRICE_JPY==200 and ProStore.PRICE_LABEL=="¥200","PRO price is ¥200 one-time")
 
@@ -362,29 +353,28 @@ func test_home_pro_lock_and_modal()->void:
 	await process_frame
 	check(app.screen=="home","opening skip goes to home")
 	check(glyphs_tree_ok(app.theme.default_font,app.root),"home (ja) glyphs renderable")
-	# badges & lock icons
-	var glass_btn=find_button(app.root,"グラス運び")
-	var ski_btn=find_button(app.root,"雪山スキー")
-	var maze_btn=find_button(app.root,"重力迷路")
-	var log_btn=find_button(app.root,"丸太バランス")
-	check(glass_btn!=null and "無料" in String(glass_btn.text),"free card shows 無料 badge (glass)")
-	check(log_btn!=null and "無料" in String(log_btn.text),"free card shows 無料 badge (log)")
-	check(ski_btn!=null and "PRO" in String(ski_btn.text),"locked PRO card shows PRO badge (ski)")
-	check(maze_btn!=null and find_named(maze_btn,"ProLockIcon")==null,"free card has no lock icon")
-	check(ski_btn!=null and find_named(ski_btn,"ProLockIcon")!=null,"locked PRO card shows the lock icon")
-	check(glass_btn!=null and find_named(glass_btn,"ProLockIcon")==null,"free glass card has no lock icon")
+	# v10: all 10 game cards are free — FREE badge, no lock icon, no PRO badge
+	for data in Catalog.GAMES:
+		var card_btn=find_button(app.root,String(data.ja))
+		check(card_btn!=null and "無料" in String(card_btn.text) and "PRO" not in String(card_btn.text) and find_named(card_btn,"ProLockIcon")==null,"free card shows 無料 badge and no lock (%s)"%String(data.id))
+	check(has_text(app.root,"すべて無料") and has_text(app.root,"全10ステージ無料・PROでルーム対戦（QR）"),"home sections/footer advertise all 10 stages free")
+	check(not has_text(app.root,"無料4本") and not has_text(app.root,"残り6"),"no legacy 4-free/6-PRO wording on home")
 	var vs_btn=find_button(app.root,"2人対戦")
-	check(vs_btn!=null and "PRO" in String(vs_btn.text) and find_named(vs_btn,"ProLockIcon")!=null,"versus entry shows PRO lock")
-	# free card still opens calibration directly
-	glass_btn.pressed.emit(); await process_frame
-	check(app.screen=="calibrate" and String(app.selected.id)=="glass","tapping a free card opens calibration without PRO")
+	check(vs_btn!=null and "PRO" in String(vs_btn.text) and find_named(vs_btn,"ProLockIcon")!=null,"Room Mode entry shows PRO lock")
+	# v10: every game card opens calibration directly without PRO
+	for data in Catalog.GAMES:
+		app.home(); await process_frame
+		var card_btn=find_button(app.root,String(data.ja))
+		card_btn.pressed.emit(); await process_frame
+		check(app.screen=="calibrate" and String(app.selected.id)==String(data.id),"%s opens calibration without PRO"%String(data.id))
+	# tapping the locked Room Mode entry opens the PRO purchase modal
 	app.home(); await process_frame
-	# locked game card tap opens the PRO modal
-	ski_btn=find_button(app.root,"雪山スキー")
-	ski_btn.pressed.emit(); await process_frame
-	check(app.screen=="pro_modal","tapping a locked PRO card opens the PRO purchase modal")
+	vs_btn=find_button(app.root,"2人対戦")
+	vs_btn.pressed.emit(); await process_frame
+	check(app.screen=="pro_modal","tapping the locked Room Mode entry opens the PRO purchase modal")
 	check(has_text(app.root,"TILTOTIL!! PRO") and has_text(app.root,"¥200") and has_text(app.root,"買い切り"),"PRO modal shows title, ¥200 and one-time purchase")
-	check(has_text(app.root,"2人通信対戦") and has_text(app.root,"残り6ゲーム"),"PRO modal lists the benefits (6 games + versus)")
+	check(has_text(app.root,"ルームモード") and has_text(app.root,"全10ステージ"),"PRO modal lists Room Mode and all-10-stages-free benefits")
+	check(not has_text(app.root,"残り6ゲーム"),"PRO modal has no legacy remaining-6-games wording")
 	var buy=find_named(app.root,"ProPurchaseButton")
 	var restore=find_named(app.root,"ProRestoreButton")
 	check(buy is Button and restore is Button and "購入" in String(buy.text) and "復元" in String(restore.text),"PRO modal has purchase and restore buttons")
@@ -405,23 +395,19 @@ func test_home_pro_lock_and_modal()->void:
 	check(has_text(app.root,"購入済み") or has_text(app.root,"PROを購入しました"),"PRO modal reflects the owned state")
 	find_named(app.root,"ProBack").pressed.emit(); await process_frame
 	check(app.screen=="home","PRO modal back returns home")
-	ski_btn=find_button(app.root,"雪山スキー")
-	check(ski_btn!=null and "解放済み" in String(ski_btn.text) and find_named(ski_btn,"ProLockIcon")==null,"owned PRO card shows unlocked badge and no lock")
-	# owned PRO card opens calibration now
-	ski_btn.pressed.emit(); await process_frame
-	check(app.screen=="calibrate" and String(app.selected.id)=="ski","tapping an unlocked PRO card opens calibration")
-	app.home(); await process_frame
-	# versus entry works when owned
+	# owned: cards stay free (no PRO badge), Room Mode button unlocked
+	var ski_btn=find_button(app.root,"雪山スキー")
+	check(ski_btn!=null and "無料" in String(ski_btn.text) and find_named(ski_btn,"ProLockIcon")==null,"owned PRO keeps game cards free without lock")
 	vs_btn=find_button(app.root,"2人対戦")
-	check(vs_btn!=null and "PRO" not in String(vs_btn.text) or "解放" in String(vs_btn.text),"owned versus button is unlocked")
+	check(vs_btn!=null and "PRO" not in String(vs_btn.text) and find_named(vs_btn,"ProLockIcon")==null,"owned Room Mode button is unlocked")
 	app.open_versus_lobby(); await process_frame
-	check(app.screen=="versus_lobby","versus lobby opens when PRO is owned")
+	check(app.screen=="versus_lobby","Room Mode lobby opens when PRO is owned")
 	# locked versus lobby gate
 	app.settings.values.pro_owned=false
 	app.pro_store.state=ProStore.S_IDLE
 	app.home(); await process_frame
 	find_button(app.root,"2人対戦").pressed.emit(); await process_frame
-	check(app.screen=="pro_modal","locked versus button opens the PRO modal")
+	check(app.screen=="pro_modal","locked Room Mode button opens the PRO modal")
 	app.close_pro_modal(); await process_frame
 	app.sound.shutdown_audio(); app.queue_free(); await process_frame
 	await create_timer(0.25).timeout
@@ -444,7 +430,7 @@ func test_t_set_items()->void:
 	# 2 home: sections, badges, versus, rules
 	app.home(); await process_frame
 	check(has_text(app.root,"縦画面で遊ぶゲーム") and has_text(app.root,"横画面で遊ぶゲーム"),"home keeps portrait/landscape sections")
-	check(has_text(app.root,"無料") and has_text(app.root,"PRO"),"home shows free/PRO badges")
+	check(has_text(app.root,"無料") and find_button(app.root,"2人対戦")!=null,"home shows free badges and Room Mode entry")
 	check(find_button(app.root,"遊び方・ルール")!=null,"home has the rules entry")
 	check(find_button(app.root,"2人対戦")!=null,"home has the versus entry")
 	# 15 share on home
@@ -551,7 +537,7 @@ func test_t_set_items()->void:
 	# 10 multilingual: English across home/settings/pro/versus/privacy
 	app.settings.values.language="en"
 	app.home(); await process_frame
-	check(has_text(app.root,"Play in portrait") and has_text(app.root,"FREE") and has_text(app.root,"PRO") and glyphs_tree_ok(font,app.root),"home English")
+	check(has_text(app.root,"Play in portrait") and has_text(app.root,"FREE") and has_text(app.root,"Room Mode") and glyphs_tree_ok(font,app.root),"home English")
 	app.open_settings("home"); await process_frame
 	check(has_text(app.root,"Text size") and has_text(app.root,"Effects (particles)") and has_text(app.root,"Privacy Policy") and glyphs_tree_ok(font,app.root),"settings English")
 	app.settings.values.language="en"

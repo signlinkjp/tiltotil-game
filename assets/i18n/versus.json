@@ -299,18 +299,6 @@
   "Versus: cara bermain · Aturan",
   "ดวล: วิธีเล่น · กติกา"
  ],
- "Versus is unlocked with the one-time PRO purchase (¥200).": [
-  "대전은 일회성 PRO 구매(¥200)로 열립니다.",
-  "对战需一次性买断 PRO（¥200）解锁。",
-  "對戰需一次買斷 PRO（¥200）解鎖。",
-  "El versus se desbloquea con la compra única PRO (¥200).",
-  "Le duel est débloqué avec l'achat unique PRO (¥200).",
-  "Das Duell wird mit dem PRO-Einmalkauf (¥200) freigeschaltet.",
-  "O duelo é desbloqueado com a compra única PRO (¥200).",
-  "Đấu 2 người mở khóa bằng gói PRO mua một lần (¥200).",
-  "Versus terbuka dengan pembelian PRO sekali bayar (¥200).",
-  "การดวลปลดล็อกด้วยการซื้อ PRO ครั้งเดียว (¥200)"
- ],
  "Room created": [
   "룸을 만들었습니다",
   "房间已创建",
@@ -778,5 +766,17 @@
   "Đấu 2 người",
   "Versus 2 pemain",
   "ดวล 2 คน"
+ ],
+ "Room Mode (QR versus) is unlocked with the one-time PRO purchase (¥200).": [
+  "룸 모드(QR 코드 대전)는 일회성 PRO 구매(¥200)로 열립니다.",
+  "房间模式（QR 码对战）需一次性买断 PRO（¥200）解锁。",
+  "房間模式（QR 碼對戰）需一次買斷 PRO（¥200）解鎖。",
+  "El Modo sala (versus con QR) se desbloquea con la compra única PRO (¥200).",
+  "Le Mode salon (duel par QR) est débloqué avec l'achat unique PRO (¥200).",
+  "Der Raum-Modus (QR-Duell) wird mit dem PRO-Einmalkauf (¥200) freigeschaltet.",
+  "O Modo sala (duelo com QR) é desbloqueado com a compra única PRO (¥200).",
+  "Chế độ phòng (đấu bằng QR) mở khóa bằng gói PRO mua một lần (¥200).",
+  "Mode Ruang (versus QR) terbuka dengan pembelian PRO sekali bayar (¥200).",
+  "โหมดห้อง (ดวลด้วยคิวอาร์) ปลดล็อกด้วยการซื้อ PRO ครั้งเดียว (¥200)"
  ]
 }
