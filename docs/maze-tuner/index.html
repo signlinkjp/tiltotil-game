@@ -429,6 +429,133 @@
 #lgPage .inviteMsg{margin-bottom:4px}
 
   }
+  /* ===== 💻 PC幅（幅900px以上・高さ481px以上）：盤面／ステージを大きく、文字サイズとコントラストを上げる ===== */
+  @media (min-width:900px) and (min-height:481px){
+    :root{--apptabs-h:54px}
+    #appTabs{gap:4px;padding:4px}
+    #appTabs .appTab{font-size:15px;padding:9px 24px;min-height:42px;letter-spacing:.03em;color:#e6f8fd}
+    #appTabs .appTab:not(.on){background:rgba(12,34,48,.55);border-color:rgba(120,220,235,.3)}
+    #appTabs .appTab.on{border-color:#a6fff0}
+    /* ヘッダー・ボタンの文字を少し大きく、コントラストを強く */
+    #brand{font-size:22px;gap:10px}
+    #brand small{font-size:15px;color:#b8f6eb}
+    #stats{font-size:15px;gap:10px}
+    .pill{padding:7px 15px;font-size:15px;border-color:rgba(140,232,246,.58);background:rgba(6,16,26,.86)}
+    #status{font-weight:700;color:#f4fcff}
+    #tiltRead{font-size:13px;color:#badce8}
+    #modebar .tab{font-size:15px;min-height:46px;padding:10px 12px;white-space:nowrap}
+    .btn{font-size:15px;padding:10px 16px;min-height:44px;border-color:rgba(140,232,246,.52)}
+    .btn.primary{font-size:15.5px}
+    #legalFooter{font-size:12px;color:#a8cad7}
+    .modalCard{max-width:460px;padding:18px 18px 15px}
+    .modalCard h3{font-size:17.5px}
+    .modalCard p{font-size:14px;line-height:1.7}
+    .modalCard .small{font-size:13px}
+    .modalCard .price{font-size:16px}
+    .modalCard .btn{font-size:15px}
+    /* ---- ⚽ 迷路：上1行HUD＋右レール操作＋左ドロワー（調整／コース編集）で盤面を最大化 ---- */
+    #mazePage #ui{padding:calc(env(safe-area-inset-top) + var(--apptabs-h) + 4px) 16px 14px}
+    #mazePage #top{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 14px}
+    #mazePage #brand{flex:0 0 auto;white-space:nowrap}
+    #mazePage #stats{flex:0 1 auto;gap:10px}
+    #mazePage #status{flex:0 1 auto;font-size:15px;font-weight:700;color:#f4fcff}
+    #mazePage #tiltRead{flex:0 0 auto}
+    #mazePage #bottom{align-self:flex-end;width:300px;margin-right:2px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+    #mazePage #actions{display:flex;flex-direction:column;gap:8px;justify-content:flex-end}
+    #mazePage #actions .btn{width:100%;min-height:44px;font-size:14.5px;padding:8px 12px;border-radius:12px;white-space:normal;line-height:1.25;text-align:center}
+    #mazePage #btnPro{grid-column:auto}
+    #mazePage #modebar{flex-direction:column;gap:6px;padding:6px;border-radius:14px;flex:none}
+    #mazePage #modebar .tab{flex:none;min-height:46px;padding:8px 12px;font-size:15px;border-radius:10px;text-align:left}
+    #mazePage #legalFooter{font-size:12px;gap:2px 10px;line-height:1.45;justify-content:center;padding-top:4px}
+    /* 調整パネル／コース編集は左ドロワー（盤面は右の空き領域に自動フィット） */
+    #mazePage #panel.open,#mazePage #editor.open{position:fixed;left:16px;top:calc(env(safe-area-inset-top) + var(--apptabs-h) + 70px);bottom:16px;
+      width:380px;max-height:none!important;z-index:25;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.55);padding:0 12px 12px}
+    #mazePage #panelHead,#mazePage #editorHead{padding:10px 10px;margin:0 -12px 10px}
+    #mazePage #panelTitle,#mazePage #editorTitle{font-size:14.5px}
+    #mazePage #panelHead .btn.close,#mazePage #editorHead .btn.close{min-height:40px;padding:7px 12px;font-size:14px}
+    #mazePage #presets{gap:6px;margin-bottom:8px}
+    #mazePage #presets .btn{min-height:40px;padding:7px 12px;font-size:14px}
+    #mazePage #slotsBar{margin-bottom:8px;gap:6px}
+    #mazePage #slotsBar .btn{min-height:40px;font-size:14px}
+    #mazePage .row{padding:6px 2px;gap:2px 8px}
+    #mazePage .row .nm,#mazePage .row .val{font-size:14px}
+    #mazePage .row input[type=range]{height:30px}
+    #mazePage .note{font-size:12.5px;line-height:1.5;margin-top:8px}
+    #mazePage #editorHint{font-size:12.5px;white-space:normal;line-height:1.45}
+    #mazePage #editorTools{gap:6px}
+    #mazePage #editorTools .btn{min-height:40px;padding:7px 6px;font-size:13.5px;white-space:normal;line-height:1.25}
+    #mazePage #editorInfo{font-size:12.5px;white-space:normal}
+    #mazePage #shareOut{font-size:12px}
+    /* ---- 🪵 丸太：ヘッダー1行化＋下バー横並び＋調整パネルは右ドロワー ---- */
+    #lgPage #lg-ui{padding:calc(env(safe-area-inset-top) + var(--apptabs-h) + 4px) 16px 12px}
+    #lgPage #lg-top{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 14px}
+    #lgPage #lg-brand{flex:0 0 auto;font-size:21px;gap:10px}
+    #lgPage #lg-brand small{font-size:14.5px;color:#b8f6eb}
+    #lgPage #lg-stats{flex:0 1 auto;gap:8px}
+    #lgPage .pill{padding:7px 14px;font-size:14.5px;border-color:rgba(140,232,246,.58);background:rgba(6,16,26,.86)}
+    #lgPage #lg-status{flex:1 1 240px;min-width:180px;font-size:14.5px;font-weight:700;color:#f4fcff}
+    #lgPage #lg-tiltRead{flex:0 1 auto;font-size:13px;color:#badce8}
+    #lgPage #lg-bottom{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px}
+    #lgPage #lg-actions{flex:0 1 auto;gap:8px}
+    #lgPage #lg-actions .btn{min-height:44px;padding:9px 14px;font-size:14.5px}
+    #lgPage #lg-modebar{flex:0 0 auto;gap:4px}
+    #lgPage #lg-modebar .tab{font-size:15px;min-height:46px;padding:8px 22px;white-space:nowrap}
+    #lgPage #lg-legalFooter{flex:1 1 100%;font-size:12px;gap:2px 10px;justify-content:center}
+    #lgPage.panelOpen #lg-bottom{padding-right:416px}
+    #lgPage.panelOpen #lg-panel{position:fixed;top:var(--panelTop,118px);right:16px;bottom:12px;width:400px;max-height:none!important;z-index:25;
+      border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
+    #lgPage.panelOpen #lg-panelHead{padding:9px 10px;margin-bottom:8px}
+    #lgPage #lg-panelTitle{font-size:14.5px}
+    #lgPage #lg-presets .btn{min-height:40px;font-size:14px}
+    #lgPage #lg-btnCopy{min-height:44px;font-size:15px}
+    #lgPage .row{padding:6px 2px 5px;gap:2px 8px}
+    #lgPage .row .nm{font-size:14px}
+    #lgPage .row .nm small{font-size:12px}
+    #lgPage .row .val{font-size:14px}
+    #lgPage .row input[type=range]{height:30px}
+    #lgPage .note{font-size:12px;line-height:1.5;margin-top:8px}
+    #lgPage #lg-extraBox summary{font-size:14px;padding:10px 0}
+    /* PRO：データ書き出し・保存スロットもPCでは広めのカードで読みやすく */
+    #mazeExportModal .modalCard{max-width:600px}
+    #mazeExportHead h3{font-size:16px}
+    #mazeExportHead .btn{min-height:38px;font-size:13.5px}
+    #mazeExportMeta{font-size:13px}
+    #mazeExportTabs .tab{min-height:42px;font-size:13.5px}
+    #mazeExportCode{font-size:13px;min-height:240px;padding:12px}
+    #btnMazeExportCopy{min-height:46px;font-size:15px}
+    #mazeExportStatus{font-size:13px}
+    #mazeExportHint{font-size:12px}
+    #slotsModal .modalCard{max-width:440px}
+    #slotsModal .modalCard h3{font-size:17px}
+    #slotStatus{font-size:13.5px}
+    #slotName{font-size:14px;padding:10px 12px}
+    #slotNewRow .btn{min-height:44px;font-size:14px}
+    #slotsModal .slotRow{padding:10px;gap:6px}
+    #slotsModal .slotRow input.slotName{font-size:14px;padding:8px 10px}
+    #slotsModal .slotRow .slotMeta{font-size:12px}
+    #slotsModal .slotRow .btn{min-height:38px;font-size:13px}
+    #slotNote{font-size:12px}
+    #slotsBar .btn{min-height:44px;font-size:14px}
+  }
+  /* PC幅でも高さが低めのウィンドウ：右レールを少しコンパクトにしてHUDとの重なりを防ぐ */
+  @media (min-width:900px) and (min-height:481px) and (max-height:640px){
+    #mazePage #actions{gap:6px}
+    #mazePage #actions .btn{min-height:38px;padding:6px 10px;font-size:13.5px}
+    #mazePage #modebar .tab{min-height:40px;padding:6px 10px;font-size:14px}
+    #mazePage #bottom{gap:6px}
+  }
+  /* PC幅でも狭め（900〜1120px）：下バー・右レールを少しコンパクトにして1行に収める */
+  @media (min-width:900px) and (max-width:1120px) and (min-height:481px){
+    #lgPage #lg-bottom{gap:6px 8px}
+    #lgPage #lg-actions{gap:6px}
+    #lgPage #lg-actions .btn{min-height:40px;padding:8px 10px;font-size:13px}
+    #lgPage #lg-modebar .tab{min-height:40px;padding:6px 14px;font-size:13.5px}
+    #lgPage #lg-legalFooter{font-size:11.5px}
+    #mazePage #bottom{width:272px}
+    #mazePage #actions .btn{min-height:42px;padding:7px 10px;font-size:13.5px}
+    #mazePage #modebar .tab{min-height:42px;padding:6px 10px;font-size:14px}
+    #mazePage #panel.open,#mazePage #editor.open{width:330px}
+  }
 </style>
 </head>
 <body>
@@ -1316,6 +1443,10 @@ let gyro={on:false, calibrated:false, samples:0, sum:[0,0,0], neutral:[0,0,1], r
   target:[0,0], lastT:0, inDeadzone:true, raw:null, listening:false};
 /* 画面の向き判定：CSS の @media (orientation:landscape) and (max-height:480px) と同じ条件 */
 function isMazeLandscape(){ return window.innerWidth > window.innerHeight && window.innerHeight <= 480; }
+// PC幅（CSS の @media (min-width:900px) and (min-height:481px) と同じ条件）
+const MQ_WIDE_DESKTOP = window.matchMedia ? window.matchMedia("(min-width: 900px) and (min-height: 481px)") : null;
+function isWideDesktop(){ return !!(MQ_WIDE_DESKTOP && MQ_WIDE_DESKTOP.matches); }
+function isMazeDesktop(){ return isWideDesktop(); }
 let touch={active:false, id:null, sx:0, sy:0, x:0, y:0};
 let mode="play";                 // "play" | "adjust" | "edit"
 const APP = window.__TILT_APP__;
@@ -1593,6 +1724,17 @@ function hudInsets(){
   const topEl=document.getElementById("top"), bottomEl=document.getElementById("bottom");
   const tr=topEl.getBoundingClientRect(), br=bottomEl.getBoundingClientRect();
   const ch=window.innerHeight||1, cw=window.innerWidth||1;
+  if(isMazeDesktop()){
+    // PC幅：上＝1行HUDの下端、右＝右レールの左端、左＝開いている左ドロワー（調整／コース編集）の右端
+    const ins={ top:Math.max(0, tr.bottom), bottom:8, left:0, right:0 };
+    const railShown=["actions","modebar","legalFooter"].some(id=>{ const el=document.getElementById(id); return el && getComputedStyle(el).display!=="none"; });
+    if(br.width>0 && railShown) ins.right=Math.max(0, cw - br.left + 8);
+    const panelEl=document.getElementById("panel"), editorEl=document.getElementById("editor");
+    const drawer=(mode==="adjust" && panelEl && panelEl.classList.contains("open")) ? panelEl
+               : (mode==="edit" && editorEl && editorEl.classList.contains("open")) ? editorEl : null;
+    if(drawer){ const dr=drawer.getBoundingClientRect(); if(dr.width>0 && dr.right>0) ins.left=Math.max(0, dr.right + 8); }
+    return ins;
+  }
   if(isMazeLandscape()){
     // 横画面：上＝1行HUDの下端、左＝左レールの右端、右＝開いているドロワー（調整／コース編集）の左端
     const ins={ top:Math.max(0, tr.bottom), bottom:4, left:0, right:0 };
@@ -1609,16 +1751,19 @@ function hudInsets(){
 function setupView(){
   const w=canvas.width, h=canvas.height, cw=window.innerWidth, ch=window.innerHeight;
   const aspect=w/Math.max(1,h);
-  // 上部HUD（ステータス行）と下部ボタン／横画面では左右のレール・ドロワーの間の空き領域に盤面がすっぽり収まるように合わせる
+  const desktop=isMazeDesktop();
+  // 上部HUD（ステータス行）と下部ボタン／横画面・PC幅では左右のレール・ドロワーの間の空き領域に盤面がすっぽり収まるように合わせる
   const ins=hudInsets();
   const topInset=Math.max(0, Math.min(ins.top, ch*0.4));
   const botInset=Math.max(0, Math.min(ins.bottom, ch*0.4));
-  const leftInset=Math.max(0, Math.min(ins.left||0, cw*0.4));
+  const leftInset=Math.max(0, Math.min(ins.left||0, cw*(desktop?0.46:0.4)));
   const rightInset=Math.max(0, Math.min(ins.right||0, cw*0.6));
   const availH=Math.max(120, ch - topInset - botInset);
   const availW=Math.max(120, cw - leftInset - rightInset);
   const needV=DEPTH+2.4, needH=WIDTH+2.2; // 壁なし崖の矢印（盤の外0.83）まで含めた実効サイズ＋余白
-  const pxPerUnit=Math.min(availH/needV, availW/needH);
+  let pxPerUnit=Math.min(availH/needV, availW/needH);
+  // PC幅：盤面の高さ上限を min(86vh, 640px) にして見やすく・操作しやすく（スマホ幅は従来どおり）
+  if(desktop) pxPerUnit=Math.min(pxPerUnit, Math.min(ch*0.86, 640)/DEPTH);
   const size=ch/pxPerUnit;
   const halfH=size*0.5, halfW=halfH*aspect;
   const view=mat4LookAt([0,23.5,4.0],[0,0,-0.28],[0,1,0]);
@@ -2745,7 +2890,9 @@ function banner(html) {
   else bannerEl.classList.remove("show");
 }
 function isLandscapeSide() {
-  return mode === "adjust" && window.innerWidth > window.innerHeight && window.innerHeight <= 480;
+  if (mode !== "adjust") return false;
+  if (window.innerWidth > window.innerHeight && window.innerHeight <= 480) return true;
+  return isWideDesktop(); // PC幅でも調整パネルは右ドロワー（ステージは左の空き領域にフィット）
 }
 
 /* ------------------------- シミュレーション状態 ------------------------- */
